@@ -38,6 +38,14 @@
   },
   "overrides": [
     {
+      "includes": ["**/*.module.css"],
+      "css": {
+        "parser": {
+          "cssModules": true
+        }
+      }
+    },
+    {
       "includes": [
         "lib/pdfjs.ts",
         "context/root-providers.tsx",

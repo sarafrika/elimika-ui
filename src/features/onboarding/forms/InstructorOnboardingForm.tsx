@@ -6,7 +6,6 @@ import { Form } from '@/components/ui/form';
 import Spinner from '@/components/ui/spinner';
 import { getErrorMessage } from '@/lib/error-utils';
 import { createInstructor, updateInstructor } from '@/services/client';
-import { useRefreshSessionIdentity } from '@/src/features/auth/use-refresh-session-identity';
 import { ApplicationSubmissionDate } from '@/src/features/onboarding/components/ApplicationSubmissionDate';
 import { useApplicationDraft } from '@/src/features/onboarding/hooks/use-application-draft';
 import { acceptedProfileUuid } from '@/src/features/onboarding/lib/application-draft';
@@ -24,18 +23,61 @@ import { useQueryClient } from '@tanstack/react-query';
 import { BookOpen } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { type Control, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
+
+const instructorOnboardingSchema = instructorProfileSchema.extend({
+  bio: instructorProfileSchema.shape.bio.refine(
+    value =>
+      (value ?? '')
+        .replace(/<[^>]*>/g, '')
+        .replace(/&(?:nbsp|#(?:160|xA0));/gi, ' ')
+        .trim().length > 0,
+    'Bio is required'
+  ),
+  professional_headline: instructorProfileSchema.shape.professional_headline.refine(
+    value => Boolean(value?.trim()),
+    'Professional headline is required'
+  ),
+});
+
+function InstructorSubmitButton({
+  control,
+  disabled,
+  isSubmitting,
+}: {
+  control: Control<InstructorProfileFormData>;
+  disabled: boolean;
+  isSubmitting: boolean;
+}) {
+  const values = useWatch({ control });
+
+  return (
+    <Button
+      type='submit'
+      className='w-full'
+      disabled={disabled || !instructorOnboardingSchema.safeParse(values).success}
+    >
+      {isSubmitting ? (
+        <>
+          <Spinner />
+          Creating account…
+        </>
+      ) : (
+        'Complete Instructor Registration'
+      )}
+    </Button>
+  );
+}
 
 export function InstructorOnboardingForm() {
   const router = useRouter();
-  const refreshSessionIdentity = useRefreshSessionIdentity();
   const user = useUserProfile();
   const queryClient = useQueryClient();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<InstructorProfileFormData>({
-    resolver: zodResolver(instructorProfileSchema),
+    resolver: zodResolver(instructorOnboardingSchema),
     defaultValues: {
       user_uuid: '',
       latitude: undefined,
@@ -96,8 +138,12 @@ export function InstructorOnboardingForm() {
         await user.invalidateQuery();
       }
 
-      await refreshSessionIdentity();
-      await routeAfterDomainOnboarding('instructor', 'Instructor', path => router.replace(path));
+      await routeAfterDomainOnboarding(
+        'instructor',
+        'Instructor',
+        path => router.replace(path),
+        queryClient
+      );
     } catch (error) {
       toast.error(getErrorMessage(error, 'Failed to create instructor account. Please try again.'));
     } finally {
@@ -218,20 +264,11 @@ export function InstructorOnboardingForm() {
             </CardContent>
           </Card>
 
-          <Button
-            type='submit'
-            className='w-full'
+          <InstructorSubmitButton
+            control={form.control}
             disabled={isSubmitting || application.isLoading || application.isError}
-          >
-            {isSubmitting ? (
-              <>
-                <Spinner />
-                Creating account…
-              </>
-            ) : (
-              'Complete Instructor Registration'
-            )}
-          </Button>
+            isSubmitting={isSubmitting}
+          />
         </form>
       </Form>
     </div>

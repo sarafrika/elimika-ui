@@ -21,7 +21,7 @@ import {
   getMyStudentsQueryKey,
 } from '@/services/client/@tanstack/react-query.gen';
 import { useRefreshSessionIdentity } from '@/src/features/auth/use-refresh-session-identity';
-import { buildDashboardSwitchPath } from '@/src/features/dashboard/lib/active-domain-storage';
+import { routeAfterDomainOnboarding } from '@/src/features/onboarding/lib/after-domain-onboarding';
 import { readAddedChild } from '@/src/features/guardians/child-response';
 import { childSchema } from '@/src/features/guardians/validation';
 import { useUserProfile } from '@/src/features/profile/context/profile-context';
@@ -60,13 +60,19 @@ export function ParentOnboardingForm({
         queryClient.invalidateQueries({ queryKey: getMyStudentsQueryKey() }),
         queryClient.invalidateQueries({ queryKey: ['guardian', 'students'] }),
         user?.invalidateQuery?.(),
-        refreshIdentity(),
       ]);
-      router.replace(
-        inDashboard
-          ? '/dashboard/parent/overview'
-          : buildDashboardSwitchPath('parent', '/dashboard/parent/overview')
-      );
+      if (inDashboard) {
+        await refreshIdentity();
+        router.replace('/dashboard/parent/overview');
+      } else {
+        await routeAfterDomainOnboarding(
+          'parent',
+          'Parent / Guardian',
+          path => router.replace(path),
+          queryClient,
+          false
+        );
+      }
     },
     onError: failure => {
       const status = httpStatusOf(failure);
@@ -109,7 +115,8 @@ export function ParentOnboardingForm({
         <CheckCircle2 className='text-success mx-auto size-12' aria-hidden />
         <h1 className='text-3xl font-bold'>{successMessage}</h1>
         <p className='text-muted-foreground flex items-center justify-center gap-2'>
-          <Spinner aria-hidden /> Returning to Family Hub…
+          <Spinner aria-hidden />
+          {inDashboard ? 'Returning to Family Hub…' : 'Opening application status…'}
         </p>
       </Card>
     );

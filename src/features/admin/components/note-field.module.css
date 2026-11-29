@@ -1,0 +1,60 @@
+.field {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.editor {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+
+.editor :global(.simple-editor-wrapper),
+.editor :global(.simple-editor-content) {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+
+.editor :global(.simple-editor-wrapper) {
+  border: 0;
+}
+
+/* Keep the toolbar inside the field even on narrow desktop panels and phones. */
+.editor :global(.tiptap-toolbar[data-variant='fixed']) {
+  position: relative;
+  top: auto;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+
+.editor :global(.tiptap-toolbar-group) {
+  flex: 0 0 auto;
+}
+
+.editor :global(.simple-editor-content .tiptap.ProseMirror.simple-editor) {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  min-height: 10rem;
+  max-height: 24rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 1rem;
+}
+
+.editor :global(.ProseMirror pre) {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.editor :global(.ProseMirror img) {
+  max-width: 100%;
+  height: auto;
+}

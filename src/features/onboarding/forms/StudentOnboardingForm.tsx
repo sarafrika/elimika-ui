@@ -23,7 +23,6 @@ import {
   type User,
   updateUser,
 } from '@/services/client';
-import { useRefreshSessionIdentity } from '@/src/features/auth/use-refresh-session-identity';
 import { ApplicationSubmissionDate } from '@/src/features/onboarding/components/ApplicationSubmissionDate';
 import { useApplicationDraft } from '@/src/features/onboarding/hooks/use-application-draft';
 import { acceptedProfileUuid } from '@/src/features/onboarding/lib/application-draft';
@@ -37,7 +36,6 @@ import {
 
 export function StudentOnboardingForm() {
   const router = useRouter();
-  const refreshSessionIdentity = useRefreshSessionIdentity();
   const user = useUserProfile();
   const queryClient = useQueryClient();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -131,8 +129,12 @@ export function StudentOnboardingForm() {
       await queryClient.invalidateQueries({ queryKey: ['profile'] });
       await user.invalidateQuery?.();
 
-      await refreshSessionIdentity();
-      await routeAfterDomainOnboarding('student', 'Student', path => router.replace(path));
+      await routeAfterDomainOnboarding(
+        'student',
+        'Student',
+        path => router.replace(path),
+        queryClient
+      );
     } catch (error) {
       toast.error(getErrorMessage(error, 'Failed to create student account. Please try again.'));
       setIsSubmitting(false);

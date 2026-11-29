@@ -35,8 +35,7 @@ import { STALE_TIMES } from '@/lib/query-client';
 import { cn } from '@/lib/utils';
 import {
   createOrganisationMutation,
-  getCurrentAccountStatusQueryKey,
-  getDomainOnboardingQueryKey,
+  getOrganisationByUuidQueryKey,
   getOrganisationDocumentsOptions,
   getOrganisationDocumentsQueryKey,
   listDocumentTypesOptions,
@@ -45,11 +44,10 @@ import {
   uploadOrganisationDocumentMutation,
 } from '@/services/client/@tanstack/react-query.gen';
 import type { DocumentTypeOption } from '@/services/client/types.gen';
-import { useRefreshSessionIdentity } from '@/src/features/auth/use-refresh-session-identity';
 import { ApplicationSubmissionDate } from '@/src/features/onboarding/components/ApplicationSubmissionDate';
 import { useApplicationDraft } from '@/src/features/onboarding/hooks/use-application-draft';
 import { acceptedProfileUuid } from '@/src/features/onboarding/lib/application-draft';
-import { awaitingApprovalPath } from '@/src/features/onboarding/lib/application-review';
+import { routeAfterDomainOnboarding } from '@/src/features/onboarding/lib/after-domain-onboarding';
 import {
   ORGANISATION_CAPABILITIES,
   ORGANISATION_CATEGORIES,
@@ -91,16 +89,16 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type ChangeEvent, type DragEvent, useMemo, useRef, useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { type Control, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
-type ReviewDocumentType = DocumentTypeOption & {
-  reviewKey?: string;
-  matchTitle?: boolean;
-};
+import {
+  getDocumentTypeKey,
+  organisationDocumentIssues,
+  type ReviewDocumentType,
+} from '@/src/features/onboarding/lib/organisation-documents';
 
 const PAYOUT_DOCUMENT_KEY = 'organisation-payout-details';
-const PAYOUT_DOCUMENT_TITLE = 'Payout details';
 
 type CapturedValidationDocument = {
   file: File;
@@ -130,13 +128,6 @@ const getContextCountryName = (context: unknown): string | undefined => {
 };
 
 const normalizeExtension = (extension: string) => extension.replace(/^\./, '').toLowerCase();
-
-const getDocumentTypeKey = (documentType: ReviewDocumentType, index: number) =>
-  documentType.reviewKey ||
-  documentType.uuid ||
-  documentType.name ||
-  documentType.description ||
-  `validation-document-${index}`;
 
 const getDocumentTypeLabel = (documentType: DocumentTypeOption) =>
   documentType.name || 'Validation document';
@@ -190,6 +181,8 @@ type ValidationDocumentRowProps = {
   documentType: DocumentTypeOption;
   onCapture: (key: string, document: CapturedValidationDocument) => void;
   onRemove: (key: string) => void;
+  onUpload?: (key: string) => void;
+  uploadingKey?: string;
 };
 
 /** The file input is uncontrolled, so anything that clears the captured document must
@@ -201,6 +194,8 @@ function ValidationDocumentRow({
   documentType,
   onCapture,
   onRemove,
+  onUpload,
+  uploadingKey,
 }: ValidationDocumentRowProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -316,6 +311,23 @@ function ValidationDocumentRow({
                   {formatFileSize(capturedDocument.file.size)}
                 </p>
               </div>
+              {onUpload && (
+                <Button
+                  type='button'
+                  size='sm'
+                  disabled={
+                    hasValidationError ||
+                    uploadingKey === documentKey ||
+                    (documentType.requires_expiry &&
+                      (!capturedDocument.expiryDate ||
+                        capturedDocument.expiryDate < String(localDate(new Date()))))
+                  }
+                  onClick={() => onUpload(documentKey)}
+                >
+                  {uploadingKey === documentKey && <Spinner />}
+                  {uploadingKey === documentKey ? 'Uploading…' : 'Upload document'}
+                </Button>
+              )}
               <Button type='button' variant='outline' size='sm' onClick={openFilePicker}>
                 Replace
               </Button>
@@ -396,6 +408,8 @@ type ValidationDocumentsStepProps = {
   onRetryDocumentTypes: () => void;
   onCapture: (key: string, document: CapturedValidationDocument) => void;
   onRemove: (key: string) => void;
+  onUpload?: (key: string) => void;
+  uploadingKey?: string;
   requiredTypes: DocumentTypeOption[];
 };
 
@@ -406,6 +420,8 @@ function ValidationDocumentsStep({
   onRetryDocumentTypes,
   onCapture,
   onRemove,
+  onUpload,
+  uploadingKey,
   requiredTypes,
 }: ValidationDocumentsStepProps) {
   if (isLoading) {
@@ -474,6 +490,8 @@ function ValidationDocumentsStep({
                 documentType={documentType}
                 onCapture={onCapture}
                 onRemove={onRemove}
+                onUpload={onUpload}
+                uploadingKey={uploadingKey}
               />
             );
           })}
@@ -483,12 +501,39 @@ function ValidationDocumentsStep({
   );
 }
 
+function OrganisationContinueButton({
+  control,
+  step,
+  disabled,
+  onContinue,
+}: {
+  control: Control<OrganisationRegistrationFormData>;
+  step: number;
+  disabled: boolean;
+  onContinue: () => Promise<void>;
+}) {
+  const values = useWatch({ control });
+  const canContinue =
+    step === 1
+      ? organisationRegistrationSchema.safeParse(values).success &&
+      ORGANISATION_CATEGORIES.some(category => category === values.category) &&
+      values.is_representative === true
+      : Boolean(values.capabilities?.length);
+
+  return (
+    <Button type='button' disabled={disabled || !canContinue} onClick={onContinue}>
+      Continue <ArrowRight className='size-4' />
+    </Button>
+  );
+}
+
 export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 1 | 2 | 3 }) {
   const router = useRouter();
-  const refreshSessionIdentity = useRefreshSessionIdentity();
   const user = useUserProfile();
   const queryClient = useQueryClient();
   const [step, setStep] = useState(initialStep);
+  const [submissionError, setSubmissionError] = useState('');
+  const [uploadingKey, setUploadingKey] = useState<string>();
   const [capturedDocuments, setCapturedDocuments] = useState<CapturedValidationDocuments>({});
   const requestVerification = useMutation(requestOrganisationVerificationMutation());
   const createOrganisation = useMutation(createOrganisationMutation());
@@ -497,6 +542,7 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
 
   const documentTypesQuery = useQuery({
     ...listDocumentTypesOptions({ query: { applies_to: 'ORGANISATION' } }),
+    enabled: !!user?.uuid,
     staleTime: STALE_TIMES.reference,
     select: response => requireApiData(response),
   });
@@ -520,39 +566,34 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
 
   const capabilities = useWatch({ control: form.control, name: 'capabilities' }) ?? [];
   const needsPayout = capabilities.includes('train') || capabilities.includes('fund');
-  const payoutDocumentType = useMemo<ReviewDocumentType>(() => {
+  const payoutDocumentType = useMemo<ReviewDocumentType | undefined>(() => {
     const payoutType = documentTypes.find(type =>
       /bank|payout|paybill|m[- ]?pesa/i.test(`${type.name ?? ''} ${type.description ?? ''}`)
     );
     const supportingType = documentTypes.find(type =>
       /other|supporting|additional/i.test(type.name ?? '')
     );
-    return {
-      ...(payoutType ?? supportingType),
-      reviewKey: PAYOUT_DOCUMENT_KEY,
-      matchTitle: !payoutType,
-      name: PAYOUT_DOCUMENT_TITLE,
-      description: 'Bank or M-Pesa paybill in the organisation’s name.',
-      is_required: Boolean(needsPayout || payoutType?.is_required),
-    };
-  }, [documentTypes, needsPayout]);
+    const type = payoutType ?? supportingType;
+    return type
+      ? {
+        ...type,
+        reviewKey: PAYOUT_DOCUMENT_KEY,
+        name: 'Payout details',
+        description: 'Bank or M-Pesa paybill in the organisation’s name.',
+        is_required: payoutType?.is_required ?? false,
+        matchTitle: !payoutType,
+      }
+      : undefined;
+  }, [documentTypes]);
   const reviewDocumentTypes = useMemo<ReviewDocumentType[]>(
-    () => [
-      ...documentTypes
-        .filter(type => !(type.uuid === payoutDocumentType.uuid && !payoutDocumentType.matchTitle))
-        .map(documentType => {
-          const name = `${documentType.name ?? ''} ${documentType.description ?? ''}`.toLowerCase();
-          const registrationOrRepresentative =
-            /incorporation|registration|representative|authority|board resolution|identity/.test(
-              name
-            );
-          return {
-            ...documentType,
-            is_required: Boolean(documentType.is_required || registrationOrRepresentative),
-          };
-        }),
-      payoutDocumentType,
-    ],
+    () =>
+      !payoutDocumentType
+        ? documentTypes
+        : payoutDocumentType.matchTitle
+          ? [...documentTypes, payoutDocumentType]
+          : documentTypes.map(type =>
+            type.uuid === payoutDocumentType.uuid ? payoutDocumentType : type
+          ),
     [documentTypes, payoutDocumentType]
   );
   const requiredDocumentTypes = useMemo(
@@ -602,27 +643,12 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
           document.title === documentType.name
       )
       : uploadedTypeIds.has(documentType.uuid);
-  const capturedDocumentReady = (documentType: ReviewDocumentType, index: number) => {
-    const document = capturedDocuments[getDocumentTypeKey(documentType, index)];
-    return Boolean(
-      documentType.uuid &&
-      document?.file &&
-      !document.validationError &&
-      (!documentType.requires_expiry ||
-        (document.expiryDate && document.expiryDate >= String(localDate(new Date()))))
-    );
-  };
-  const invalidCapturedDocuments = reviewDocumentTypes.some(
-    (documentType, index) =>
-      capturedDocuments[getDocumentTypeKey(documentType, index)] &&
-      !capturedDocumentReady(documentType, index)
+  const documentIssues = organisationDocumentIssues(
+    reviewDocumentTypes,
+    capturedDocuments,
+    isDocumentUploaded,
+    String(localDate(new Date()))
   );
-  const documentsAreComplete =
-    !invalidCapturedDocuments &&
-    requiredDocumentTypes.every(
-      (documentType, index) =>
-        capturedDocumentReady(documentType, index) || isDocumentUploaded(documentType)
-    );
 
   const latitudeWatch = useWatch({ control: form.control, name: 'latitude' });
   const longitudeWatch = useWatch({ control: form.control, name: 'longitude' });
@@ -632,49 +658,109 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
     longitude: normalizeCoordinateValue(longitudeWatch),
   };
 
-  /** Uploads every captured file and returns the labels of the ones that did not make it,
-   *  so the caller can tell the truth about a partial success instead of a blanket one. */
+  const uploadCapturedDocument = async (
+    organisationUuid: string,
+    documentType: ReviewDocumentType,
+    key: string
+  ) => {
+    const document = capturedDocuments[key];
+    if (!documentType.uuid || !document?.file || document.validationError)
+      throw new Error('Select a valid document before uploading.');
+    if (
+      documentType.requires_expiry &&
+      (!document.expiryDate || document.expiryDate < String(localDate(new Date())))
+    )
+      throw new Error('Enter a current expiry date before uploading.');
+    const uploaded = requireApiData(
+      await uploadOrganisationDocument.mutateAsync({
+        path: { uuid: organisationUuid },
+        body: { file: document.file },
+        query: {
+          document_type_uuid: documentType.uuid,
+          title: document.title,
+          description: document.description,
+          expiry_date: document.expiryDate ? localDate(document.expiryDate) : undefined,
+        },
+      })
+    );
+    if (!uploaded.uuid)
+      throw new Error(
+        'The document upload was not confirmed. Reload your saved documents before trying again.'
+      );
+    setCapturedDocuments(current => {
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+    await queryClient.invalidateQueries({
+      queryKey: getOrganisationDocumentsQueryKey({ path: { uuid: organisationUuid } }),
+    });
+  };
+
+  const uploadDocumentNow = async (key: string) => {
+    if (!application.profileUuid || uploadingKey) return;
+    const documentType = reviewDocumentTypes.find(
+      (type, index) => getDocumentTypeKey(type, index) === key
+    );
+    if (!documentType) return;
+    setUploadingKey(key);
+    try {
+      await uploadCapturedDocument(application.profileUuid, documentType, key);
+      toast.success(`${getDocumentTypeLabel(documentType)} uploaded.`);
+    } catch (error) {
+      toast.error(
+        getErrorMessage(
+          error,
+          'Unable to upload this document. Your file is still selected; please try again.'
+        )
+      );
+    } finally {
+      setUploadingKey(undefined);
+    }
+  };
+
   const uploadCapturedDocuments = async (organisationUuid: string) => {
     const failedLabels: string[] = [];
-
     for (const [index, documentType] of reviewDocumentTypes.entries()) {
       const key = getDocumentTypeKey(documentType, index);
-      const capturedDocument = capturedDocuments[key];
-
-      if (!capturedDocument?.file || capturedDocument.validationError || !documentType.uuid) {
-        continue;
-      }
-
+      if (!capturedDocuments[key]?.file) continue;
       try {
-        const response = await uploadOrganisationDocument.mutateAsync({
-          body: { file: capturedDocument.file },
-          path: { uuid: organisationUuid },
-          query: {
-            document_type_uuid: documentType.uuid,
-            title: capturedDocument.title,
-            description: capturedDocument.description,
-            // The date input already holds YYYY-MM-DD, which is what the LocalDate
-            // parameter wants. Passing a Date here would widen it to a datetime and 400.
-            expiry_date: capturedDocument.expiryDate
-              ? localDate(capturedDocument.expiryDate)
-              : undefined,
-          },
-        });
-        requireApiSuccess(response);
-        setCapturedDocuments(current => {
-          const next = { ...current };
-          delete next[key];
-          return next;
-        });
-      } catch (_error) {
-        failedLabels.push(getDocumentTypeLabel(documentType));
+        await uploadCapturedDocument(organisationUuid, documentType, key);
+      } catch (error) {
+        failedLabels.push(
+          `${getDocumentTypeLabel(documentType)}: ${getErrorMessage(error, 'Upload failed')}`
+        );
       }
     }
-
     return failedLabels;
   };
 
+  const persistOrganisation = async (data: OrganisationRegistrationFormData) => {
+    const body = buildOrganisationRegistrationPayload(data);
+    const response = application.profileUuid
+      ? await updateOrganisation.mutateAsync({ path: { uuid: application.profileUuid }, body })
+      : await createOrganisation.mutateAsync({ body });
+    requireApiSuccess(response);
+    const uuid = acceptedProfileUuid({ data: response }) ?? application.profileUuid;
+    if (!uuid) throw new Error('The organisation could not be saved. Please try again.');
+    application.save(data, uuid, { submitted: false });
+    queryClient.setQueryData(getOrganisationByUuidQueryKey({ path: { uuid } }), response);
+    return uuid;
+  };
+
+  const continueStep = async () => {
+    if (busy || unavailable) return;
+    if (step === 1 ? !(await validateStepOne()) : !validateCapabilities()) return;
+    try {
+      await persistOrganisation(form.getValues());
+      setStep(step === 1 ? 2 : 3);
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Unable to save your organisation. Please try again.'));
+    }
+  };
+
   const handleSubmit = async (data: OrganisationRegistrationFormData) => {
+    setSubmissionError('');
     if (
       application.isLoading ||
       application.isError ||
@@ -698,40 +784,17 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
       setStep(2);
       return;
     }
-    if (documentTypesQuery.isError || documentTypesQuery.isPending || !documentTypes.length) {
+    if (documentTypesQuery.isError || documentTypesQuery.isPending) {
       toast.error('Load the verification checklist before submitting.');
       return;
     }
-    if (
-      (payoutDocumentType.is_required || capturedDocuments[PAYOUT_DOCUMENT_KEY]) &&
-      !payoutDocumentType.uuid
-    ) {
-      toast.error(
-        'Payout document uploads need a payout or supporting document type configured. Contact support to continue.'
-      );
-      return;
-    }
-    if (invalidCapturedDocuments) {
-      toast.error(
-        'Replace invalid files and complete the required expiry dates before submitting.'
-      );
-      return;
-    }
-    if (!documentsAreComplete) {
-      toast.error('Attach every required validation document before submitting.');
+    if (documentIssues.length) {
+      setSubmissionError('Complete the document requirements listed below, then submit again.');
       return;
     }
 
     try {
-      const body = buildOrganisationRegistrationPayload(data);
-      const response = application.profileUuid
-        ? await updateOrganisation.mutateAsync({ path: { uuid: application.profileUuid }, body })
-        : await createOrganisation.mutateAsync({ body });
-      requireApiSuccess(response);
-      const organisationUuid = acceptedProfileUuid({ data: response }) ?? application.profileUuid;
-      if (!organisationUuid)
-        throw new Error('The organisation could not be saved. Please try again.');
-      application.save(data, organisationUuid);
+      const organisationUuid = await persistOrganisation(data);
       const failedLabels = await uploadCapturedDocuments(organisationUuid);
 
       await queryClient.invalidateQueries({
@@ -756,17 +819,17 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
         path: { uuid: organisationUuid },
       });
       requireApiSuccess(verification);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: getCurrentAccountStatusQueryKey() }),
-        queryClient.invalidateQueries({
-          queryKey: getDomainOnboardingQueryKey({ path: { domain: 'organisation_user' } }),
-        }),
-      ]);
-      await refreshSessionIdentity();
-      toast.success('Your organisation application has been submitted for review.');
-      router.replace(awaitingApprovalPath('organisation_user'));
+      application.save(data, organisationUuid);
+      await routeAfterDomainOnboarding(
+        'organisation_user',
+        'Organisation',
+        path => router.replace(path),
+        queryClient
+      );
     } catch (error) {
-      toast.error(getErrorMessage(error, 'Failed to register organization. Please try again.'));
+      const message = getErrorMessage(error, 'Failed to register organization. Please try again.');
+      setSubmissionError(message);
+      toast.error(message);
     }
   };
 
@@ -799,6 +862,7 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
     return true;
   };
   const busy =
+    Boolean(uploadingKey) ||
     form.formState.isSubmitting ||
     createOrganisation.isPending ||
     updateOrganisation.isPending ||
@@ -832,17 +896,54 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
           onSubmit={event => {
             if (step !== 3) {
               event.preventDefault();
-              if (step === 1)
-                void validateStepOne().then(valid => {
-                  if (valid) setStep(2);
-                });
-              else if (validateCapabilities()) setStep(3);
+              void continueStep();
               return;
             }
-            void form.handleSubmit(handleSubmit)(event);
+            void form.handleSubmit(handleSubmit, errors => {
+              setSubmissionError('Please correct the highlighted fields before submitting.');
+              setStep(errors.capabilities ? 2 : 1);
+            })(event);
           }}
           className='space-y-6'
+          noValidate
         >
+          {unavailable && (
+            <Alert
+              variant={application.isError || savedDocuments?.isError ? 'destructive' : 'default'}
+            >
+              <AlertTitle>
+                {application.isError || savedDocuments?.isError
+                  ? 'Unable to load your saved application'
+                  : 'Loading your saved application…'}
+              </AlertTitle>
+              <AlertDescription>
+                <p>
+                  {application.isError || savedDocuments?.isError
+                    ? 'Your entries are still here. Retry loading your saved details and documents before submitting.'
+                    : 'Please wait while your saved details and documents are loaded.'}
+                </p>
+                {(application.isError || savedDocuments?.isError) && (
+                  <Button
+                    type='button'
+                    variant='outline'
+                    className='mt-2'
+                    onClick={() => {
+                      void application.refetch();
+                      if (savedDocuments) void savedDocuments.refetch();
+                    }}
+                  >
+                    Try again
+                  </Button>
+                )}
+              </AlertDescription>
+            </Alert>
+          )}
+          {submissionError && (
+            <Alert variant='destructive'>
+              <AlertTitle>Application not submitted</AlertTitle>
+              <AlertDescription className='whitespace-pre-line'>{submissionError}</AlertDescription>
+            </Alert>
+          )}
           <fieldset disabled={busy || unavailable} className='min-w-0 space-y-6'>
             <div hidden={step !== 1} className='space-y-6'>
               <UserInfoCard user={user} />
@@ -1092,17 +1193,23 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
                   <AlertTitle>Previously uploaded documents retained</AlertTitle>
                   <AlertDescription>
                     Only missing, rejected or expired documents need to be uploaded again.
+                    <ul className='mt-2 list-disc pl-5'>
+                      {validSavedDocuments.map(document => (
+                        <li key={document.uuid}>
+                          {document.title || document.original_filename || 'Uploaded document'}
+                        </li>
+                      ))}
+                    </ul>
                   </AlertDescription>
                 </Alert>
               ) : null}
               {!documentTypesQuery.isPending &&
                 !documentTypesQuery.isError &&
                 !documentTypes.length ? (
-                <Alert variant='destructive'>
-                  <AlertTitle>Verification checklist unavailable</AlertTitle>
+                <Alert>
+                  <AlertTitle>No documents requested</AlertTitle>
                   <AlertDescription>
-                    No organisation document types are configured. Contact support before
-                    submitting.
+                    There are no document uploads in your current verification checklist.
                   </AlertDescription>
                 </Alert>
               ) : null}
@@ -1111,6 +1218,8 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
                 isLoading={documentTypesQuery.isPending}
                 documentTypesQueryError={documentTypesQuery.isError}
                 onRetryDocumentTypes={() => documentTypesQuery.refetch()}
+                onUpload={application.profileUuid ? key => void uploadDocumentNow(key) : undefined}
+                uploadingKey={uploadingKey}
                 requiredTypes={reviewDocumentTypes.filter(
                   documentType =>
                     documentType.reviewKey !== PAYOUT_DOCUMENT_KEY &&
@@ -1137,6 +1246,11 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
                 <CardContent className='space-y-4'>
                   {documentTypesQuery.isPending ? (
                     <Skeleton className='h-40 w-full' />
+                  ) : !payoutDocumentType ? (
+                    <p className='text-muted-foreground text-sm'>
+                      Payout uploads will be available when a payout or supporting document type is
+                      configured.
+                    </p>
                   ) : isDocumentUploaded(payoutDocumentType) ? (
                     <p className='text-success flex items-center gap-2 text-sm'>
                       <FileCheck2 className='size-4' /> Your previously uploaded payout details are
@@ -1144,6 +1258,10 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
                     </p>
                   ) : (
                     <ValidationDocumentRow
+                      onUpload={
+                        application.profileUuid ? key => void uploadDocumentNow(key) : undefined
+                      }
+                      uploadingKey={uploadingKey}
                       documentKey={PAYOUT_DOCUMENT_KEY}
                       documentType={payoutDocumentType}
                       capturedDocument={capturedDocuments[PAYOUT_DOCUMENT_KEY]}
@@ -1159,12 +1277,6 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
                       }
                     />
                   )}
-                  {!documentTypesQuery.isPending && !payoutDocumentType.uuid ? (
-                    <p role='alert' className='text-destructive text-sm'>
-                      Payout uploads are unavailable until a payout or supporting document type is
-                      configured. Contact support to continue.
-                    </p>
-                  ) : null}
                 </CardContent>
               </Card>
               {requiredDocumentTypes.some(type => type.requires_expiry) ? (
@@ -1172,6 +1284,23 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
                   Documents that expire must include a current expiry date before submission.
                 </p>
               ) : null}
+              {!!documentIssues.length && (
+                <Card
+                  role="alert"
+                  className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-destructive"
+                >
+                  <CardTitle className="mb-1 font-medium leading-none tracking-tight">
+                    Documents to complete before submitting
+                  </CardTitle>
+                  <div className="text-sm">
+                    <ul className="list-disc space-y-1 pl-5">
+                      {documentIssues.map((issue) => (
+                        <li key={issue}>{issue}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </Card>
+              )}
               <p className='text-muted-foreground text-sm'>
                 After submission, your application stays on the awaiting approval page while the
                 team verifies your information and documents. Your workspace opens after approval.
@@ -1196,26 +1325,14 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
                 </Button>
               )}
               {step < 3 ? (
-                <Button
-                  type='button'
-                  onClick={async () => {
-                    if (step === 1 ? await validateStepOne() : validateCapabilities())
-                      setStep(current => (current === 1 ? 2 : 3));
-                  }}
-                >
-                  Continue <ArrowRight className='size-4' />
-                </Button>
+                <OrganisationContinueButton
+                  control={form.control}
+                  step={step}
+                  disabled={busy || unavailable}
+                  onContinue={continueStep}
+                />
               ) : (
-                <Button
-                  type='submit'
-                  disabled={
-                    busy ||
-                    documentTypesQuery.isPending ||
-                    documentTypesQuery.isError ||
-                    !documentTypes.length ||
-                    !documentsAreComplete
-                  }
-                >
+                <Button type='submit' disabled={busy}>
                   {busy ? <Spinner /> : <UploadCloud className='size-4' />}
                   {busy ? 'Submitting for review...' : 'Submit for review'}
                 </Button>

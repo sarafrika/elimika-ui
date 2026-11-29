@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { organisationReviewDescription } from '@/src/features/onboarding/lib/organisation-onboarding';
+import { organisationApiChoices } from '@/src/features/onboarding/lib/organisation-onboarding';
 import { zOrganisation } from '@/services/client/zod.gen';
-import type { Organisation } from '@/services/client/types.gen';
+import type { OrganisationWritable } from '@/services/client/types.gen';
 
 export const organisationProfileSchema = zOrganisation.omit({
   uuid: true,
@@ -53,10 +53,11 @@ export type OrganisationRegistrationFormData = z.infer<typeof organisationRegist
 
 export function buildOrganisationRegistrationPayload(
   data: OrganisationRegistrationFormData
-): Organisation {
+): OrganisationWritable {
   return {
     name: data.name,
-    description: organisationReviewDescription(data),
+    description: data.description,
+    ...organisationApiChoices(data),
     active: true,
     licence_no: data.licence_no,
     location: data.location,

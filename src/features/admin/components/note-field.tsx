@@ -3,6 +3,7 @@
 import { SimpleEditor } from '@/components/tiptap-templates/simple/simple-editor-lazy';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import styles from './note-field.module.css';
 
 interface NoteFieldProps {
   id: string;
@@ -31,7 +32,7 @@ export function NoteField({
   className,
 }: NoteFieldProps) {
   return (
-    <div className={cn('space-y-1.5', className)}>
+    <div className={cn(styles.field, 'space-y-1.5', className)}>
       {label ? (
         <Label htmlFor={id} className='text-sm font-semibold'>
           {label}
@@ -41,6 +42,7 @@ export function NoteField({
       <div
         id={id}
         className={cn(
+          styles.editor,
           'border-input overflow-hidden rounded-md border',
           error && 'border-destructive'
         )}

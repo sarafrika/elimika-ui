@@ -5,14 +5,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { GraduationCap } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { type Control, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form } from '@/components/ui/form';
 import { getErrorMessage } from '@/lib/error-utils';
 import { createCourseCreator, updateCourseCreator } from '@/services/client';
-import { useRefreshSessionIdentity } from '@/src/features/auth/use-refresh-session-identity';
 import { ApplicationSubmissionDate } from '@/src/features/onboarding/components/ApplicationSubmissionDate';
 import { useApplicationDraft } from '@/src/features/onboarding/hooks/use-application-draft';
 import { acceptedProfileUuid } from '@/src/features/onboarding/lib/application-draft';
@@ -27,15 +26,51 @@ import {
   normalizeCourseCreatorProfileData,
 } from '@/src/features/profile/forms/shared/course-creator-profile';
 
+const courseCreatorOnboardingSchema = courseCreatorProfileSchema.extend({
+  bio: courseCreatorProfileSchema.shape.bio.refine(
+    value =>
+      (value ?? '')
+        .replace(/<[^>]*>/g, '')
+        .replace(/&(?:nbsp|#(?:160|xA0));/gi, ' ')
+        .trim().length > 0,
+    'Bio is required'
+  ),
+  professional_headline: courseCreatorProfileSchema.shape.professional_headline.refine(
+    value => Boolean(value?.trim()),
+    'Professional headline is required'
+  ),
+});
+
+function CourseCreatorSubmitButton({
+  control,
+  disabled,
+  isSubmitting,
+}: {
+  control: Control<CourseCreatorProfileFormData>;
+  disabled: boolean;
+  isSubmitting: boolean;
+}) {
+  const values = useWatch({ control });
+
+  return (
+    <Button
+      type='submit'
+      className='w-full'
+      disabled={disabled || !courseCreatorOnboardingSchema.safeParse(values).success}
+    >
+      {isSubmitting ? 'Creating Account...' : 'Complete Course Creator Registration'}
+    </Button>
+  );
+}
+
 export function CourseCreatorOnboardingForm() {
   const router = useRouter();
-  const refreshSessionIdentity = useRefreshSessionIdentity();
   const user = useUserProfile();
   const queryClient = useQueryClient();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<CourseCreatorProfileFormData>({
-    resolver: zodResolver(courseCreatorProfileSchema),
+    resolver: zodResolver(courseCreatorOnboardingSchema),
     defaultValues: {
       user_uuid: '',
       full_name: '',
@@ -100,9 +135,11 @@ export function CourseCreatorOnboardingForm() {
         await user.invalidateQuery();
       }
 
-      await refreshSessionIdentity();
-      await routeAfterDomainOnboarding('course_creator', 'Course Creator', path =>
-        router.replace(path)
+      await routeAfterDomainOnboarding(
+        'course_creator',
+        'Course Creator',
+        path => router.replace(path),
+        queryClient
       );
     } catch (error) {
       toast.error(
@@ -193,13 +230,11 @@ export function CourseCreatorOnboardingForm() {
             </CardContent>
           </Card>
 
-          <Button
-            type='submit'
-            className='w-full'
+          <CourseCreatorSubmitButton
+            control={form.control}
             disabled={isSubmitting || application.isLoading || application.isError}
-          >
-            {isSubmitting ? 'Creating Account...' : 'Complete Course Creator Registration'}
-          </Button>
+            isSubmitting={isSubmitting}
+          />
         </form>
       </Form>
     </div>

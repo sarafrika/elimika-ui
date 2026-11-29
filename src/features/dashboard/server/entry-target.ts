@@ -14,6 +14,7 @@ import {
   type RoleSegment,
 } from '@/src/features/dashboard/lib/dashboard-url';
 import { hasOrganisationAdminAffiliation } from '@/src/features/dashboard/lib/org-admin-affiliation';
+import { needsInitialOnboarding } from '@/src/features/onboarding/lib/initial-onboarding';
 import {
   awaitingApprovalPath,
   sameReviewDomain,
@@ -211,8 +212,9 @@ export async function resolveDashboardEntryTarget(
   const account = await fetchAccountReview();
   if (!account)
     return { redirectTo: awaitingApprovalPath(preferredDomain ?? undefined), activeDomain: null };
+  if (needsInitialOnboarding(account)) return { redirectTo: '/onboarding', activeDomain: null };
   const approved = account.approved_domains ?? [];
-  // Dashboard entry and legacy dashboard links must never restart onboarding.
+  // Existing domains and applications continue through their dashboard or review flow.
   // Approved roles still pass through the layout and role guards at their target.
   if (result.redirectTo.startsWith('/awaiting-approval')) {
     const domain = normalizeStoredUserDomain(
@@ -278,10 +280,10 @@ export async function resolveDashboardGuard(
     result => result.redirectTo !== null || Boolean(result.unavailable)
   );
   if (result.redirectTo === '/') return result;
-  // Existing dashboard navigation must stay in the workspace when profile or
-  // affiliation data is incomplete. Do not restart onboarding or grant access.
-  if (result.unavailable) return result;
   const account = await fetchAccountReview();
+  if (needsInitialOnboarding(account)) return { redirectTo: '/onboarding', activeDomain: null };
+  // Missing profile data still shows a retry for an existing account.
+  if (result.unavailable) return result;
   if (!account)
     return { redirectTo: awaitingApprovalPath(preferredDomain ?? undefined), activeDomain: null };
   const approved = account.approved_domains ?? [];
@@ -355,6 +357,7 @@ export async function assertRoleAccess(segment: RoleSegment): Promise<RoleAccess
   if (result.redirectTo === '/') return result;
   const account = await fetchAccountReview();
   if (!account) return { redirectTo: '/awaiting-approval', matchedDomain: null };
+  if (needsInitialOnboarding(account)) return { redirectTo: '/onboarding', matchedDomain: null };
   if (
     account.approved_domains?.some(domain => {
       const normalized = normalizeStoredUserDomain(domain);
@@ -370,10 +373,7 @@ export async function assertRoleAccess(segment: RoleSegment): Promise<RoleAccess
   if (!result.redirectTo || result.matchedDomain)
     return { redirectTo: '/awaiting-approval', matchedDomain: null };
   // Students, instructors and parents get a clear no-access page, not a silent bounce.
-  if (
-    segment === 'organisation' &&
-    result.redirectTo !== '/'
-  ) {
+  if (segment === 'organisation' && result.redirectTo !== '/') {
     return { redirectTo: null, matchedDomain: null, deniedHomeHref: result.redirectTo };
   }
   return result;

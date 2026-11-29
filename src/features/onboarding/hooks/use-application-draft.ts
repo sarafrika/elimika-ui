@@ -148,7 +148,11 @@ export function useApplicationDraft<T extends FieldValues>({
           : organisation;
   useEffect(() => {
     if (!scope || loadedScope !== scope || restored.current === scope) return;
-    const values = currentDraft?.values ?? query?.data;
+    if (role === 'organisation' && profileUuid && (query?.isPending || query?.isError)) return;
+    const values =
+      role === 'organisation' && query?.data
+        ? { ...currentDraft?.values, ...query.data }
+        : (currentDraft?.values ?? query?.data);
     if (!values) return;
     const parsed = schema.safeParse({
       ...(role === 'organisation' ? restoreOrganisationReviewDetails(values) : values),
@@ -157,13 +161,17 @@ export function useApplicationDraft<T extends FieldValues>({
     if (!parsed.success) return;
     if (!form.formState.isDirty) form.reset({ ...form.getValues(), ...parsed.data });
     restored.current = scope;
-  }, [loadedScope, scope, currentDraft, query?.data, schema, form, role, userUuid]);
+  }, [loadedScope, scope, currentDraft, query?.data, schema, form, role, userUuid, profileUuid]);
 
-  const save = (values: T, uuid: string | undefined) => {
+  const save = (
+    values: T,
+    uuid: string | undefined,
+    { submitted = true }: { submitted?: boolean } = {}
+  ) => {
     const next: ApplicationDraft = {
       values,
       profileUuid: uuid ?? profileUuid,
-      submittedAt: new Date().toISOString(),
+      submittedAt: submitted ? new Date().toISOString() : currentDraft?.submittedAt,
     };
     setDraft(next);
     if (scope) {
@@ -187,6 +195,12 @@ export function useApplicationDraft<T extends FieldValues>({
     profileUuid,
     submittedAt,
     save,
+    refetch: () =>
+      Promise.allSettled([
+        bootstrap.refetch(),
+        review.refetch(),
+        ...(query ? [query.refetch()] : []),
+      ]),
     isLoading:
       !scope ||
       loadedScope !== scope ||

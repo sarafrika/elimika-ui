@@ -31,6 +31,10 @@ import {
   sameReviewDomain,
 } from '@/src/features/onboarding/lib/application-review';
 import { interestDomain } from '@/src/features/onboarding/lib/interests';
+import {
+  ORGANISATION_CAPABILITIES,
+  restoreOrganisationReviewDetails,
+} from '@/src/features/onboarding/lib/organisation-onboarding';
 import { SavedInterestsSummary } from './SavedInterestsSummary';
 import { plainText } from '@/src/features/onboarding/lib/plain-text';
 import { WALLET_SECTIONS } from '@/src/features/onboarding/lib/registration-steps';
@@ -39,7 +43,9 @@ import { useUserProfile } from '@/src/features/profile/context/profile-context';
 import { useQuery } from '@tanstack/react-query';
 import { BadgeCheck, BookOpen, Clock3, RefreshCw, ShieldAlert } from 'lucide-react';
 import Link from 'next/link';
-import { type ReactNode, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { needsInitialOnboarding } from '../lib/initial-onboarding';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 function SummaryRow({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -55,14 +61,22 @@ export function ApplicationWaitingScreen({
 }: {
   preferredDomain: UserDomain | null;
 }) {
+  const router = useRouter();
   const query = useQuery({
     ...getCurrentAccountStatusOptions(),
     staleTime: STALE_TIMES.live,
     select: requireApiData<AccountStatus>,
     refetchInterval: 60_000,
     refetchOnWindowFocus: true,
+    refetchOnMount: 'always',
     retry: false,
   });
+  // Cached pre-submission data cannot confirm that an application is missing.
+  const statusConfirmed = query.isSuccess && query.isFetchedAfterMount && !query.isFetching;
+  const emptyAccount = statusConfirmed && needsInitialOnboarding(query.data);
+  useEffect(() => {
+    if (emptyAccount) router.replace('/onboarding');
+  }, [emptyAccount, router]);
   const refreshSessionIdentity = useRefreshSessionIdentity();
   const domain =
     preferredDomain ??
@@ -74,11 +88,23 @@ export function ApplicationWaitingScreen({
     );
   const approved =
     !!domain && !!query.data?.approved_domains?.some(item => sameReviewDomain(item, domain));
+  const hasApplication =
+    !!domain &&
+    !!query.data?.domain_applications?.some(application =>
+      sameReviewDomain(application.domain, domain)
+    );
+  const confirmedDomain = statusConfirmed && (approved || hasApplication) ? domain : null;
+  const refreshedIdentity = useRef<string | null>(null);
+  const identityScope = confirmedDomain
+    ? `${query.data?.user_uuid}:${confirmedDomain}:${approved}`
+    : null;
   useEffect(() => {
-    if (approved) void refreshSessionIdentity();
-  }, [approved, refreshSessionIdentity]);
+    if (!identityScope || refreshedIdentity.current === identityScope) return;
+    refreshedIdentity.current = identityScope;
+    void refreshSessionIdentity();
+  }, [identityScope, refreshSessionIdentity]);
 
-  if (query.isPending) return <Skeleton className='h-96 w-full max-w-3xl' />;
+  if (query.isPending || emptyAccount) return <Skeleton className='h-96 w-full max-w-3xl' />;
   if (query.isError || !query.data)
     return (
       <EmptyState
@@ -95,13 +121,8 @@ export function ApplicationWaitingScreen({
         }
       />
     );
-  if (
-    !domain ||
-    (!approved &&
-      !query.data.domain_applications?.some(application =>
-        sameReviewDomain(application.domain, domain)
-      ))
-  )
+  if (!domain || (!approved && !hasApplication)) {
+    if (!statusConfirmed) return <Skeleton className='h-96 w-full max-w-3xl' />;
     return (
       <EmptyState
         title='No application found'
@@ -113,6 +134,7 @@ export function ApplicationWaitingScreen({
         }
       />
     );
+  }
   return (
     <ApplicationReviewDetails
       domain={domain}
@@ -164,6 +186,7 @@ function ApplicationReviewDetails({
       onboarding?.status === 'rejected' ||
       onboarding?.status === 'suspended');
   const [categories, setCategories] = useState<string[]>([]);
+  const [activities, setActivities] = useState<(typeof ORGANISATION_CAPABILITIES)[number][]>([]);
   const [savedSubmittedAt, setSavedSubmittedAt] = useState<string>();
   const [reason, setReason] = useState('');
   const rawReason = application?.review_reason ?? onboarding?.review_reason;
@@ -179,13 +202,21 @@ function ApplicationReviewDetails({
         : canonicalDomain;
   useEffect(() => {
     setCategories([]);
+    setActivities([]);
     setSavedSubmittedAt(undefined);
     if (!user?.uuid) return;
     const savedApplication = readApplicationDraft(user.uuid, role);
     setSavedSubmittedAt(savedApplication?.submittedAt);
     if (role === 'organisation') {
-      const category = savedApplication?.values.category;
+      const values = restoreOrganisationReviewDetails(savedApplication?.values ?? {});
+      const category = values.category;
       if (typeof category === 'string' && category) setCategories([category]);
+      const capabilities = values.capabilities;
+      if (Array.isArray(capabilities)) {
+        setActivities(
+          ORGANISATION_CAPABILITIES.filter(activity => capabilities.includes(activity.id))
+        );
+      }
       return;
     }
   }, [user?.uuid, role]);
@@ -245,7 +276,9 @@ function ApplicationReviewDetails({
             {approved
               ? profile?.approved
               : changesRequested
-                ? 'Review the feedback below and update your skills wallet with the requested changes.'
+                ? hasWallet
+                  ? 'Review the feedback below and update your skills wallet with the requested changes.'
+                  : 'Review the feedback below and update your application with the requested changes.'
                 : rejected
                   ? 'Review the rejection reasons below. Your application has been turned down.'
                   : profile?.pending}
@@ -271,7 +304,12 @@ function ApplicationReviewDetails({
           <dl className='divide-border border-border mt-6 w-full divide-y overflow-hidden rounded-md border text-left'>
             <SummaryRow label='Profile'>{label}</SummaryRow>
             {canonicalDomain === 'organisation_user' && (
-              <SummaryRow label='Organisation category'>{categories.join(', ') || '—'}</SummaryRow>
+              <>
+                <SummaryRow label='Organisation category'>{categories.join(', ') || '—'}</SummaryRow>
+                <SummaryRow label='Activities'>
+                  {activities.map(activity => activity.title).join(', ') || 'No activities selected'}
+                </SummaryRow>
+              </>
             )}
             {interestsDomain && (
               <SummaryRow label='Interests'>
@@ -354,13 +392,15 @@ function ApplicationReviewDetails({
                   </Link>
                 </Button>
               )}
-              <Button asChild variant='outline' size='sm'>
-                <Link
-                  href={`/onboarding/skills-wallet?${new URLSearchParams({ domain: canonicalDomain })}`}
-                >
-                  Edit skills wallet
-                </Link>
-              </Button>
+              {hasWallet && (
+                <Button asChild variant='outline' size='sm'>
+                  <Link
+                    href={`/onboarding/skills-wallet?${new URLSearchParams({ domain: canonicalDomain })}`}
+                  >
+                    Edit skills wallet
+                  </Link>
+                </Button>
+              )}
               <Button asChild variant='outline' size='sm'>
                 <Link
                   href={`${registrationPath(canonicalDomain)}?${new URLSearchParams({ step: 'user-information', domain: canonicalDomain })}`}
