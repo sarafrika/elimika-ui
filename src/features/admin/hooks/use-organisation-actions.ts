@@ -46,6 +46,11 @@ export function useModerateOrganisation() {
         query: { action, reason: reason || undefined },
         throwOnError: true,
       });
+      if (!data || data.error || data.success === false) {
+        throw new Error(
+          data?.message || 'The organisation decision was not confirmed. Please try again.'
+        );
+      }
       return data;
     },
     onSuccess: async (_data, variables) => {

@@ -1,13 +1,14 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertTriangle, Check, FileText, MapPin, X } from 'lucide-react';
+import { AlertTriangle, Check, MapPin, X } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
-import { SectionCard, StatusBadge, surfaceTheme } from '@/components/data-display';
+import { SectionCard, surfaceTheme } from '@/components/data-display';
 import { Button } from '@/components/ui/button';
+import Spinner from '@/components/ui/spinner';
 import {
   Form,
   FormControl,
@@ -17,7 +18,6 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { formatDate } from '@/lib/date';
 import { toNumber } from '@/lib/metrics';
 import type {
   DocumentTypeOption,
@@ -27,6 +27,8 @@ import type {
   TrainingBranch,
 } from '@/services/client';
 import { NoteField, noteToPlainText } from './note-field';
+import { OrganisationDocumentReview } from './organisation-document-review';
+import type { DocumentAssessment } from '../lib/organisation-document-review';
 import { ConfirmDialog } from './confirm-dialog';
 import { SectionBoundary } from './section-boundary';
 import {
@@ -70,6 +72,8 @@ export function OrganisationVerificationTab({
 }: OrganisationVerificationTabProps) {
   const [pendingDecision, setPendingDecision] = useState<OrganisationDecision | null>(null);
   const moderate = useModerateOrganisation();
+  const [assessments, setAssessments] = useState<Record<string, DocumentAssessment>>({});
+  const [pendingComment, setPendingComment] = useState('');
 
   const form = useForm<DecisionValues>({
     resolver: zodResolver(decisionSchema),
@@ -86,8 +90,10 @@ export function OrganisationVerificationTab({
   );
 
   const askFor = async (action: OrganisationDecision) => {
+    if (!uuid || moderate.isPending) return;
     const valid = await form.trigger('reason');
     if (!valid) return;
+    setPendingComment(form.getValues('reason'));
     setPendingDecision(action);
   };
 
@@ -118,34 +124,23 @@ export function OrganisationVerificationTab({
             emptyTitle='Nothing uploaded yet'
             emptyDescription='This organisation has not uploaded any supporting documents.'
           >
-            <ul className='flex flex-col gap-2'>
-              {documents.map(document => (
-                <li
-                  key={document.uuid}
-                  className='border-border/60 flex flex-wrap items-center gap-3 rounded-md border px-3 py-2.5'
-                >
-                  <FileText className='text-muted-foreground size-4 shrink-0' />
-                  <div className='min-w-0 flex-1'>
-                    <p className='text-foreground truncate text-sm font-medium'>
-                      {document.title || document.original_filename || 'Untitled document'}
-                    </p>
-                    <p className='text-muted-foreground font-mono text-xs'>
-                      {document.original_filename} · uploaded{' '}
-                      {formatDate(document.upload_date) || '—'}
-                      {document.expiry_date ? ` · expires ${formatDate(document.expiry_date)}` : ''}
-                    </p>
-                  </div>
-                  <StatusBadge status={document.status} />
-                </li>
-              ))}
-            </ul>
+            <OrganisationDocumentReview
+              documents={documents}
+              documentTypes={documentTypes}
+              assessments={assessments}
+              disabled={moderate.isPending}
+              onAssessmentChange={(documentUuid, assessment) =>
+                setAssessments(current => ({ ...current, [documentUuid]: assessment }))
+              }
+              onClearAssessment={documentUuid =>
+                setAssessments(current => {
+                  const next = { ...current };
+                  delete next[documentUuid];
+                  return next;
+                })
+              }
+            />
           </SectionBoundary>
-
-          <p className='text-muted-foreground mt-3 text-xs'>
-            Evidence is listed but cannot be opened or marked verified here: the API has no admin
-            route to read or decide on an organisation document yet. Check the originals with the
-            organisation, then record your decision below.
-          </p>
 
           {missingTypes.length ? (
             <div className='border-warning/40 bg-warning/5 mt-3 flex gap-2 rounded-md border p-3'>
@@ -218,8 +213,8 @@ export function OrganisationVerificationTab({
       </div>
 
       <SectionCard
-        title='Decision'
-        description='Your reason travels with the request and shows in the activity log.'
+        title='Final comment and verification'
+        description='Review the uploaded evidence, then submit the organisation decision.'
         className='h-fit'
       >
         <Form {...form}>
@@ -230,7 +225,7 @@ export function OrganisationVerificationTab({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Reason <span className='text-destructive'>*</span>
+                    Final review comment <span className='text-destructive'>*</span>
                   </FormLabel>
                   <FormControl>
                     <NoteField
@@ -242,7 +237,8 @@ export function OrganisationVerificationTab({
                     />
                   </FormControl>
                   <FormDescription>
-                    The backend logs this with the request but does not yet store it on the record.
+                    Your final comment accompanies the organisation decision. Document assessments
+                    are unsaved drafts while document moderation awaits API implementation.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -255,23 +251,39 @@ export function OrganisationVerificationTab({
                   type='button'
                   variant='outline'
                   className='border-destructive/40 text-destructive rounded-md'
+                  disabled={!uuid || moderate.isPending}
                   onClick={() => askFor('revoke')}
                 >
-                  <X className='mr-2 size-4' />
+                  {moderate.isPending ? (
+                    <Spinner className='mr-2' />
+                  ) : (
+                    <X className='mr-2 size-4' />
+                  )}
                   Revoke verification
                 </Button>
               ) : (
                 <>
-                  <Button type='button' className='rounded-md' onClick={() => askFor('approve')}>
-                    <Check className='mr-2 size-4' />
+                  <Button
+                    type='button'
+                    disabled={!uuid || moderate.isPending}
+                    className='rounded-md'
+                    onClick={() => askFor('approve')}
+                  >
+                    {moderate.isPending ? (
+                      <Spinner className='mr-2' />
+                    ) : (
+                      <Check className='mr-2 size-4' />
+                    )}
                     Verify organisation
                   </Button>
                   <Button
                     type='button'
                     variant='outline'
                     className='rounded-md'
+                    disabled={!uuid || moderate.isPending}
                     onClick={() => askFor('reject')}
                   >
+                    {moderate.isPending ? <Spinner className='mr-2' /> : null}
                     Reject registration
                   </Button>
                 </>
@@ -294,7 +306,7 @@ export function OrganisationVerificationTab({
         }}
         action={confirmAction}
         subject={{ name: organisationName, confirmValue: organisationName }}
-        note={form.getValues('reason')}
+        note={pendingComment}
         isPending={moderate.isPending}
         onConfirm={() => {
           if (!pendingDecision) return;
@@ -302,13 +314,15 @@ export function OrganisationVerificationTab({
             {
               uuid,
               action: pendingDecision,
-              reason: form.getValues('reason'),
+              reason: pendingComment,
               organisationName,
             },
             {
               onSuccess: () => {
                 setPendingDecision(null);
                 form.reset({ reason: '' });
+                setAssessments({});
+                setPendingComment('');
               },
             }
           );

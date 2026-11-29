@@ -1,32 +1,37 @@
+import type { QueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { UserDomain } from '@/lib/types';
-import { getCurrentAccountStatus } from '@/services/client';
-import { buildDashboardSwitchPath } from '@/src/features/dashboard/lib/active-domain-storage';
+import {
+  getCurrentAccountStatusQueryKey,
+  getDomainOnboardingQueryKey,
+  getSessionBootstrapQueryKey,
+} from '@/services/client/@tanstack/react-query.gen';
+import { awaitingApprovalPath, reviewDomain } from './application-review';
 
 /**
- * Where to go once a domain profile is created: that role's dashboard. Instructor, course
- * creator and organisation start PENDING, so the dashboard shows the review status until approved.
+ * Navigate before refreshing session identity, which remounts the onboarding steps.
+ * The waiting screen reads fresh status and handles both pending and approved profiles.
  */
 export async function routeAfterDomainOnboarding(
   domain: UserDomain,
   label: string,
   navigate: (path: string) => void,
+  queryClient: QueryClient,
   announce = true
 ) {
-  let approved = false;
-  try {
-    const response = await getCurrentAccountStatus();
-    approved = response.data?.data?.approved_domains?.includes(domain) ?? false;
-  } catch {
-    approved = false;
-  }
+  const queryKeys = [
+    getCurrentAccountStatusQueryKey(),
+    getDomainOnboardingQueryKey({ path: { domain: reviewDomain(domain) } }),
+    getSessionBootstrapQueryKey(),
+  ];
+  // Discard reads started before submission; refetch only after the destination mounts.
+  await Promise.all(queryKeys.map(queryKey => queryClient.cancelQueries({ queryKey })));
+  await Promise.all(
+    queryKeys.map(queryKey => queryClient.invalidateQueries({ queryKey, refetchType: 'none' }))
+  );
 
   if (announce) {
-    toast.success(
-      approved
-        ? `${label} account created successfully!`
-        : `${label} application submitted. An Elimika admin will review it before your dashboard opens.`
-    );
+    toast.success(`${label} application submitted successfully.`);
   }
-  navigate(buildDashboardSwitchPath(domain));
+  navigate(awaitingApprovalPath(domain));
 }

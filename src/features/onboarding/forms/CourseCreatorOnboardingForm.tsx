@@ -5,18 +5,20 @@ import { useQueryClient } from '@tanstack/react-query';
 import { GraduationCap } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { type Control, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form } from '@/components/ui/form';
 import { getErrorMessage } from '@/lib/error-utils';
-import { createCourseCreator } from '@/services/client';
-import { useRefreshSessionIdentity } from '@/src/features/auth/use-refresh-session-identity';
+import { createCourseCreator, updateCourseCreator } from '@/services/client';
+import { ApplicationSubmissionDate } from '@/src/features/onboarding/components/ApplicationSubmissionDate';
+import { useApplicationDraft } from '@/src/features/onboarding/hooks/use-application-draft';
+import { acceptedProfileUuid } from '@/src/features/onboarding/lib/application-draft';
 import { routeAfterDomainOnboarding } from '@/src/features/onboarding/lib/after-domain-onboarding';
 import { useUserProfile } from '@/src/features/profile/context/profile-context';
 import { CourseCreatorProfileFields } from '@/src/features/profile/forms/shared/components/CourseCreatorProfileFields';
-import { CourseCreatorUserInfoGrid } from '@/src/features/profile/forms/shared/components/CourseCreatorUserInfoGrid';
+import { UserInfoCard } from '@/src/features/profile/forms/shared/components/UserInfoCard';
 import {
   buildCourseCreatorFullName,
   type CourseCreatorProfileFormData,
@@ -24,15 +26,51 @@ import {
   normalizeCourseCreatorProfileData,
 } from '@/src/features/profile/forms/shared/course-creator-profile';
 
+const courseCreatorOnboardingSchema = courseCreatorProfileSchema.extend({
+  bio: courseCreatorProfileSchema.shape.bio.refine(
+    value =>
+      (value ?? '')
+        .replace(/<[^>]*>/g, '')
+        .replace(/&(?:nbsp|#(?:160|xA0));/gi, ' ')
+        .trim().length > 0,
+    'Bio is required'
+  ),
+  professional_headline: courseCreatorProfileSchema.shape.professional_headline.refine(
+    value => Boolean(value?.trim()),
+    'Professional headline is required'
+  ),
+});
+
+function CourseCreatorSubmitButton({
+  control,
+  disabled,
+  isSubmitting,
+}: {
+  control: Control<CourseCreatorProfileFormData>;
+  disabled: boolean;
+  isSubmitting: boolean;
+}) {
+  const values = useWatch({ control });
+
+  return (
+    <Button
+      type='submit'
+      className='w-full'
+      disabled={disabled || !courseCreatorOnboardingSchema.safeParse(values).success}
+    >
+      {isSubmitting ? 'Creating Account...' : 'Complete Course Creator Registration'}
+    </Button>
+  );
+}
+
 export function CourseCreatorOnboardingForm() {
   const router = useRouter();
-  const refreshSessionIdentity = useRefreshSessionIdentity();
   const user = useUserProfile();
   const queryClient = useQueryClient();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<CourseCreatorProfileFormData>({
-    resolver: zodResolver(courseCreatorProfileSchema),
+    resolver: zodResolver(courseCreatorOnboardingSchema),
     defaultValues: {
       user_uuid: '',
       full_name: '',
@@ -40,6 +78,13 @@ export function CourseCreatorOnboardingForm() {
       professional_headline: '',
       website: '',
     },
+  });
+
+  const application = useApplicationDraft({
+    userUuid: user?.uuid,
+    role: 'course-creator',
+    form,
+    schema: courseCreatorProfileSchema,
   });
 
   // Update user_uuid and full_name when user profile loads
@@ -55,6 +100,10 @@ export function CourseCreatorOnboardingForm() {
   }, [user?.uuid, user?.first_name, user?.middle_name, user?.last_name, form]);
 
   const handleSubmit = async (data: CourseCreatorProfileFormData) => {
+    if (application.isLoading || application.isError) {
+      toast.error('Please wait for your saved application to load, or refresh to try again.');
+      return;
+    }
     if (!user?.uuid) {
       toast.error('User not found. Please try again.');
       return;
@@ -70,13 +119,11 @@ export function CourseCreatorOnboardingForm() {
 
     setIsSubmitting(true);
     try {
-      const response = await createCourseCreator({
-        body: cleanedData,
-      });
-
-      if (response.error) {
-        throw new Error(response.error.message || 'Failed to create course creator account');
-      }
+      const response = application.profileUuid
+        ? await updateCourseCreator({ path: { uuid: application.profileUuid }, body: cleanedData })
+        : await createCourseCreator({ body: cleanedData });
+      const profileUuid = acceptedProfileUuid(response);
+      application.save(data, profileUuid);
 
       // Invalidate course creator-related queries
       await queryClient.invalidateQueries({ queryKey: ['courseCreators'] });
@@ -88,9 +135,11 @@ export function CourseCreatorOnboardingForm() {
         await user.invalidateQuery();
       }
 
-      await refreshSessionIdentity();
-      await routeAfterDomainOnboarding('course_creator', 'Course Creator', path =>
-        router.replace(path)
+      await routeAfterDomainOnboarding(
+        'course_creator',
+        'Course Creator',
+        path => router.replace(path),
+        queryClient
       );
     } catch (error) {
       toast.error(
@@ -134,6 +183,11 @@ export function CourseCreatorOnboardingForm() {
 
   return (
     <div className='border-border/60 bg-card/80 mx-auto max-w-3xl space-y-8 rounded-3xl border p-8 shadow-sm backdrop-blur-sm'>
+      <ApplicationSubmissionDate
+        submittedAt={application.submittedAt}
+        isLoading={application.isLoading}
+        isError={application.isError}
+      />
       <div className='text-center'>
         <div className='bg-primary/10 text-primary ring-primary/20 mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full ring-1'>
           <GraduationCap className='h-8 w-8' />
@@ -144,18 +198,7 @@ export function CourseCreatorOnboardingForm() {
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(handleSubmit)} className='space-y-6'>
-          {/* User Information (Read-only) */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Your Information</CardTitle>
-              <CardDescription>
-                This information is from your user profile and cannot be changed here
-              </CardDescription>
-            </CardHeader>
-            <CardContent className='space-y-4'>
-              <CourseCreatorUserInfoGrid user={user} />
-            </CardContent>
-          </Card>
+          <UserInfoCard user={user} />
 
           {/* Course Creator Profile */}
           <Card>
@@ -187,9 +230,11 @@ export function CourseCreatorOnboardingForm() {
             </CardContent>
           </Card>
 
-          <Button type='submit' className='w-full' disabled={isSubmitting}>
-            {isSubmitting ? 'Creating Account...' : 'Complete Course Creator Registration'}
-          </Button>
+          <CourseCreatorSubmitButton
+            control={form.control}
+            disabled={isSubmitting || application.isLoading || application.isError}
+            isSubmitting={isSubmitting}
+          />
         </form>
       </Form>
     </div>

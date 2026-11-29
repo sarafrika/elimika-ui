@@ -1,19 +1,14 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
-import { BookOpen } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form } from '@/components/ui/form';
 import Spinner from '@/components/ui/spinner';
 import { getErrorMessage } from '@/lib/error-utils';
-import { createInstructor } from '@/services/client';
-import { useRefreshSessionIdentity } from '@/src/features/auth/use-refresh-session-identity';
+import { createInstructor, updateInstructor } from '@/services/client';
+import { ApplicationSubmissionDate } from '@/src/features/onboarding/components/ApplicationSubmissionDate';
+import { useApplicationDraft } from '@/src/features/onboarding/hooks/use-application-draft';
+import { acceptedProfileUuid } from '@/src/features/onboarding/lib/application-draft';
 import { routeAfterDomainOnboarding } from '@/src/features/onboarding/lib/after-domain-onboarding';
 import { useUserProfile } from '@/src/features/profile/context/profile-context';
 import { InstructorLocationFields } from '@/src/features/profile/forms/shared/components/InstructorLocationFields';
@@ -23,16 +18,66 @@ import {
   instructorProfileSchema,
   normalizeInstructorProfileData,
 } from '@/src/features/profile/forms/shared/instructor-profile';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
+import { BookOpen } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { type Control, useForm, useWatch } from 'react-hook-form';
+import { toast } from 'sonner';
+
+const instructorOnboardingSchema = instructorProfileSchema.extend({
+  bio: instructorProfileSchema.shape.bio.refine(
+    value =>
+      (value ?? '')
+        .replace(/<[^>]*>/g, '')
+        .replace(/&(?:nbsp|#(?:160|xA0));/gi, ' ')
+        .trim().length > 0,
+    'Bio is required'
+  ),
+  professional_headline: instructorProfileSchema.shape.professional_headline.refine(
+    value => Boolean(value?.trim()),
+    'Professional headline is required'
+  ),
+});
+
+function InstructorSubmitButton({
+  control,
+  disabled,
+  isSubmitting,
+}: {
+  control: Control<InstructorProfileFormData>;
+  disabled: boolean;
+  isSubmitting: boolean;
+}) {
+  const values = useWatch({ control });
+
+  return (
+    <Button
+      type='submit'
+      className='w-full'
+      disabled={disabled || !instructorOnboardingSchema.safeParse(values).success}
+    >
+      {isSubmitting ? (
+        <>
+          <Spinner />
+          Creating account…
+        </>
+      ) : (
+        'Complete Instructor Registration'
+      )}
+    </Button>
+  );
+}
 
 export function InstructorOnboardingForm() {
   const router = useRouter();
-  const refreshSessionIdentity = useRefreshSessionIdentity();
   const user = useUserProfile();
   const queryClient = useQueryClient();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<InstructorProfileFormData>({
-    resolver: zodResolver(instructorProfileSchema),
+    resolver: zodResolver(instructorOnboardingSchema),
     defaultValues: {
       user_uuid: '',
       latitude: undefined,
@@ -43,6 +88,13 @@ export function InstructorOnboardingForm() {
     },
   });
 
+  const application = useApplicationDraft({
+    userUuid: user?.uuid,
+    role: 'instructor',
+    form,
+    schema: instructorProfileSchema,
+  });
+
   // Update user_uuid when user profile loads
   useEffect(() => {
     if (user?.uuid && !form.getValues('user_uuid')) {
@@ -51,6 +103,10 @@ export function InstructorOnboardingForm() {
   }, [user?.uuid, form]);
 
   const handleSubmit = async (data: InstructorProfileFormData) => {
+    if (application.isLoading || application.isError) {
+      toast.error('Please wait for your saved application to load, or refresh to try again.');
+      return;
+    }
     if (!user?.uuid) {
       toast.error('User not found. Please try again.');
       return;
@@ -66,13 +122,11 @@ export function InstructorOnboardingForm() {
 
     setIsSubmitting(true);
     try {
-      const response = await createInstructor({
-        body: cleanedData,
-      });
-
-      if (response.error) {
-        throw new Error(response.error.message || 'Failed to create instructor account');
-      }
+      const response = application.profileUuid
+        ? await updateInstructor({ path: { uuid: application.profileUuid }, body: cleanedData })
+        : await createInstructor({ body: cleanedData });
+      const profileUuid = acceptedProfileUuid(response);
+      application.save(data, profileUuid);
 
       // Invalidate instructor-related queries
       await queryClient.invalidateQueries({ queryKey: ['instructors'] });
@@ -84,8 +138,12 @@ export function InstructorOnboardingForm() {
         await user.invalidateQuery();
       }
 
-      await refreshSessionIdentity();
-      await routeAfterDomainOnboarding('instructor', 'Instructor', path => router.replace(path));
+      await routeAfterDomainOnboarding(
+        'instructor',
+        'Instructor',
+        path => router.replace(path),
+        queryClient
+      );
     } catch (error) {
       toast.error(getErrorMessage(error, 'Failed to create instructor account. Please try again.'));
     } finally {
@@ -143,6 +201,11 @@ export function InstructorOnboardingForm() {
 
   return (
     <div className='border-border/60 bg-card/80 mx-auto max-w-3xl space-y-8 rounded-3xl border p-8 shadow-sm backdrop-blur-sm'>
+      <ApplicationSubmissionDate
+        submittedAt={application.submittedAt}
+        isLoading={application.isLoading}
+        isError={application.isError}
+      />
       <div className='text-center'>
         <div className='bg-primary/10 text-primary ring-primary/20 mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full ring-1'>
           <BookOpen className='h-8 w-8' />
@@ -201,16 +264,11 @@ export function InstructorOnboardingForm() {
             </CardContent>
           </Card>
 
-          <Button type='submit' className='w-full' disabled={isSubmitting}>
-            {isSubmitting ? (
-              <>
-                <Spinner />
-                Creating account…
-              </>
-            ) : (
-              'Complete Instructor Registration'
-            )}
-          </Button>
+          <InstructorSubmitButton
+            control={form.control}
+            disabled={isSubmitting || application.isLoading || application.isError}
+            isSubmitting={isSubmitting}
+          />
         </form>
       </Form>
     </div>

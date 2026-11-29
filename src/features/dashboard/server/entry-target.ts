@@ -4,7 +4,7 @@ import type { Session } from 'next-auth';
 import { cache } from 'react';
 import type { UserDomain } from '@/lib/types';
 import { auth } from '@/services/auth';
-import type { User } from '@/services/client';
+import type { AccountStatus, User } from '@/services/client';
 import { getCurrentAccountStatus } from '@/services/client/sdk.gen';
 import { fetchCurrentUser } from '@/services/user/current-user';
 import { normalizeStoredUserDomain } from '@/src/features/dashboard/lib/active-domain-storage';
@@ -14,6 +14,11 @@ import {
   type RoleSegment,
 } from '@/src/features/dashboard/lib/dashboard-url';
 import { hasOrganisationAdminAffiliation } from '@/src/features/dashboard/lib/org-admin-affiliation';
+import { needsInitialOnboarding } from '@/src/features/onboarding/lib/initial-onboarding';
+import {
+  awaitingApprovalPath,
+  sameReviewDomain,
+} from '@/src/features/onboarding/lib/application-review';
 
 /** The slice of the user record the guards route on. */
 type IdentityUser = {
@@ -136,27 +141,37 @@ export type OpenApplication = {
   reason: string | null;
 };
 
-/** Applications not yet approved; `/me` lists approved roles only, so these come from account status. */
-const fetchOpenApplications = cache(async (): Promise<OpenApplication[]> => {
+/** Approval is read fresh once per request; stale session roles cannot grant access. */
+const fetchAccountReview = cache(async (): Promise<AccountStatus | null> => {
   try {
-    const { data } = await getCurrentAccountStatus({
+    const { data, error } = await getCurrentAccountStatus({
       security: [{ scheme: 'bearer', type: 'http' }],
       next: { revalidate: 0 },
     });
-    return (data?.data?.domain_applications ?? []).flatMap(application => {
-      const domain = normalizeStoredUserDomain(application.domain);
-      if (!domain || !application.status || application.status === 'APPROVED') return [];
-      return [{ domain, status: application.status, reason: application.review_reason ?? null }];
-    });
+    if (error || data?.error || data?.success === false) return null;
+    return data?.data ?? null;
   } catch {
-    return [];
+    return null;
   }
+});
+
+/** Applications not yet approved, including rejected applications with review feedback. */
+const fetchOpenApplications = cache(async (): Promise<OpenApplication[]> => {
+  const account = await fetchAccountReview();
+  return (account?.domain_applications ?? []).flatMap(application => {
+    const domain = normalizeStoredUserDomain(application.domain);
+    if (!domain || !application.status || application.status === 'APPROVED') return [];
+    if (account?.approved_domains?.some(approved => sameReviewDomain(approved, domain))) return [];
+    return [{ domain, status: application.status, reason: application.review_reason ?? null }];
+  });
 });
 
 /** The application to show: the preferred role's first, then anything still pending. */
 function pickApplication(applications: OpenApplication[], preferred: UserDomain | null) {
   return (
-    applications.find(application => application.domain === preferred) ??
+    applications.find(application =>
+      sameReviewDomain(application.domain, preferred ?? undefined)
+    ) ??
     applications.find(application => application.status === 'PENDING') ??
     applications[0] ??
     null
@@ -191,15 +206,33 @@ export async function resolveDashboardEntryTarget(
 ): Promise<DashboardEntryResolution> {
   const result = await decide(
     identity => evaluateEntryTarget(identity, preferredDomain, nextPath),
-    result => result.redirectTo.startsWith('/onboarding')
+    result => result.redirectTo.startsWith('/awaiting-approval')
   );
-  if (result.redirectTo !== '/onboarding') return result;
-
-  // No approved role yet, but an application is open: wait on that role's dashboard.
-  const application = pickApplication(await fetchOpenApplications(), preferredDomain);
+  if (result.redirectTo === '/') return result;
+  const account = await fetchAccountReview();
+  if (!account)
+    return { redirectTo: awaitingApprovalPath(preferredDomain ?? undefined), activeDomain: null };
+  if (needsInitialOnboarding(account)) return { redirectTo: '/onboarding', activeDomain: null };
+  const approved = account.approved_domains ?? [];
+  // Existing domains and applications continue through their dashboard or review flow.
+  // Approved roles still pass through the layout and role guards at their target.
+  if (result.redirectTo.startsWith('/awaiting-approval')) {
+    const domain = normalizeStoredUserDomain(
+      approved.find(domain => sameReviewDomain(domain, preferredDomain ?? undefined)) ?? approved[0]
+    );
+    return domain
+      ? { redirectTo: dashboardUrl(domain, nextPath), activeDomain: domain }
+      : { redirectTo: awaitingApprovalPath(preferredDomain ?? undefined), activeDomain: null };
+  }
+  const requestedDomain = preferredDomain ?? result.activeDomain;
+  if (requestedDomain && approved.some(domain => sameReviewDomain(domain, requestedDomain)))
+    return result;
+  const application = pickApplication(await fetchOpenApplications(), requestedDomain);
   return application
-    ? { redirectTo: dashboardUrl(application.domain, nextPath), activeDomain: application.domain }
-    : result;
+    ? { redirectTo: awaitingApprovalPath(application.domain), activeDomain: application.domain }
+    : approved.length
+      ? result
+      : { redirectTo: awaitingApprovalPath(preferredDomain ?? undefined), activeDomain: null };
 }
 
 function evaluateEntryTarget(
@@ -211,26 +244,26 @@ function evaluateEntryTarget(
     return { redirectTo: '/', activeDomain: null };
   }
 
-  // Nothing to route on and no reason to believe they are signed out. Onboarding is
-  // the one destination that is safe to show either way, and it never loops back here.
+  // Missing identity must not send a signed-in dashboard viewer back to onboarding.
+  // The account review below can recover an approved role from the API.
   if (identity.status === 'unavailable') {
-    return { redirectTo: '/onboarding', activeDomain: null };
+    return { redirectTo: awaitingApprovalPath(preferredDomain ?? undefined), activeDomain: null };
   }
 
   const { user } = identity;
   const { domains } = user;
   if (!domains.length) {
-    return { redirectTo: '/onboarding', activeDomain: null };
+    return { redirectTo: awaitingApprovalPath(preferredDomain ?? undefined), activeDomain: null };
   }
 
   const activeDomain = pickActiveDomain(domains, preferredDomain);
 
   if (!activeDomain) {
-    return { redirectTo: '/onboarding', activeDomain: null };
+    return { redirectTo: awaitingApprovalPath(preferredDomain ?? undefined), activeDomain: null };
   }
 
   if (needsOrganisationOnboarding(user, activeDomain)) {
-    return { redirectTo: '/onboarding/organisation', activeDomain };
+    return { redirectTo: awaitingApprovalPath(activeDomain ?? undefined), activeDomain };
   }
 
   return {
@@ -244,13 +277,28 @@ export async function resolveDashboardGuard(
 ): Promise<DashboardGuardResolution> {
   const result = await decide(
     identity => evaluateGuard(identity, preferredDomain),
-    result => result.redirectTo !== null
+    result => result.redirectTo !== null || Boolean(result.unavailable)
   );
-  if (result.redirectTo !== '/onboarding') return result;
-
-  // Let an applicant into the shell; the role layout shows the review status.
-  const application = pickApplication(await fetchOpenApplications(), preferredDomain);
-  return application ? { redirectTo: null, activeDomain: application.domain } : result;
+  if (result.redirectTo === '/') return result;
+  const account = await fetchAccountReview();
+  if (needsInitialOnboarding(account)) return { redirectTo: '/onboarding', activeDomain: null };
+  // Missing profile data still shows a retry for an existing account.
+  if (result.unavailable) return result;
+  if (!account)
+    return { redirectTo: awaitingApprovalPath(preferredDomain ?? undefined), activeDomain: null };
+  const approved = account.approved_domains ?? [];
+  const requestedDomain = preferredDomain ?? result.activeDomain;
+  if (requestedDomain && approved.some(domain => sameReviewDomain(domain, requestedDomain)))
+    return result;
+  const application = pickApplication(await fetchOpenApplications(), requestedDomain);
+  if (application)
+    return {
+      redirectTo: awaitingApprovalPath(application.domain),
+      activeDomain: application.domain,
+    };
+  return approved.length
+    ? result
+    : { redirectTo: null, activeDomain: result.activeDomain, unavailable: true };
 }
 
 function evaluateGuard(
@@ -270,13 +318,13 @@ function evaluateGuard(
   const { user } = identity;
   const { domains } = user;
   if (!domains.length) {
-    return { redirectTo: '/onboarding', activeDomain: null };
+    return { redirectTo: null, activeDomain: null, unavailable: true };
   }
 
   const activeDomain = pickActiveDomain(domains, preferredDomain);
 
   if (needsOrganisationOnboarding(user, activeDomain)) {
-    return { redirectTo: '/onboarding/organisation', activeDomain };
+    return { redirectTo: null, activeDomain, unavailable: true };
   }
 
   return { redirectTo: null, activeDomain };
@@ -287,8 +335,6 @@ type RoleAccessResolution = {
   redirectTo: string | null;
   /** The viewer's own domain that satisfies this segment, when access is granted. */
   matchedDomain: UserDomain | null;
-  /** Set when the viewer applied for this role but is not approved: show its status instead. */
-  application?: OpenApplication;
   /** Organisation segment only: not an org admin. Show a no-access page; link home here. */
   deniedHomeHref?: string;
 };
@@ -308,14 +354,26 @@ export async function assertRoleAccess(segment: RoleSegment): Promise<RoleAccess
     identity => evaluateRoleAccess(identity, segment),
     result => result.redirectTo !== null
   );
-  if (!result.redirectTo || result.matchedDomain) return result;
-
+  if (result.redirectTo === '/') return result;
+  const account = await fetchAccountReview();
+  if (!account) return { redirectTo: '/awaiting-approval', matchedDomain: null };
+  if (needsInitialOnboarding(account)) return { redirectTo: '/onboarding', matchedDomain: null };
+  if (
+    account.approved_domains?.some(domain => {
+      const normalized = normalizeStoredUserDomain(domain);
+      return normalized && domainToRouteSegment(normalized) === segment;
+    })
+  )
+    return result;
   const application = (await fetchOpenApplications()).find(
     open => domainToRouteSegment(open.domain) === segment
   );
-  if (application) return { redirectTo: null, matchedDomain: null, application };
+  if (application)
+    return { redirectTo: awaitingApprovalPath(application.domain), matchedDomain: null };
+  if (!result.redirectTo || result.matchedDomain)
+    return { redirectTo: '/awaiting-approval', matchedDomain: null };
   // Students, instructors and parents get a clear no-access page, not a silent bounce.
-  if (segment === 'organisation' && result.redirectTo !== '/' && result.redirectTo !== '/onboarding') {
+  if (segment === 'organisation' && result.redirectTo !== '/') {
     return { redirectTo: null, matchedDomain: null, deniedHomeHref: result.redirectTo };
   }
   return result;
@@ -335,7 +393,7 @@ function evaluateRoleAccess(identity: Identity, segment: RoleSegment): RoleAcces
   const { user } = identity;
   const { domains } = user;
   if (!domains.length) {
-    return { redirectTo: '/onboarding', matchedDomain: null };
+    return { redirectTo: '/awaiting-approval', matchedDomain: null };
   }
 
   const matchedDomain = domains.find(domain => domainToRouteSegment(domain) === segment) ?? null;
@@ -345,13 +403,13 @@ function evaluateRoleAccess(identity: Identity, segment: RoleSegment): RoleAcces
     // `/dashboard`: that resolves back into this stack and loops.
     const [primaryDomain] = domains;
     return {
-      redirectTo: primaryDomain ? dashboardUrl(primaryDomain, 'overview') : '/onboarding',
+      redirectTo: primaryDomain ? dashboardUrl(primaryDomain, 'overview') : '/awaiting-approval',
       matchedDomain: null,
     };
   }
 
   if (segment === 'organisation' && !user.hasOrganisationAffiliation) {
-    return { redirectTo: '/onboarding/organisation', matchedDomain };
+    return { redirectTo: '/awaiting-approval', matchedDomain };
   }
 
   return { redirectTo: null, matchedDomain };

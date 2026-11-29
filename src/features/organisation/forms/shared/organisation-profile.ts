@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { organisationApiChoices } from '@/src/features/onboarding/lib/organisation-onboarding';
 import { zOrganisation } from '@/services/client/zod.gen';
-import type { Organisation } from '@/services/client/types.gen';
+import type { OrganisationWritable } from '@/services/client/types.gen';
 
 export const organisationProfileSchema = zOrganisation.omit({
   uuid: true,
@@ -36,6 +37,9 @@ const optionalCoordinate = z.preprocess(value => {
 
 export const organisationRegistrationSchema = z.object({
   name: z.string().trim().min(1, 'Organisation name is required').max(50),
+  category: z.string().default(''),
+  capabilities: z.array(z.enum(['train', 'publish', 'fund', 'hire'])).default([]),
+  is_representative: z.boolean().default(false),
   description: optionalTrimmedString(2000),
   active: z.boolean().default(true),
   licence_no: optionalTrimmedString(100),
@@ -49,10 +53,11 @@ export type OrganisationRegistrationFormData = z.infer<typeof organisationRegist
 
 export function buildOrganisationRegistrationPayload(
   data: OrganisationRegistrationFormData
-): Organisation {
+): OrganisationWritable {
   return {
     name: data.name,
     description: data.description,
+    ...organisationApiChoices(data),
     active: true,
     licence_no: data.licence_no,
     location: data.location,
