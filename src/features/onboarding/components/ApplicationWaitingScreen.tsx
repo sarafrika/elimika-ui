@@ -14,6 +14,7 @@ import type { AccountStatus } from '@/services/client';
 import {
   getCurrentAccountStatusOptions,
   getDomainOnboardingOptions,
+  getSessionBootstrapOptions,
 } from '@/services/client/@tanstack/react-query.gen';
 import { useRefreshSessionIdentity } from '@/src/features/auth/use-refresh-session-identity';
 import {
@@ -35,6 +36,7 @@ import {
   ORGANISATION_CAPABILITIES,
   restoreOrganisationReviewDetails,
 } from '@/src/features/onboarding/lib/organisation-onboarding';
+import { OrganisationApplicationDocuments } from './OrganisationApplicationDocuments';
 import { SavedInterestsSummary } from './SavedInterestsSummary';
 import { plainText } from '@/src/features/onboarding/lib/plain-text';
 import { WALLET_SECTIONS } from '@/src/features/onboarding/lib/registration-steps';
@@ -86,8 +88,13 @@ export function ApplicationWaitingScreen({
         query.data?.domain_applications?.[0]?.domain ??
         query.data?.approved_domains?.[0]
     );
+  const domainApplication = query.data?.domain_applications?.find(item =>
+    sameReviewDomain(item.domain, domain ?? undefined)
+  );
   const approved =
-    !!domain && !!query.data?.approved_domains?.some(item => sameReviewDomain(item, domain));
+    domain && reviewDomain(domain) === 'organisation_user'
+      ? domainApplication?.status === 'APPROVED'
+      : !!domain && !!query.data?.approved_domains?.some(item => sameReviewDomain(item, domain));
   const hasApplication =
     !!domain &&
     !!query.data?.domain_applications?.some(application =>
@@ -179,12 +186,9 @@ function ApplicationReviewDetails({
     sameReviewDomain(item.domain, domain)
   );
   const onboarding = query.data;
+  const applicationStatus = application?.status?.toLowerCase() ?? onboarding?.status;
   const rejected =
-    !approved &&
-    (application?.status === 'REJECTED' ||
-      application?.status === 'SUSPENDED' ||
-      onboarding?.status === 'rejected' ||
-      onboarding?.status === 'suspended');
+    !approved && (applicationStatus === 'rejected' || applicationStatus === 'suspended');
   const [categories, setCategories] = useState<string[]>([]);
   const [activities, setActivities] = useState<(typeof ORGANISATION_CAPABILITIES)[number][]>([]);
   const [savedSubmittedAt, setSavedSubmittedAt] = useState<string>();
@@ -193,7 +197,11 @@ function ApplicationReviewDetails({
   useEffect(() => {
     setReason(plainText(rawReason));
   }, [rawReason]);
-  const changesRequested = rejected && isChangesRequested(reason);
+  const changesRequested =
+    !approved &&
+    (application?.status === 'CHANGES_REQUESTED' ||
+      (!application && onboarding?.status === 'changes_requested') ||
+      (canonicalDomain !== 'organisation_user' && rejected && isChangesRequested(reason)));
   const role =
     canonicalDomain === 'course_creator'
       ? 'course-creator'
@@ -242,7 +250,7 @@ function ApplicationReviewDetails({
   const approvedAt = application?.reviewed_at ?? onboarding?.reviewed_at;
   const formatted = (date: Date | string | undefined) =>
     date ? formatDateTime(date, { zone }) : '—';
-  const Icon = approved ? BadgeCheck : rejected ? ShieldAlert : Clock3;
+  const Icon = approved ? BadgeCheck : rejected || changesRequested ? ShieldAlert : Clock3;
 
   return (
     <Card className='w-full max-w-3xl'>
@@ -283,7 +291,7 @@ function ApplicationReviewDetails({
                   ? 'Review the rejection reasons below. Your application has been turned down.'
                   : profile?.pending}
           </p>
-          {rejected && (
+          {(rejected || changesRequested) && (
             <div
               className={cn(
                 'mt-5 w-full rounded-md border p-4 text-left',
@@ -297,7 +305,7 @@ function ApplicationReviewDetails({
                 {changesRequested ? 'Requested changes' : 'Rejection reasons'}
               </h2>
               <p className='text-muted-foreground mt-2 text-sm'>
-                {reason || 'No rejection reason was provided. Contact support for more details.'}
+                {reason || 'No review reason was provided. Contact support for more details.'}
               </p>
             </div>
           )}
@@ -305,9 +313,12 @@ function ApplicationReviewDetails({
             <SummaryRow label='Profile'>{label}</SummaryRow>
             {canonicalDomain === 'organisation_user' && (
               <>
-                <SummaryRow label='Organisation category'>{categories.join(', ') || '—'}</SummaryRow>
+                <SummaryRow label='Organisation category'>
+                  {categories.join(', ') || '—'}
+                </SummaryRow>
                 <SummaryRow label='Activities'>
-                  {activities.map(activity => activity.title).join(', ') || 'No activities selected'}
+                  {activities.map(activity => activity.title).join(', ') ||
+                    'No activities selected'}
                 </SummaryRow>
               </>
             )}
@@ -328,8 +339,8 @@ function ApplicationReviewDetails({
             <SummaryRow label='Profile details submitted for review'>
               {formatted(submittedAt)}
             </SummaryRow>
-            <SummaryRow label={rejected ? 'Reviewed' : 'Verified'}>
-              {approved || rejected ? formatted(approvedAt) : 'Pending'}
+            <SummaryRow label={rejected || changesRequested ? 'Reviewed' : 'Verified'}>
+              {approved || rejected || changesRequested ? formatted(approvedAt) : 'Pending'}
             </SummaryRow>
           </dl>
           {!approved && (
@@ -353,6 +364,20 @@ function ApplicationReviewDetails({
             </>
           )}
         </div>
+        {canonicalDomain === 'organisation_user' && changesRequested ? (
+          <div className='space-y-4'>
+            {onboarding?.steps?.find(step => step.key === 'organisation_documents')?.missing
+              ?.length ? (
+              <p className='text-muted-foreground text-sm'>
+                Outstanding document requirements:{' '}
+                {onboarding.steps
+                  .find(step => step.key === 'organisation_documents')
+                  ?.missing?.join(', ')}
+              </p>
+            ) : null}
+            <OrganisationReviewDocuments userUuid={user?.uuid} onSubmitted={refresh} />
+          </div>
+        ) : null}
         {approved && profile?.firstAction && (
           <Button asChild className='w-full'>
             <Link href={buildDashboardSwitchPath(domain, profile.firstAction.path)}>
@@ -413,5 +438,44 @@ function ApplicationReviewDetails({
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function OrganisationReviewDocuments({
+  userUuid,
+  onSubmitted,
+}: {
+  userUuid: string | undefined;
+  onSubmitted: () => void;
+}) {
+  const bootstrap = useQuery({
+    ...getSessionBootstrapOptions(),
+    enabled: Boolean(userUuid),
+    staleTime: STALE_TIMES.entity,
+    select: response => requireApiData(response),
+    retry: false,
+  });
+  const organisationUuid =
+    bootstrap.data?.user?.uuid === userUuid
+      ? bootstrap.data?.active_organisation?.organisation_uuid
+      : undefined;
+  if (bootstrap.isPending) return <Skeleton className='h-40 w-full' />;
+  if (bootstrap.isError || !organisationUuid)
+    return (
+      <EmptyState
+        title='Unable to find your organisation documents'
+        action={
+          <Button variant='outline' onClick={() => void bootstrap.refetch()}>
+            Try again
+          </Button>
+        }
+      />
+    );
+  return (
+    <OrganisationApplicationDocuments
+      organisationUuid={organisationUuid}
+      allowResubmit
+      onSubmitted={onSubmitted}
+    />
   );
 }

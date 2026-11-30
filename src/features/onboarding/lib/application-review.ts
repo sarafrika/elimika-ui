@@ -66,7 +66,7 @@ export const REVIEW_PROFILES: Partial<
   },
 };
 
-/** The moderation API has no separate changes-requested state. */
+/** Legacy feedback marker still used by instructor/course creator moderation. */
 export const CHANGES_REQUESTED_PREFIX = 'Changes requested: ';
 
 export function isChangesRequested(reason: string): boolean {

@@ -20,7 +20,10 @@ test('admin routes carry the segment and drop empty filters', () => {
     adminRoutes.inbox('documents', 'doc-1'),
     '/dashboard/admin/inbox?type=documents&item=doc-1'
   );
-  assert.equal(adminRoutes.people({ q: '', role: 'instructor' }), '/dashboard/admin/people?role=instructor');
+  assert.equal(
+    adminRoutes.people({ q: '', role: 'instructor' }),
+    '/dashboard/admin/people?role=instructor'
+  );
 });
 
 test('a person link defaults to the overview tab and can open review mode', () => {
@@ -35,7 +38,10 @@ test('platform routes keep their nested segments', () => {
   assert.equal(adminRoutes.categories(), '/dashboard/admin/platform/categories');
   assert.equal(adminRoutes.rules({ rule: 'new' }), '/dashboard/admin/platform/rules?rule=new');
   assert.equal(adminRoutes.config('difficulty'), '/dashboard/admin/platform/config?tab=difficulty');
-  assert.equal(adminRoutes.messages('payment_received'), '/dashboard/admin/platform/messages?template=payment_received');
+  assert.equal(
+    adminRoutes.messages('payment_received'),
+    '/dashboard/admin/platform/messages?template=payment_received'
+  );
 });
 
 test('search params parse with fallbacks and serialise away defaults', () => {
@@ -83,15 +89,15 @@ test('every confirm action names the subject and states real effects', () => {
 });
 
 test('destructive actions ask the admin to type the record name', () => {
-  const content = buildConfirm('deactivateAccount', { name: 'Kevin Otieno', confirmValue: 'kotieno' });
+  const content = buildConfirm('deactivateAccount', {
+    name: 'Kevin Otieno',
+    confirmValue: 'kotieno',
+  });
   assert.equal(content.tone, 'danger');
   assert.equal(content.typeToConfirm, 'kotieno');
 });
 
 test('actions the API does not fully perform carry a warning', () => {
-  const rejectOrg = buildConfirm('rejectOrganisation', { name: 'Nairobi Music Academy' });
-  assert.ok(rejectOrg.warnings?.some(warning => warning.includes('changes nothing')));
-
   const deactivate = buildConfirm('deactivateAccount', { name: 'Kevin Otieno' });
   assert.ok(deactivate.warnings?.some(warning => warning.includes('already open')));
 });
@@ -123,4 +129,13 @@ test('a user save never deactivates by omission', () => {
   assert.equal(mergeUserBody(loaded, {}).active, true);
   assert.equal(mergeUserBody({ ...loaded, active: false }, {}).active, false);
   assert.equal(mergeUserBody(loaded, { active: false }).active, false);
+});
+
+test('organisation review confirmations describe persisted application and document decisions', () => {
+  const reject = buildConfirm('rejectOrganisation', { name: 'Academy' });
+  assert.ok(reject.effects.some(effect => effect.includes('REJECTED')));
+  assert.ok(reject.effects.some(effect => effect.includes('saved')));
+  const changes = buildConfirm('requestOrganisationChanges', { name: 'Academy' });
+  assert.ok(changes.effects.some(effect => effect.includes('CHANGES_REQUESTED')));
+  assert.ok(changes.effects.some(effect => effect.includes('every flagged document')));
 });

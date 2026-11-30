@@ -5,13 +5,15 @@ export type WalletSectionKey =
   | 'competencies'
   | 'experience'
   | 'achievements'
+  | 'education'
+  | 'memberships'
   | 'verification';
 
 export type WalletField = {
   key: string;
   label: string;
   placeholder?: string;
-  type?: 'text' | 'date' | 'textarea' | 'select';
+  type?: 'text' | 'date' | 'number' | 'textarea' | 'select';
   options?: string[];
   required?: boolean;
 };
@@ -159,6 +161,37 @@ export const WALLET_SECTIONS: WalletSection[] = [
       { key: 'awardedBy', label: 'Awarded by', placeholder: 'e.g. Kenya Music Festival' },
       { key: 'date', label: 'Date', type: 'date' },
       { key: 'description', label: 'Details', type: 'textarea' },
+    ],
+  },
+];
+
+export const REGISTRATION_WALLET_SECTIONS: WalletSection[] = [
+  ...WALLET_SECTIONS,
+  {
+    key: 'education',
+    label: 'Education',
+    summary: 'Save your qualifications, then attach supporting documents in Credentials Vault.',
+    addLabel: 'Add education',
+    fields: [
+      { key: 'qualification', required: true, label: 'Qualification' },
+      { key: 'school', required: true, label: 'School or institution' },
+      { key: 'fieldOfStudy', label: 'Field of study' },
+      { key: 'startYear', label: 'Start year', type: 'number' },
+      { key: 'yearCompleted', label: 'Year completed', type: 'number' },
+      { key: 'certificateNumber', label: 'Certificate number' },
+    ],
+  },
+  {
+    key: 'memberships',
+    label: 'Membership',
+    summary:
+      'Save professional memberships, then attach supporting documents in Credentials Vault.',
+    addLabel: 'Add membership',
+    fields: [
+      { key: 'organisation', required: true, label: 'Organisation' },
+      { key: 'membershipNumber', label: 'Membership number' },
+      { key: 'startDate', label: 'Start date', type: 'date' },
+      { key: 'endDate', label: 'End date', type: 'date' },
     ],
   },
 ];

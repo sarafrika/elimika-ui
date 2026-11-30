@@ -19,6 +19,7 @@ import {
 } from '../hooks/use-person-skills-wallet';
 import type { WalletModerationSection } from '../hooks/use-wallet-item-moderation';
 import { SectionBoundary } from './section-boundary';
+import { WalletDocumentPreview } from './wallet-document-preview';
 import { WalletItemModeration } from './wallet-item-moderation';
 
 const MODERATION_SECTIONS: Partial<Record<WalletSectionKey, WalletModerationSection>> = {
@@ -44,6 +45,7 @@ export function SkillsWalletTab({
 function ApplicantSkillsWallet({ userUuid, personName }: { userUuid: string; personName: string }) {
   const [tab, setTab] = useState<WalletSectionKey>('skills');
   const queries = usePersonSkillsWallet(userUuid, tab);
+  const documentQuery = queries[6];
   return (
     <Card>
       <CardHeader>
@@ -73,9 +75,12 @@ function ApplicantSkillsWallet({ userUuid, personName }: { userUuid: string; per
             {WALLET_SECTIONS.map((section, index) => (
               <TabsTrigger key={section.key} value={section.key} className='gap-1.5 text-xs'>
                 {section.label}
-                {queries[index]?.data?.length ? (
+                {(queries[index]?.data?.length ?? 0) +
+                  (section.key === 'credentials' ? (documentQuery.data?.length ?? 0) : 0) >
+                0 ? (
                   <span className='bg-primary/15 text-primary rounded-full px-1.5 text-xs'>
-                    {queries[index]?.data?.length}
+                    {(queries[index]?.data?.length ?? 0) +
+                      (section.key === 'credentials' ? (documentQuery.data?.length ?? 0) : 0)}
                   </span>
                 ) : null}
               </TabsTrigger>
@@ -89,21 +94,54 @@ function ApplicantSkillsWallet({ userUuid, personName }: { userUuid: string; per
             if (!query) return null;
             return (
               <TabsContent key={section.key} value={section.key} className='mt-5 space-y-4'>
-                <p className='text-muted-foreground text-sm'>{section.summary}</p>
-                <SectionBoundary
-                  label={section.label.toLowerCase()}
-                  loading={query.isPending && !query.data}
-                  error={query.error}
-                  onRetry={() => void query.refetch()}
-                  skeleton={<Skeleton className='h-32 w-full' />}
-                >
-                  <WalletEntries
-                    entries={query.data ?? []}
-                    userUuid={userUuid}
-                    personName={personName}
-                    section={section.key}
-                  />
-                </SectionBoundary>
+                <p className='text-muted-foreground text-sm'>
+                  {section.key === 'credentials'
+                    ? 'Review uploaded credential documents and certifications. View the evidence, then verify or reject each item.'
+                    : section.summary}
+                </p>
+                {section.key === 'credentials' ? (
+                  <section className='space-y-3' aria-label='Uploaded credential documents'>
+                    <h3 className='text-sm font-semibold'>Uploaded documents</h3>
+                    <SectionBoundary
+                      label='uploaded credential documents'
+                      loading={documentQuery.isPending && !documentQuery.data}
+                      error={documentQuery.error}
+                      onRetry={() => void documentQuery.refetch()}
+                      skeleton={<Skeleton className='h-32 w-full' />}
+                    >
+                      <WalletEntries
+                        entries={documentQuery.data ?? []}
+                        userUuid={userUuid}
+                        personName={personName}
+                        section='credentials'
+                      />
+                    </SectionBoundary>
+                  </section>
+                ) : null}
+                {section.key !== 'credentials' ||
+                query.isPending ||
+                query.isError ||
+                query.data?.length ? (
+                  <section className='space-y-3'>
+                    {section.key === 'credentials' ? (
+                      <h3 className='text-sm font-semibold'>Certifications</h3>
+                    ) : null}
+                    <SectionBoundary
+                      label={section.label.toLowerCase()}
+                      loading={query.isPending && !query.data}
+                      error={query.error}
+                      onRetry={() => void query.refetch()}
+                      skeleton={<Skeleton className='h-32 w-full' />}
+                    >
+                      <WalletEntries
+                        entries={query.data ?? []}
+                        userUuid={userUuid}
+                        personName={personName}
+                        section={section.key}
+                      />
+                    </SectionBoundary>
+                  </section>
+                ) : null}
               </TabsContent>
             );
           })}
@@ -112,12 +150,15 @@ function ApplicantSkillsWallet({ userUuid, personName }: { userUuid: string; per
               Verification status and supporting evidence for the applicant&apos;s skills,
               credentials and competencies.
             </p>
-            {[0, 2, 3].map(index => {
+            {[0, 6, 2, 3].map(index => {
               const query = queries[index];
-              const section = WALLET_SECTIONS[index];
+              const section =
+                index === 6
+                  ? { key: 'credentials' as const, label: 'Uploaded documents' }
+                  : WALLET_SECTIONS[index];
               if (!query || !section) return null;
               return (
-                <section key={section.key} className='space-y-3' aria-label={section.label}>
+                <section key={index} className='space-y-3' aria-label={section.label}>
                   <h3 className='text-foreground text-sm font-semibold'>{section.label}</h3>
                   <SectionBoundary
                     label={section.label.toLowerCase()}
@@ -165,42 +206,48 @@ function WalletEntries({
           Verification.
         </p>
       )}
-      {entries.map((entry, index) => (
-        <Card
-          key={entry.uuid ?? `${entry.title}-${index}`}
-          className='gap-0 rounded-md py-0 shadow-none'
-        >
-          <CardContent className='space-y-4 p-4'>
-            <div className='flex flex-wrap items-start justify-between gap-2'>
-              <h4 className='text-foreground min-w-0 text-sm font-semibold break-words'>
-                {entry.title}
-              </h4>
-              {entry.status ? <StatusBadge status={entry.status} /> : null}
-            </div>
-            <dl className='grid gap-4 sm:grid-cols-2'>
-              {entry.fields
-                .filter(field => field.value?.trim())
-                .map(field => (
-                  <div key={field.label} className='min-w-0 space-y-1'>
-                    <dt className='text-muted-foreground text-xs'>{field.label}</dt>
-                    <dd className='text-foreground text-sm break-words whitespace-pre-wrap'>
-                      <DetailValue field={field} />
-                    </dd>
-                  </div>
-                ))}
-            </dl>
-            {moderationSection && (
-              <WalletItemModeration
-                key={`${entry.uuid}-${entry.status}-${entry.notes}`}
-                userUuid={userUuid}
-                personName={personName}
-                section={moderationSection}
-                entry={entry}
-              />
-            )}
-          </CardContent>
-        </Card>
-      ))}
+      {entries.map((entry, index) => {
+        const entryModerationSection = entry.document ? 'documents' : moderationSection;
+        return (
+          <Card
+            key={entry.uuid ?? `${entry.title}-${index}`}
+            className='gap-0 rounded-md py-0 shadow-none'
+          >
+            <CardContent className='space-y-4 p-4'>
+              <div className='flex flex-wrap items-start justify-between gap-2'>
+                <h4 className='text-foreground min-w-0 text-sm font-semibold break-words'>
+                  {entry.title}
+                </h4>
+                {entry.status ? <StatusBadge status={entry.status} /> : null}
+              </div>
+              <dl className='grid gap-4 sm:grid-cols-2'>
+                {entry.fields
+                  .filter(field => field.value?.trim())
+                  .map(field => (
+                    <div key={field.label} className='min-w-0 space-y-1'>
+                      <dt className='text-muted-foreground text-xs'>{field.label}</dt>
+                      <dd className='text-foreground text-sm break-words whitespace-pre-wrap'>
+                        <DetailValue field={field} />
+                      </dd>
+                    </div>
+                  ))}
+              </dl>
+              {entry.document ? (
+                <WalletDocumentPreview userUuid={userUuid} document={entry.document} />
+              ) : null}
+              {entryModerationSection && (
+                <WalletItemModeration
+                  key={`${entry.uuid}-${entry.status}-${entry.notes}`}
+                  userUuid={userUuid}
+                  personName={personName}
+                  section={entryModerationSection}
+                  entry={entry}
+                />
+              )}
+            </CardContent>
+          </Card>
+        );
+      })}
     </div>
   );
 }

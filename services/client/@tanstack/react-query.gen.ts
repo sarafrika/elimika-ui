@@ -677,6 +677,7 @@ import {
   replaceGradeBands,
   replaceLearnerSkillGoals,
   replaceMarketplaceJobRequiredSkills,
+  replaceOrganisationDocument,
   replaceProgramSkillMappings,
   replaceProgramSkills,
   replaceSkillLevels,
@@ -698,6 +699,7 @@ import {
   returnPayoutBatchToDraft,
   returnSubmission,
   reviewApplication,
+  reviewOrganisation,
   revokeCertificate,
   revokeLink,
   revokeOrganisationInvitation,
@@ -891,6 +893,7 @@ import {
   verifyOrganisationPayoutMethod,
   verifyPayoutMethod,
   verifyWalletItem,
+  viewOrganisationDocument,
   withdrawApplication,
   withdrawPendingEdit,
   withdrawProgramTrainingApplication,
@@ -2853,6 +2856,9 @@ import type {
   ReplaceMarketplaceJobRequiredSkillsData,
   ReplaceMarketplaceJobRequiredSkillsError,
   ReplaceMarketplaceJobRequiredSkillsResponse,
+  ReplaceOrganisationDocumentData,
+  ReplaceOrganisationDocumentError,
+  ReplaceOrganisationDocumentResponse,
   ReplaceProgramSkillMappingsData,
   ReplaceProgramSkillMappingsError,
   ReplaceProgramSkillMappingsResponse,
@@ -2916,6 +2922,9 @@ import type {
   ReviewApplicationData,
   ReviewApplicationError,
   ReviewApplicationResponse,
+  ReviewOrganisationData,
+  ReviewOrganisationError,
+  ReviewOrganisationResponse,
   RevokeCertificateData,
   RevokeCertificateError,
   RevokeCertificateResponse,
@@ -3494,6 +3503,9 @@ import type {
   VerifyWalletItemData,
   VerifyWalletItemError,
   VerifyWalletItemResponse,
+  ViewOrganisationDocumentData,
+  ViewOrganisationDocumentError,
+  ViewOrganisationDocumentResponse,
   WithdrawApplicationData,
   WithdrawApplicationError,
   WithdrawApplicationResponse,
@@ -12450,6 +12462,35 @@ export const requestOrganisationVerificationMutation = (
 };
 
 /**
+ * Re-upload a document the reviewer asked to change
+ *
+ * Only for a document with status CHANGES_REQUESTED, while the organisation is not yet approved (409 otherwise). The new file keeps the document's type, starts PENDING and records replaces_document_uuid; the flagged one becomes SUPERSEDED. Once no document needs changes, resubmit with POST /api/v1/onboarding/organisation_user/submit.
+ */
+export const replaceOrganisationDocumentMutation = (
+  options?: Partial<Options<ReplaceOrganisationDocumentData>>
+): UseMutationOptions<
+  ReplaceOrganisationDocumentResponse,
+  ReplaceOrganisationDocumentError,
+  Options<ReplaceOrganisationDocumentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    ReplaceOrganisationDocumentResponse,
+    ReplaceOrganisationDocumentError,
+    Options<ReplaceOrganisationDocumentData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await replaceOrganisationDocument({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
  * Upload an organisation validation document
  *
  * Stores a registration certificate, licence or authorising letter against the organisation and queues it for review. Document types come from GET /api/v1/document-types?applies_to=ORGANISATION.
@@ -20784,6 +20825,35 @@ export const createOrganisationUserMutation = (
 };
 
 /**
+ * Review an organisation application and its documents
+ *
+ * Records a decision per document (approve, reject or request_changes, with a note) and the overall decision in one call. approve: refused (409) while any document needs changes; pending documents are approved, the organisation is verified and its admins approved. reject: the admins' organisation_user application becomes REJECTED with the reason. request_changes: needs at least one document marked request_changes; the application becomes CHANGES_REQUESTED, and the organisation replaces the flagged documents (POST /api/v1/organisations/{uuid}/documents/{documentUuid}/replace) and resubmits (POST /api/v1/onboarding/organisation_user/submit). reject and request_changes need a reason and are refused (409) for an approved organisation; use moderate?action=revoke for that.
+ */
+export const reviewOrganisationMutation = (
+  options?: Partial<Options<ReviewOrganisationData>>
+): UseMutationOptions<
+  ReviewOrganisationResponse,
+  ReviewOrganisationError,
+  Options<ReviewOrganisationData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    ReviewOrganisationResponse,
+    ReviewOrganisationError,
+    Options<ReviewOrganisationData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await reviewOrganisation({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
  * Moderate organisation verification
  *
  * Handles organisation approval workflows using a single endpoint. Supports approving, rejecting, or revoking admin verification status.
@@ -26223,6 +26293,8 @@ export const getOrganisationDocumentsQueryKey = (options: Options<GetOrganisatio
 
 /**
  * List organisation validation documents
+ *
+ * Oldest first, each with its review status (PENDING, APPROVED, REJECTED, CHANGES_REQUESTED), the reviewer's review_note and reviewed_at. Documents replaced by a re-upload (SUPERSEDED) are left out unless include_superseded=true.
  */
 export const getOrganisationDocumentsOptions = (options: Options<GetOrganisationDocumentsData>) =>
   queryOptions<
@@ -26241,6 +26313,33 @@ export const getOrganisationDocumentsOptions = (options: Options<GetOrganisation
       return data;
     },
     queryKey: getOrganisationDocumentsQueryKey(options),
+  });
+
+export const viewOrganisationDocumentQueryKey = (options: Options<ViewOrganisationDocumentData>) =>
+  createQueryKey('viewOrganisationDocument', options);
+
+/**
+ * View an organisation validation document
+ *
+ * Streams the file inline so a browser shows a PDF or image instead of downloading it. For the organisation's managers and platform admins; works for any status, including SUPERSEDED. Each listed document carries this as view_url.
+ */
+export const viewOrganisationDocumentOptions = (options: Options<ViewOrganisationDocumentData>) =>
+  queryOptions<
+    ViewOrganisationDocumentResponse,
+    ViewOrganisationDocumentError,
+    ViewOrganisationDocumentResponse,
+    ReturnType<typeof viewOrganisationDocumentQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await viewOrganisationDocument({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: viewOrganisationDocumentQueryKey(options),
   });
 
 export const getOrganisationWalletQueryKey = (options: Options<GetOrganisationWalletData>) =>

@@ -1,4 +1,4 @@
-import type { DocumentTypeOption } from '@/services/client/types.gen';
+import type { DocumentTypeOption, OrganisationDocument } from '@/services/client/types.gen';
 
 export type ReviewDocumentType = DocumentTypeOption & {
   reviewKey?: string;
@@ -35,4 +35,27 @@ export function organisationDocumentIssues(
     }
     return issues;
   });
+}
+
+/** The replacement endpoint accepts Changes Requested only; rejected files use a new upload. */
+export function organisationDocumentReuploadMethod(
+  document: OrganisationDocument,
+  documents: OrganisationDocument[]
+): 'replace' | 'upload' | null {
+  if (!document.uuid) return null;
+  const index = documents.findIndex(
+    item => item.uuid === document.uuid && item.status === document.status
+  );
+  if (index < 0) return null;
+  if (document.status === 'Changes Requested') return 'replace';
+  if (document.status !== 'Rejected' || !document.document_type_uuid) return null;
+  const hasNewUpload = documents
+    .slice(index + 1)
+    .some(
+      item =>
+        item.document_type_uuid === document.document_type_uuid &&
+        item.title === document.title &&
+        (item.status === 'Pending Review' || item.status === 'Approved')
+    );
+  return hasNewUpload ? null : 'upload';
 }

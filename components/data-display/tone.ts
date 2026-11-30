@@ -28,6 +28,8 @@ const TONE_BY_STATUS: Record<string, StatusTone> = {
   in_review: 'warning',
   pending: 'warning',
   pending_review: 'warning',
+  changes_requested: 'warning',
+  superseded: 'neutral',
   processing: 'warning',
   submitted: 'warning',
   interviewing: 'info',

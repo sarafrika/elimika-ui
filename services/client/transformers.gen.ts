@@ -475,6 +475,7 @@ import type {
   RemovePayoutBatchWithdrawalResponse,
   ReopenSessionReportResponse,
   ReplaceLearnerSkillGoalsResponse,
+  ReplaceOrganisationDocumentResponse,
   RequestOrganisationVerificationResponse,
   RequestOrganisationWithdrawalResponse,
   RequestPaymentResponse,
@@ -492,6 +493,7 @@ import type {
   ReturnPayoutBatchToDraftResponse,
   ReturnSubmissionResponse,
   ReviewApplicationResponse,
+  ReviewOrganisationResponse,
   RevokeOrganisationInvitationResponse,
   SaveQuizResponsesResponse,
   SaveResponse,
@@ -4326,6 +4328,9 @@ const organisationDocumentSchemaResponseTransformer = (data: any) => {
   if (data.created_date) {
     data.created_date = new Date(data.created_date);
   }
+  if (data.reviewed_at) {
+    data.reviewed_at = new Date(data.reviewed_at);
+  }
   return data;
 };
 
@@ -4333,6 +4338,13 @@ const apiResponseOrganisationDocumentSchemaResponseTransformer = (data: any) => 
   if (data.data) {
     data.data = organisationDocumentSchemaResponseTransformer(data.data);
   }
+  return data;
+};
+
+export const replaceOrganisationDocumentResponseTransformer = async (
+  data: any
+): Promise<ReplaceOrganisationDocumentResponse> => {
+  data = apiResponseOrganisationDocumentSchemaResponseTransformer(data);
   return data;
 };
 
@@ -7244,6 +7256,32 @@ export const createOrganisationUserResponseTransformer = async (
   data: any
 ): Promise<CreateOrganisationUserResponse> => {
   data = apiResponseUserSchemaResponseTransformer(data);
+  return data;
+};
+
+const organisationReviewResultSchemaResponseTransformer = (data: any) => {
+  if (data.organisation) {
+    data.organisation = organisationSchemaResponseTransformer(data.organisation);
+  }
+  if (data.documents) {
+    data.documents = data.documents.map((item: any) =>
+      organisationDocumentSchemaResponseTransformer(item)
+    );
+  }
+  return data;
+};
+
+const apiResponseOrganisationReviewResultSchemaResponseTransformer = (data: any) => {
+  if (data.data) {
+    data.data = organisationReviewResultSchemaResponseTransformer(data.data);
+  }
+  return data;
+};
+
+export const reviewOrganisationResponseTransformer = async (
+  data: any
+): Promise<ReviewOrganisationResponse> => {
+  data = apiResponseOrganisationReviewResultSchemaResponseTransformer(data);
   return data;
 };
 

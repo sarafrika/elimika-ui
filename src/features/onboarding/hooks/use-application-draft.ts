@@ -193,6 +193,8 @@ export function useApplicationDraft<T extends FieldValues>({
     apiDate && !Number.isNaN(apiDate.getTime()) ? apiDate.toISOString() : currentDraft?.submittedAt;
   return {
     profileUuid,
+    reviewStatus: review.data?.status,
+    reviewReason: review.data?.review_reason,
     submittedAt,
     save,
     refetch: () =>

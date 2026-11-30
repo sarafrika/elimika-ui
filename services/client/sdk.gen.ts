@@ -482,6 +482,7 @@ import {
   removePayoutBatchWithdrawalResponseTransformer,
   reopenSessionReportResponseTransformer,
   replaceLearnerSkillGoalsResponseTransformer,
+  replaceOrganisationDocumentResponseTransformer,
   requestOrganisationVerificationResponseTransformer,
   requestOrganisationWithdrawalResponseTransformer,
   requestPaymentResponseTransformer,
@@ -499,6 +500,7 @@ import {
   returnPayoutBatchToDraftResponseTransformer,
   returnSubmissionResponseTransformer,
   reviewApplicationResponseTransformer,
+  reviewOrganisationResponseTransformer,
   revokeOrganisationInvitationResponseTransformer,
   saveQuizResponsesResponseTransformer,
   saveResponseTransformer,
@@ -2677,6 +2679,9 @@ import type {
   ReplaceMarketplaceJobRequiredSkillsData,
   ReplaceMarketplaceJobRequiredSkillsErrors,
   ReplaceMarketplaceJobRequiredSkillsResponses,
+  ReplaceOrganisationDocumentData,
+  ReplaceOrganisationDocumentErrors,
+  ReplaceOrganisationDocumentResponses,
   ReplaceProgramSkillMappingsData,
   ReplaceProgramSkillMappingsErrors,
   ReplaceProgramSkillMappingsResponses,
@@ -2740,6 +2745,9 @@ import type {
   ReviewApplicationData,
   ReviewApplicationErrors,
   ReviewApplicationResponses,
+  ReviewOrganisationData,
+  ReviewOrganisationErrors,
+  ReviewOrganisationResponses,
   RevokeCertificateData,
   RevokeCertificateErrors,
   RevokeCertificateResponses,
@@ -3318,6 +3326,9 @@ import type {
   VerifyWalletItemData,
   VerifyWalletItemErrors,
   VerifyWalletItemResponses,
+  ViewOrganisationDocumentData,
+  ViewOrganisationDocumentErrors,
+  ViewOrganisationDocumentResponses,
   WithdrawApplicationData,
   WithdrawApplicationErrors,
   WithdrawApplicationResponses,
@@ -9798,6 +9809,33 @@ export const requestOrganisationVerification = <ThrowOnError extends boolean = f
   });
 
 /**
+ * Re-upload a document the reviewer asked to change
+ *
+ * Only for a document with status CHANGES_REQUESTED, while the organisation is not yet approved (409 otherwise). The new file keeps the document's type, starts PENDING and records replaces_document_uuid; the flagged one becomes SUPERSEDED. Once no document needs changes, resubmit with POST /api/v1/onboarding/organisation_user/submit.
+ */
+export const replaceOrganisationDocument = <ThrowOnError extends boolean = false>(
+  options: Options<ReplaceOrganisationDocumentData, ThrowOnError>
+) =>
+  (options.client ?? client).post<
+    ReplaceOrganisationDocumentResponses,
+    ReplaceOrganisationDocumentErrors,
+    ThrowOnError
+  >({
+    ...formDataBodySerializer,
+    responseTransformer: replaceOrganisationDocumentResponseTransformer,
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/organisations/{uuid}/documents/{documentUuid}/replace',
+    ...options,
+    headers: {
+      'Content-Type': null,
+      ...options.headers,
+    },
+  });
+
+/**
  * Upload an organisation validation document
  *
  * Stores a registration certificate, licence or authorising letter against the organisation and queues it for review. Document types come from GET /api/v1/document-types?applies_to=ORGANISATION.
@@ -15303,6 +15341,32 @@ export const createOrganisationUser = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Review an organisation application and its documents
+ *
+ * Records a decision per document (approve, reject or request_changes, with a note) and the overall decision in one call. approve: refused (409) while any document needs changes; pending documents are approved, the organisation is verified and its admins approved. reject: the admins' organisation_user application becomes REJECTED with the reason. request_changes: needs at least one document marked request_changes; the application becomes CHANGES_REQUESTED, and the organisation replaces the flagged documents (POST /api/v1/organisations/{uuid}/documents/{documentUuid}/replace) and resubmits (POST /api/v1/onboarding/organisation_user/submit). reject and request_changes need a reason and are refused (409) for an approved organisation; use moderate?action=revoke for that.
+ */
+export const reviewOrganisation = <ThrowOnError extends boolean = false>(
+  options: Options<ReviewOrganisationData, ThrowOnError>
+) =>
+  (options.client ?? client).post<
+    ReviewOrganisationResponses,
+    ReviewOrganisationErrors,
+    ThrowOnError
+  >({
+    responseTransformer: reviewOrganisationResponseTransformer,
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/admin/organisations/{uuid}/review',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
  * Moderate organisation verification
  *
  * Handles organisation approval workflows using a single endpoint. Supports approving, rejecting, or revoking admin verification status.
@@ -17872,6 +17936,8 @@ export const getOrganisationStatistics = <ThrowOnError extends boolean = false>(
 
 /**
  * List organisation validation documents
+ *
+ * Oldest first, each with its review status (PENDING, APPROVED, REJECTED, CHANGES_REQUESTED), the reviewer's review_note and reviewed_at. Documents replaced by a re-upload (SUPERSEDED) are left out unless include_superseded=true.
  */
 export const getOrganisationDocuments = <ThrowOnError extends boolean = false>(
   options: Options<GetOrganisationDocumentsData, ThrowOnError>
@@ -17887,6 +17953,27 @@ export const getOrganisationDocuments = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
     ],
     url: '/api/v1/organisations/{uuid}/documents',
+    ...options,
+  });
+
+/**
+ * View an organisation validation document
+ *
+ * Streams the file inline so a browser shows a PDF or image instead of downloading it. For the organisation's managers and platform admins; works for any status, including SUPERSEDED. Each listed document carries this as view_url.
+ */
+export const viewOrganisationDocument = <ThrowOnError extends boolean = false>(
+  options: Options<ViewOrganisationDocumentData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    ViewOrganisationDocumentResponses,
+    ViewOrganisationDocumentErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/organisations/{uuid}/documents/{documentUuid}/view',
     ...options,
   });
 

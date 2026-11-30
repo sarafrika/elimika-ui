@@ -5,8 +5,9 @@ import { AlertTriangle, Check, MapPin, X } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { toast } from 'sonner';
 
-import { SectionCard, surfaceTheme } from '@/components/data-display';
+import { SectionCard, StatusBadge, surfaceTheme } from '@/components/data-display';
 import { Button } from '@/components/ui/button';
 import Spinner from '@/components/ui/spinner';
 import {
@@ -28,7 +29,11 @@ import type {
 } from '@/services/client';
 import { NoteField, noteToPlainText } from './note-field';
 import { OrganisationDocumentReview } from './organisation-document-review';
-import type { DocumentAssessment } from '../lib/organisation-document-review';
+import {
+  buildDocumentReviewDecisions,
+  DOCUMENT_DECISION_LABELS,
+  type DocumentAssessment,
+} from '../lib/organisation-document-review';
 import { ConfirmDialog } from './confirm-dialog';
 import { SectionBoundary } from './section-boundary';
 import {
@@ -36,14 +41,7 @@ import {
   useModerateOrganisation,
 } from '../hooks/use-organisation-actions';
 
-const decisionSchema = z.object({
-  reason: z
-    .string()
-    .refine(
-      value => noteToPlainText(value).length >= 10,
-      'Say why in at least 10 characters — it travels with the request.'
-    ),
-});
+const decisionSchema = z.object({ reason: z.string() });
 
 type DecisionValues = z.infer<typeof decisionSchema>;
 
@@ -73,7 +71,11 @@ export function OrganisationVerificationTab({
   const [pendingDecision, setPendingDecision] = useState<OrganisationDecision | null>(null);
   const moderate = useModerateOrganisation();
   const [assessments, setAssessments] = useState<Record<string, DocumentAssessment>>({});
+  const [reviewRevision, setReviewRevision] = useState(0);
   const [pendingComment, setPendingComment] = useState('');
+  const [pendingDocuments, setPendingDocuments] = useState<
+    { document_uuid: string; decision: DocumentAssessment['decision']; note?: string }[]
+  >([]);
 
   const form = useForm<DecisionValues>({
     resolver: zodResolver(decisionSchema),
@@ -89,11 +91,24 @@ export function OrganisationVerificationTab({
     branch => branch.latitude === null || branch.longitude === null
   );
 
-  const askFor = async (action: OrganisationDecision) => {
+  const askFor = (action: OrganisationDecision) => {
     if (!uuid || moderate.isPending) return;
-    const valid = await form.trigger('reason');
-    if (!valid) return;
-    setPendingComment(form.getValues('reason'));
+    if (isVerified && action !== 'revoke') return;
+    const reason = noteToPlainText(form.getValues('reason')).trim();
+    if (action !== 'approve' && !reason) {
+      form.setError('reason', { message: 'Provide an overall reason for this decision.' });
+      return;
+    }
+    form.clearErrors('reason');
+    try {
+      setPendingDocuments(
+        action === 'revoke' ? [] : buildDocumentReviewDecisions(documents, assessments, action)
+      );
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Check your document decisions.');
+      return;
+    }
+    setPendingComment(reason);
     setPendingDecision(action);
   };
 
@@ -102,7 +117,9 @@ export function OrganisationVerificationTab({
       ? 'approveOrganisation'
       : pendingDecision === 'reject'
         ? 'rejectOrganisation'
-        : 'revokeOrganisation';
+        : pendingDecision === 'request_changes'
+          ? 'requestOrganisationChanges'
+          : 'revokeOrganisation';
 
   const requiredTypes = documentTypes.filter(type => type.is_required);
   const uploadedTypeUuids = new Set(documents.map(document => document.document_type_uuid));
@@ -125,10 +142,8 @@ export function OrganisationVerificationTab({
             emptyDescription='This organisation has not uploaded any supporting documents.'
           >
             <OrganisationDocumentReview
-              documents={documents}
-              documentTypes={documentTypes}
+              key={`${uuid}:${reviewRevision}`}
               assessments={assessments}
-              disabled={moderate.isPending}
               onAssessmentChange={(documentUuid, assessment) =>
                 setAssessments(current => ({ ...current, [documentUuid]: assessment }))
               }
@@ -138,6 +153,15 @@ export function OrganisationVerificationTab({
                   delete next[documentUuid];
                   return next;
                 })
+              }
+              documents={documents}
+              documentTypes={documentTypes}
+              disabled={
+                isVerified ||
+                !uuid ||
+                moderate.isPending ||
+                pendingDecision !== null ||
+                Boolean(documentsQuery.error)
               }
             />
           </SectionBoundary>
@@ -224,27 +248,44 @@ export function OrganisationVerificationTab({
               name='reason'
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>
-                    Final review comment <span className='text-destructive'>*</span>
-                  </FormLabel>
+                  <FormLabel>Final review comment</FormLabel>
                   <FormControl>
                     <NoteField
                       id='organisation-decision-reason'
                       label=''
-                      required
                       value={field.value}
                       onChange={field.onChange}
                     />
                   </FormControl>
                   <FormDescription>
-                    Your final comment accompanies the organisation decision. Document assessments
-                    are unsaved drafts while document moderation awaits API implementation.
+                    A reason is required for rejection, changes requested and revocation. All
+                    document drafts and notes are saved together when you confirm the organisation
+                    decision.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
             />
 
+            {Object.keys(assessments).length > 0 ? (
+              <div className='space-y-2'>
+                <p className='text-muted-foreground text-sm' role='status'>
+                  {Object.keys(assessments).length} document review drafts will be included in the
+                  final decision.
+                </p>
+                <Button
+                  type='button'
+                  variant='ghost'
+                  disabled={moderate.isPending || pendingDecision !== null}
+                  onClick={() => {
+                    setAssessments({});
+                    setReviewRevision(current => current + 1);
+                  }}
+                >
+                  Clear document drafts
+                </Button>
+              </div>
+            ) : null}
             <div className='flex flex-col gap-2'>
               {isVerified ? (
                 <Button
@@ -265,7 +306,12 @@ export function OrganisationVerificationTab({
                 <>
                   <Button
                     type='button'
-                    disabled={!uuid || moderate.isPending}
+                    disabled={
+                      !uuid ||
+                      moderate.isPending ||
+                      documentsQuery.isLoading ||
+                      Boolean(documentsQuery.error)
+                    }
                     className='rounded-md'
                     onClick={() => askFor('approve')}
                   >
@@ -279,8 +325,27 @@ export function OrganisationVerificationTab({
                   <Button
                     type='button'
                     variant='outline'
+                    disabled={
+                      !uuid ||
+                      moderate.isPending ||
+                      documentsQuery.isLoading ||
+                      Boolean(documentsQuery.error)
+                    }
+                    onClick={() => askFor('request_changes')}
+                  >
+                    {moderate.isPending ? <Spinner className='mr-2' /> : null}
+                    Request changes
+                  </Button>
+                  <Button
+                    type='button'
+                    variant='outline'
                     className='rounded-md'
-                    disabled={!uuid || moderate.isPending}
+                    disabled={
+                      !uuid ||
+                      moderate.isPending ||
+                      documentsQuery.isLoading ||
+                      Boolean(documentsQuery.error)
+                    }
                     onClick={() => askFor('reject')}
                   >
                     {moderate.isPending ? <Spinner className='mr-2' /> : null}
@@ -309,25 +374,61 @@ export function OrganisationVerificationTab({
         note={pendingComment}
         isPending={moderate.isPending}
         onConfirm={() => {
-          if (!pendingDecision) return;
+          if (!pendingDecision || (isVerified && pendingDecision !== 'revoke')) return;
+          try {
+            if (pendingDecision !== 'revoke')
+              buildDocumentReviewDecisions(documents, assessments, pendingDecision);
+          } catch (error) {
+            setPendingDecision(null);
+            toast.error(error instanceof Error ? error.message : 'Refresh the document review.');
+            return;
+          }
           moderate.mutate(
             {
               uuid,
               action: pendingDecision,
               reason: pendingComment,
+              documents: pendingDocuments,
               organisationName,
             },
             {
               onSuccess: () => {
                 setPendingDecision(null);
                 form.reset({ reason: '' });
-                setAssessments({});
                 setPendingComment('');
+                setPendingDocuments([]);
+                setAssessments({});
+                setReviewRevision(current => current + 1);
               },
             }
           );
         }}
-      />
+      >
+        {pendingDocuments.length > 0 ? (
+          <div className='space-y-2'>
+            <h3 className='text-sm font-semibold'>Document decisions to submit</h3>
+            <ul className='max-h-60 space-y-2 overflow-y-auto pr-1'>
+              {pendingDocuments.map(document => (
+                <li
+                  key={document.document_uuid}
+                  className='border-border space-y-1 rounded-md border p-3 text-sm'
+                >
+                  <p>
+                    {documents.find(item => item.uuid === document.document_uuid)?.title ||
+                      documents.find(item => item.uuid === document.document_uuid)
+                        ?.original_filename ||
+                      'Supporting document'}
+                  </p>
+                  <StatusBadge status={DOCUMENT_DECISION_LABELS[document.decision]} />
+                  {document.note ? (
+                    <p className='text-muted-foreground whitespace-pre-wrap'>{document.note}</p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </ConfirmDialog>
     </div>
   );
 }

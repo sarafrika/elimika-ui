@@ -130,3 +130,101 @@ test('verification cannot be supplied by an applicant', async () => {
   );
   await assert.rejects(saveRegistrationWalletEntry('verification', {}), /review team/);
 });
+
+test('wallet edits update the existing entry and preserve date-only values', async () => {
+  const requests: { method: string; path: string; body: Record<string, unknown> }[] = [];
+  client.setConfig({
+    baseUrl: 'https://onboarding.example.test',
+    auth: undefined,
+    fetch: async (input, init) => {
+      const request = new Request(input, init);
+      requests.push({
+        method: request.method,
+        path: new URL(request.url).pathname,
+        body: await request.json(),
+      });
+      return Response.json({ success: true, data: { uuid: 'existing-entry' } });
+    },
+  });
+  await saveRegistrationWalletEntry(
+    'skills',
+    { skill: 'Updated skill', proficiency: 'Advanced' },
+    'existing-entry'
+  );
+  await saveRegistrationWalletEntry(
+    'portfolio',
+    { title: 'Updated project', type: 'Project' },
+    'existing-entry'
+  );
+  await saveRegistrationWalletEntry(
+    'credentials',
+    { name: 'Updated credential', issuer: 'Authority' },
+    'existing-entry'
+  );
+  await saveRegistrationWalletEntry(
+    'competencies',
+    { competency: 'Updated competency', level: 'Level 3' },
+    'existing-entry'
+  );
+  await saveRegistrationWalletEntry(
+    'experience',
+    {
+      role: 'Updated role',
+      organisation: 'Academy',
+      startDate: '2026-01-01',
+      isCurrentPosition: 'true',
+      yearsOfExperience: '4',
+    },
+    'existing-entry'
+  );
+  await saveRegistrationWalletEntry(
+    'achievements',
+    { title: 'Updated achievement', type: 'Award' },
+    'existing-entry'
+  );
+  await saveRegistrationWalletEntry(
+    'education',
+    {
+      qualification: 'Updated qualification',
+      school: 'Academy',
+      startYear: '2020',
+      yearCompleted: '2024',
+    },
+    'existing-entry'
+  );
+  await saveRegistrationWalletEntry(
+    'memberships',
+    {
+      organisation: 'Association',
+      membershipNumber: 'ABC',
+      isActive: 'true',
+      endDate: '2027-01-01',
+    },
+    'existing-entry'
+  );
+  assert.deepEqual(
+    requests.map(request => request.method),
+    Array(8).fill('PUT')
+  );
+  assert.deepEqual(
+    requests.map(request => request.path),
+    [
+      'skills',
+      'portfolio',
+      'certifications',
+      'competencies',
+      'experience',
+      'achievements',
+      'education',
+      'memberships',
+    ].map(section => `/api/v1/me/profile/${section}/existing-entry`)
+  );
+  assert.equal(requests[0]?.body.skill_name, 'Updated skill');
+  assert.equal(requests[3]?.body.level, 3);
+  assert.equal(requests[4]?.body.start_date, '2026-01-01');
+  assert.equal(requests[4]?.body.is_current_position, true);
+  assert.equal(requests[4]?.body.years_of_experience, 4);
+  assert.equal(requests[6]?.body.year_completed, 2024);
+  assert.equal(requests[7]?.body.is_active, true);
+  assert.equal(requests[7]?.body.end_date, '2027-01-01');
+});

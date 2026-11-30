@@ -16,21 +16,24 @@ import { Skeleton } from '@/components/ui/skeleton';
 import Spinner from '@/components/ui/spinner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
+import { dayjs } from '@/lib/date';
 import { getErrorMessage } from '@/lib/error-utils';
 import { STALE_TIMES } from '@/lib/query-client';
 import {
   listAchievementsOptions,
   listCertificationsOptions,
   listCompetenciesOptions,
+  listEducationOptions,
   listExperienceOptions,
+  listMembershipsOptions,
   listPortfolioOptions,
   listSkillsOptions,
 } from '@/services/client/@tanstack/react-query.gen';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react';
 import { type FormEvent, useId, useState } from 'react';
 import {
-  WALLET_SECTIONS,
+  REGISTRATION_WALLET_SECTIONS,
   type WalletField,
   type WalletSectionKey,
 } from '../lib/registration-steps';
@@ -39,7 +42,23 @@ import {
   saveRegistrationWalletEntry,
 } from '../lib/registration-wallet';
 
-type SavedEntry = { uuid?: string; title: string; status?: string };
+import { RegistrationWalletDocuments } from './RegistrationWalletDocuments';
+
+type SavedEntry = {
+  uuid?: string;
+  title: string;
+  status?: string;
+  values: Record<string, string>;
+};
+const dateValue = (value?: Date) => (value ? dayjs.utc(value).format('YYYY-MM-DD') : '');
+function optionLabel(section: WalletSectionKey, key: string, value?: string) {
+  const normalize = (text: string) => text.replace(/[^a-z0-9]/gi, '').toLowerCase();
+  return (
+    REGISTRATION_WALLET_SECTIONS.find(item => item.key === section)
+      ?.fields.find(field => field.key === key)
+      ?.options?.find(label => normalize(label) === normalize(value ?? '')) ?? ''
+  );
+}
 function entries<T>(
   response: { error?: unknown; success?: boolean; data?: T[]; message?: string },
   map: (item: T) => SavedEntry
@@ -90,7 +109,16 @@ function WalletFieldInput({
       ) : (
         <Input
           id={id}
-          type={field.type === 'date' ? 'date' : field.key === 'link' ? 'url' : 'text'}
+          type={
+            field.type === 'date' || field.type === 'number'
+              ? field.type
+              : field.key === 'link'
+                ? 'url'
+                : 'text'
+          }
+          min={field.type === 'number' ? 1 : undefined}
+          max={field.type === 'number' ? 9999 : undefined}
+          step={field.type === 'number' ? 1 : undefined}
           value={value}
           placeholder={field.placeholder}
           required={field.required}
@@ -116,7 +144,9 @@ export function RegistrationSkillsWallet({
   const [drafts, setDrafts] = useState<Partial<Record<WalletSectionKey, Record<string, string>>>>(
     {}
   );
+  const [editingIds, setEditingIds] = useState<Partial<Record<WalletSectionKey, string>>>({});
   const [pending, setPending] = useState(false);
+  const [hasDocumentDraft, setHasDocumentDraft] = useState(false);
   const [error, setError] = useState('');
   const queryClient = useQueryClient();
   const queries = [
@@ -128,6 +158,12 @@ export function RegistrationSkillsWallet({
         entries(response, item => ({
           uuid: item.uuid,
           title: item.skill_name,
+          values: {
+            skill: item.skill_name,
+            proficiency: optionLabel('skills', 'proficiency', item.proficiency_level),
+            evidence: item.evidence ?? '',
+            lastAssessed: dateValue(item.last_assessed_on),
+          },
           status: item.verification_status,
         })),
     }),
@@ -135,16 +171,37 @@ export function RegistrationSkillsWallet({
       ...listPortfolioOptions(),
       enabled: active && tab === 'portfolio',
       staleTime: STALE_TIMES.entity,
-      select: response => entries(response, item => ({ uuid: item.uuid, title: item.title })),
+      select: response =>
+        entries(response, item => ({
+          uuid: item.uuid,
+          title: item.title,
+          values: {
+            title: item.title,
+            type: optionLabel('portfolio', 'type', item.item_type),
+            link: item.link_url ?? '',
+            date: dateValue(item.completed_on),
+            description: item.description ?? '',
+          },
+        })),
     }),
     useQuery({
       ...listCertificationsOptions(),
-      enabled: active && (tab === 'credentials' || tab === 'verification'),
+      enabled: active && tab === 'verification',
       staleTime: STALE_TIMES.entity,
       select: response =>
         entries(response, item => ({
           uuid: item.uuid,
           title: item.certification_name,
+          values: {
+            name: item.certification_name,
+            issuer: item.issuing_organization,
+            type: optionLabel('credentials', 'type', item.credential_type),
+            issuedOn: dateValue(item.issued_date),
+            credentialId: item.credential_id ?? '',
+            expiryDate: dateValue(item.expiry_date),
+            credentialUrl: item.credential_url ?? '',
+            description: item.description ?? '',
+          },
           status: item.verification_status,
         })),
     }),
@@ -156,6 +213,12 @@ export function RegistrationSkillsWallet({
         entries(response, item => ({
           uuid: item.uuid,
           title: item.competency,
+          values: {
+            competency: item.competency,
+            framework: item.framework ?? '',
+            level: item.level === undefined ? '' : `Level ${item.level}`,
+            evidence: item.evidence ?? '',
+          },
           status: item.verification_status,
         })),
     }),
@@ -163,23 +226,96 @@ export function RegistrationSkillsWallet({
       ...listExperienceOptions(),
       enabled: active && tab === 'experience',
       staleTime: STALE_TIMES.entity,
-      select: response => entries(response, item => ({ uuid: item.uuid, title: item.position })),
+      select: response =>
+        entries(response, item => ({
+          uuid: item.uuid,
+          title: item.position,
+          values: {
+            role: item.position,
+            organisation: item.organisation_name,
+            type: optionLabel('experience', 'type', item.experience_type),
+            startDate: dateValue(item.start_date),
+            endDate: dateValue(item.end_date),
+            description: item.responsibilities ?? '',
+            yearsOfExperience: item.years_of_experience?.toString() ?? '',
+            isCurrentPosition: item.is_current_position?.toString() ?? '',
+          },
+        })),
     }),
     useQuery({
       ...listAchievementsOptions(),
       enabled: active && tab === 'achievements',
       staleTime: STALE_TIMES.entity,
-      select: response => entries(response, item => ({ uuid: item.uuid, title: item.title })),
+      select: response =>
+        entries(response, item => ({
+          uuid: item.uuid,
+          title: item.title,
+          values: {
+            title: item.title,
+            type: optionLabel('achievements', 'type', item.achievement_type),
+            awardedBy: item.awarded_by ?? '',
+            date: dateValue(item.awarded_on),
+            description: item.description ?? '',
+          },
+        })),
+    }),
+    useQuery({
+      ...listEducationOptions(),
+      enabled: active && tab === 'education',
+      staleTime: STALE_TIMES.entity,
+      select: response =>
+        entries(response, item => ({
+          uuid: item.uuid,
+          title: item.qualification,
+          values: {
+            qualification: item.qualification,
+            school: item.school_name,
+            fieldOfStudy: item.field_of_study ?? '',
+            startYear: item.start_year?.toString() ?? '',
+            yearCompleted: item.year_completed?.toString() ?? '',
+            certificateNumber: item.certificate_number ?? '',
+          },
+        })),
+    }),
+    useQuery({
+      ...listMembershipsOptions(),
+      enabled: active && tab === 'memberships',
+      staleTime: STALE_TIMES.entity,
+      select: response =>
+        entries(response, item => ({
+          uuid: item.uuid,
+          title: item.organisation_name,
+          values: {
+            organisation: item.organisation_name,
+            membershipNumber: item.membership_number ?? '',
+            isActive: item.is_active?.toString() ?? '',
+            startDate: dateValue(item.start_date),
+            endDate: dateValue(item.end_date),
+          },
+        })),
     }),
   ] as const;
   const skillQuery = queries[0];
   const hasSkill = !skillQuery.isError && (skillQuery.data?.length ?? 0) > 0;
-  const hasDrafts = Object.values(drafts).some(Boolean);
+  const hasDrafts = hasDocumentDraft || Object.values(drafts).some(Boolean);
+
+  const clearDraft = (section: WalletSectionKey) => {
+    setDrafts(current => {
+      const next = { ...current };
+      delete next[section];
+      return next;
+    });
+    setEditingIds(current => {
+      const next = { ...current };
+      delete next[section];
+      return next;
+    });
+  };
 
   const save = async (event: FormEvent<HTMLFormElement>, section: WalletSectionKey) => {
     event.preventDefault();
     if (pending || !drafts[section]) return;
-    const definition = WALLET_SECTIONS.find(item => item.key === section);
+    const definition = REGISTRATION_WALLET_SECTIONS.find(item => item.key === section);
     const values = drafts[section];
     if (definition?.fields.some(field => field.required && !values[field.key]?.trim())) {
       setError('Complete the required fields before saving.');
@@ -189,15 +325,19 @@ export function RegistrationSkillsWallet({
       setError('The end date must be on or after the start date.');
       return;
     }
+    if (
+      values.startYear &&
+      values.yearCompleted &&
+      Number(values.yearCompleted) < Number(values.startYear)
+    ) {
+      setError('The completion year must be on or after the start year.');
+      return;
+    }
     setPending(true);
     setError('');
     try {
-      await saveRegistrationWalletEntry(section, values);
-      setDrafts(current => {
-        const next = { ...current };
-        delete next[section];
-        return next;
-      });
+      await saveRegistrationWalletEntry(section, values, editingIds[section]);
+      clearDraft(section);
       await queryClient.invalidateQueries({ queryKey: walletQueryKey(section) });
     } catch (failure) {
       setError(getErrorMessage(failure, 'Unable to save this entry. Please try again.'));
@@ -252,7 +392,7 @@ export function RegistrationSkillsWallet({
             }}
           >
             <TabsList className='flex h-auto w-full flex-wrap justify-start gap-1'>
-              {WALLET_SECTIONS.map((section, index) => (
+              {REGISTRATION_WALLET_SECTIONS.map((section, index) => (
                 <TabsTrigger
                   key={section.key}
                   value={section.key}
@@ -260,7 +400,7 @@ export function RegistrationSkillsWallet({
                   disabled={pending}
                 >
                   {section.label}
-                  {queries[index]?.data?.length ? (
+                  {section.key !== 'credentials' && queries[index]?.data?.length ? (
                     <span className='bg-primary/15 text-primary rounded-full px-1.5 text-xs'>
                       {queries[index]?.data?.length}
                     </span>
@@ -271,11 +411,34 @@ export function RegistrationSkillsWallet({
                 Verification
               </TabsTrigger>
             </TabsList>
-            {WALLET_SECTIONS.map((section, index) => {
+            {REGISTRATION_WALLET_SECTIONS.map((section, index) => {
               const query = queries[index];
               const draft = drafts[section.key];
+              if (section.key === 'credentials') {
+                return (
+                  <TabsContent
+                    key={section.key}
+                    value={section.key}
+                    forceMount
+                    hidden={tab !== section.key}
+                    className='mt-5 space-y-4'
+                  >
+                    <RegistrationWalletDocuments
+                      active={active && tab === 'credentials'}
+                      pending={pending}
+                      onPendingChange={setPending}
+                      onDraftChange={setHasDocumentDraft}
+                    />
+                  </TabsContent>
+                );
+              }
               return (
-                <TabsContent key={section.key} value={section.key} className='mt-5 space-y-4'>
+                <TabsContent
+                  key={section.key}
+                  value={section.key}
+                  hidden={tab !== section.key}
+                  className='mt-5 space-y-4'
+                >
                   <p className='text-muted-foreground text-sm'>{section.summary}</p>
                   {query?.isLoading ? (
                     <Skeleton className='h-24 w-full' />
@@ -296,7 +459,7 @@ export function RegistrationSkillsWallet({
                       {query?.data?.map(item => (
                         <div
                           key={item.uuid}
-                          className='border-border flex items-center justify-between gap-3 rounded-md border p-4'
+                          className='border-border flex flex-wrap items-center justify-between gap-3 rounded-md border p-4'
                         >
                           <div>
                             <p className='text-foreground text-sm font-semibold'>{item.title}</p>
@@ -304,16 +467,39 @@ export function RegistrationSkillsWallet({
                               {item.status || 'Saved to your wallet'}
                             </p>
                           </div>
-                          <Button
-                            type='button'
-                            variant='ghost'
-                            size='sm'
-                            disabled={pending || !item.uuid}
-                            aria-label={`Remove ${item.title}`}
-                            onClick={() => item.uuid && void remove(section.key, item.uuid)}
-                          >
-                            <Trash2 className='size-4' />
-                          </Button>
+                          <div className='flex shrink-0 items-center gap-1'>
+                            <Button
+                              type='button'
+                              variant='outline'
+                              size='sm'
+                              disabled={pending || !!draft || !item.uuid}
+                              aria-label={`Edit ${item.title}`}
+                              onClick={() => {
+                                if (!item.uuid) return;
+                                setDrafts(current => ({
+                                  ...current,
+                                  [section.key]: { ...item.values },
+                                }));
+                                setEditingIds(current => ({
+                                  ...current,
+                                  [section.key]: item.uuid,
+                                }));
+                                setError('');
+                              }}
+                            >
+                              <Pencil className='size-4' />
+                            </Button>
+                            <Button
+                              type='button'
+                              variant='ghost'
+                              size='sm'
+                              disabled={pending || !!draft || !item.uuid}
+                              aria-label={`Remove ${item.title}`}
+                              onClick={() => item.uuid && void remove(section.key, item.uuid)}
+                            >
+                              <Trash2 className='size-4' />
+                            </Button>
+                          </div>
                         </div>
                       ))}
                     </>
@@ -323,8 +509,15 @@ export function RegistrationSkillsWallet({
                       onSubmit={event => void save(event, section.key)}
                       className='border-border space-y-4 rounded-md border p-4'
                     >
+                      <h3 className='text-sm font-semibold'>
+                        {editingIds[section.key]
+                          ? `Edit ${query?.data?.find(item => item.uuid === editingIds[section.key])?.title || section.label}`
+                          : section.addLabel}
+                      </h3>
                       <fieldset disabled={pending} className='grid gap-4 sm:grid-cols-2'>
-                        <legend className='sr-only'>{section.addLabel}</legend>
+                        <legend className='sr-only'>
+                          {editingIds[section.key] ? `Edit ${section.label}` : section.addLabel}
+                        </legend>
                         {section.fields.map(field => (
                           <WalletFieldInput
                             key={field.key}
@@ -341,21 +534,16 @@ export function RegistrationSkillsWallet({
                       </fieldset>
                       <div className='flex gap-2'>
                         <Button type='submit' disabled={pending}>
-                          {pending ? <Spinner className='size-4' /> : null}Save entry
+                          {pending ? <Spinner className='size-4' /> : null}
+                          {editingIds[section.key] ? 'Save changes' : 'Save entry'}
                         </Button>
                         <Button
                           type='button'
                           variant='outline'
                           disabled={pending}
-                          onClick={() =>
-                            setDrafts(current => {
-                              const next = { ...current };
-                              delete next[section.key];
-                              return next;
-                            })
-                          }
+                          onClick={() => clearDraft(section.key)}
                         >
-                          Cancel entry
+                          {editingIds[section.key] ? 'Cancel changes' : 'Cancel entry'}
                         </Button>
                       </div>
                     </form>
@@ -438,6 +626,8 @@ export function RegistrationSkillsWallet({
 
 function walletQueryKey(section: WalletSectionKey) {
   switch (section) {
+    case 'education':
+      return listEducationOptions().queryKey;
     case 'skills':
       return listSkillsOptions().queryKey;
     case 'portfolio':
@@ -450,6 +640,8 @@ function walletQueryKey(section: WalletSectionKey) {
       return listExperienceOptions().queryKey;
     case 'achievements':
       return listAchievementsOptions().queryKey;
+    case 'memberships':
+      return listMembershipsOptions().queryKey;
     case 'verification':
       return listSkillsOptions().queryKey;
   }

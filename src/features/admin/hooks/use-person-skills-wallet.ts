@@ -6,10 +6,12 @@ import {
   achievementsOptions,
   certificationsOptions,
   competenciesOptions,
+  documentsOptions,
   experienceOptions,
   portfolioOptions,
   skillsOptions,
 } from '@/services/client/@tanstack/react-query.gen';
+import type { UserDocument } from '@/services/client';
 import type { WalletSectionKey } from '@/src/features/onboarding/lib/registration-steps';
 import { listQuery } from '../lib/admin-queries';
 
@@ -20,6 +22,7 @@ export type PersonWalletEntry = {
   status?: string;
   notes?: string;
   fields: WalletDetail[];
+  document?: UserDocument;
 };
 
 const date = (value?: Date) => (value ? formatDateOnly(value) : undefined);
@@ -157,6 +160,33 @@ export function usePersonSkillsWallet(userUuid: string, tab: WalletSectionKey) {
             { label: 'Awarded by', value: item.awarded_by },
             { label: 'Date', value: date(item.awarded_on) },
             { label: 'Details', value: item.description },
+          ],
+        })),
+    }),
+    useQuery({
+      ...documentsOptions(options),
+      ...listQuery,
+      enabled: !!userUuid && (tab === 'credentials' || tab === 'verification'),
+      select: response =>
+        entries(response, item => ({
+          uuid: item.uuid,
+          title: item.title || item.original_filename || 'Uploaded document',
+          status:
+            item.status === 'Rejected'
+              ? 'REJECTED'
+              : item.is_verified || item.status === 'Approved'
+                ? 'VERIFIED'
+                : 'PENDING',
+          notes: item.verification_notes,
+          document: item,
+          fields: [
+            { label: 'Filename', value: item.original_filename },
+            { label: 'File type', value: item.mime_type },
+            { label: 'Description', value: item.description },
+            { label: 'Uploaded on', value: date(item.upload_date) },
+            { label: 'Expires on', value: date(item.expiry_date) },
+            { label: 'Verified on', value: date(item.verified_at) },
+            { label: 'Verification notes', value: item.verification_notes },
           ],
         })),
     }),

@@ -1,54 +1,58 @@
-import type { OrganisationDocument } from '@/services/client';
-import { toAuthenticatedMediaUrl } from '@/src/lib/media-url';
+import type { OrganisationDocument, OrganisationDocumentReview } from '@/services/client';
+
+export {
+  documentSource as organisationDocumentSource,
+  documentPreviewType as organisationDocumentPreviewType,
+} from '@/lib/document-preview';
 
 export interface DocumentAssessment {
-  decision: 'approve' | 'reject';
+  decision: 'approve' | 'reject' | 'request_changes';
   note: string;
 }
 
-export function organisationDocumentSource(document: OrganisationDocument) {
-  const path = document.file_path?.trim();
-  if (!path) return null;
+export const DOCUMENT_DECISION_LABELS: Record<DocumentAssessment['decision'], string> = {
+  approve: 'Approved',
+  reject: 'Rejected',
+  request_changes: 'Changes Requested',
+};
 
-  // Document APIs can return a canonical storage key rather than a served URL.
-  // Relative keys must go through the files endpoint, never the current admin route.
-  const storageKey = path.replace(/^\/(?=(?:profile_documents|organisation_documents)\/)/, '');
-  if (!storageKey.startsWith('/') && !/^[a-z][a-z\d+.-]*:/i.test(storageKey)) {
-    const segments = storageKey.split('/');
-    if (
-      segments.some(segment => !segment || segment === '.' || segment === '..') ||
-      /[\\?#%\x00-\x1f]/.test(storageKey)
-    )
-      return null;
-    return `/api/proxy/api/v1/files/${segments.map(encodeURIComponent).join('/')}`;
+/** Only explicit decisions are submitted; omitted documents retain their server status. */
+export function buildDocumentReviewDecisions(
+  documents: OrganisationDocument[],
+  assessments: Record<string, DocumentAssessment>,
+  decision: 'approve' | 'reject' | 'request_changes'
+): OrganisationDocumentReview[] {
+  const current = documents.filter(document => document.status !== 'Superseded');
+  const decisions = Object.entries(assessments).map(([document_uuid, assessment]) => ({
+    document_uuid,
+    decision: assessment.decision,
+    note: assessment.note.trim() || undefined,
+  }));
+  if (decisions.some(item => !current.some(document => document.uuid === item.document_uuid))) {
+    throw new Error(
+      'A reviewed document has been replaced. Refresh the documents before reviewing again.'
+    );
   }
-
-  const source = toAuthenticatedMediaUrl(path);
-  if (!source || source.startsWith('//') || /[\\\x00-\x1f]/.test(source)) return null;
-  if (source.startsWith('/')) return source;
-  try {
-    return ['http:', 'https:'].includes(new URL(source).protocol) ? source : null;
-  } catch {
-    return null;
+  if (decisions.some(item => item.decision === 'request_changes' && !item.note)) {
+    throw new Error('Add a note to every document marked for changes.');
   }
-}
-
-export function organisationDocumentPreviewType(document: OrganisationDocument) {
-  const mime = document.mime_type?.toLowerCase() ?? '';
-  const extension = (document.original_filename || document.file_path || '')
-    .split(/[?#]/)[0]
-    ?.split('.')
-    .pop()
-    ?.toLowerCase();
-  if (mime.includes('pdf') || extension === 'pdf') return 'pdf';
-  if (mime.startsWith('image/') || ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(extension ?? ''))
-    return 'image';
-  if (mime.includes('wordprocessingml') || extension === 'docx') return 'document';
   if (
-    mime.includes('spreadsheet') ||
-    mime.includes('excel') ||
-    ['xls', 'xlsx', 'ods'].includes(extension ?? '')
-  )
-    return 'spreadsheet';
-  return null;
+    decision === 'request_changes' &&
+    !decisions.some(item => item.decision === 'request_changes')
+  ) {
+    throw new Error('Mark at least one document for changes and explain what needs fixing.');
+  }
+  if (
+    decision === 'approve' &&
+    current.some(document => {
+      const assessment = document.uuid ? assessments[document.uuid] : undefined;
+      return (
+        assessment?.decision === 'request_changes' ||
+        (document.status === 'Changes Requested' && !assessment)
+      );
+    })
+  ) {
+    throw new Error('Resolve every current document change request before approving.');
+  }
+  return decisions;
 }
