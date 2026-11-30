@@ -4,67 +4,96 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 import { getErrorMessage } from '@/lib/error-utils';
-import { type ModerateOrganisationData, moderateOrganisation } from '@/services/client';
+import {
+  moderateOrganisation,
+  reviewOrganisation,
+  type OrganisationReviewRequest,
+} from '@/services/client';
+import {
+  getOrganisationByUuidQueryKey,
+  getOrganisationDocumentsQueryKey,
+} from '@/services/client/@tanstack/react-query.gen';
+import { organisationReviewError } from '@/lib/organisation-review-errors';
 import { invalidateAfterVerification } from '../lib/admin-queries';
 
-export type OrganisationDecision = ModerateOrganisationData['query']['action'];
+export type OrganisationDecision = OrganisationReviewRequest['decision'] | 'revoke';
 
 interface ModerateOrganisationVariables {
   uuid: string;
   action: OrganisationDecision;
   reason: string;
-  /** Used in the toast so the admin sees which record moved. */
+  documents: NonNullable<OrganisationReviewRequest['documents']>;
   organisationName: string;
 }
 
-const DONE_MESSAGE: Record<string, string> = {
+const DONE_MESSAGE: Record<OrganisationDecision, string> = {
   approve: 'verified',
   reject: 'rejected',
+  request_changes: 'awaiting document changes',
   revoke: 'no longer verified',
 };
 
-/** Reads the status off a thrown response so the message matches what really failed. */
-function statusOf(error: unknown): number | undefined {
-  if (!error || typeof error !== 'object') return undefined;
-  const record = error as { status?: unknown; response?: { status?: unknown } };
-  const status = record.status ?? record.response?.status;
-  return typeof status === 'number' ? status : undefined;
-}
-
-/**
- * The one write on an organisation record. Approve, reject and revoke all go through
- * the consolidated moderate endpoint; the reason travels with the request even though
- * the backend only logs it today.
- */
+/** Application reviews persist document decisions; revocation retains its existing endpoint. */
 export function useModerateOrganisation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ uuid, action, reason }: ModerateOrganisationVariables) => {
-      const { data } = await moderateOrganisation({
+    mutationFn: async ({ uuid, action, reason, documents }: ModerateOrganisationVariables) => {
+      if (action === 'revoke') {
+        const { data, error, response } = await moderateOrganisation({
+          path: { uuid },
+          query: { action, reason: reason || undefined },
+        });
+        const status = response?.status ?? 0;
+        if (error) throw organisationReviewError(error, status);
+        if (!data || data.error || data.success === false)
+          throw organisationReviewError(data, status);
+        return null;
+      }
+      const { data, error, response } = await reviewOrganisation({
         path: { uuid },
-        query: { action, reason: reason || undefined },
-        throwOnError: true,
+        body: { decision: action, reason: reason || undefined, documents },
       });
-      if (!data || data.error || data.success === false) {
-        throw new Error(
-          data?.message || 'The organisation decision was not confirmed. Please try again.'
+      const status = response?.status ?? 0;
+      if (error) throw organisationReviewError(error, status);
+      if (!data?.data || data.error || data.success === false)
+        throw organisationReviewError(data, status);
+      return data.data;
+    },
+    onSuccess: async (result, variables) => {
+      if (result?.organisation) {
+        queryClient.setQueryData(
+          getOrganisationByUuidQueryKey({ path: { uuid: variables.uuid } }),
+          {
+            success: true,
+            data: result.organisation,
+          }
         );
       }
-      return data;
-    },
-    onSuccess: async (_data, variables) => {
-      await invalidateAfterVerification(queryClient);
-      toast.success(
-        `${variables.organisationName} is ${DONE_MESSAGE[variables.action] ?? 'updated'}`
-      );
+      if (result?.documents) {
+        queryClient.setQueryData(
+          getOrganisationDocumentsQueryKey({ path: { uuid: variables.uuid } }),
+          {
+            success: true,
+            data: result.documents,
+          }
+        );
+      }
+      await Promise.all([
+        invalidateAfterVerification(queryClient),
+        queryClient.invalidateQueries({
+          queryKey: getOrganisationDocumentsQueryKey({ path: { uuid: variables.uuid } }),
+        }),
+      ]);
+      toast.success(`${variables.organisationName} is ${DONE_MESSAGE[variables.action]}`);
     },
     onError: (error, variables) => {
-      const status = statusOf(error);
-      if (status === 403) {
-        toast.error('You can’t approve an organisation you belong to');
-        return;
-      }
+      void queryClient.invalidateQueries({
+        queryKey: getOrganisationByUuidQueryKey({ path: { uuid: variables.uuid } }),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: getOrganisationDocumentsQueryKey({ path: { uuid: variables.uuid } }),
+      });
       toast.error(
         getErrorMessage(error, `Could not ${variables.action} ${variables.organisationName}`)
       );

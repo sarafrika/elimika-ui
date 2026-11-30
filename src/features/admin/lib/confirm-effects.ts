@@ -143,11 +143,9 @@ export const confirmEffects = {
     confirmLabel: 'Verify organisation',
     tone: 'default',
     effects: [
-      'The organisation is marked verified',
-      'Every active admin at the organisation is notified in-app',
-    ],
-    warnings: [
-      'The reason is not stored. Verifying again after a revoke sends no second notification.',
+      'The organisation is verified and its admins’ applications are approved',
+      'Document decisions and notes are saved; any remaining pending documents are approved',
+      'Approval requires all current document change requests to be resolved',
     ],
   }),
 
@@ -155,9 +153,21 @@ export const confirmEffects = {
     title: `Reject ${subject.name}’s registration?`,
     confirmLabel: 'Reject registration',
     tone: 'danger',
-    effects: ['The request is recorded in the request log with your reason'],
-    warnings: [
-      'On an organisation that was never verified this changes nothing: no state, no notification, no stored reason. A real rejected state is still a backend change.',
+    effects: [
+      'The organisation admins’ applications are marked REJECTED',
+      'Your overall reason and document decisions are saved',
+      'The applicants receive the decision and can read your reason on their application page',
+    ],
+  }),
+
+  requestOrganisationChanges: subject => ({
+    title: `Request changes from ${subject.name}?`,
+    confirmLabel: 'Request changes',
+    tone: 'default',
+    effects: [
+      'The application is marked CHANGES_REQUESTED',
+      'Your overall reason, document decisions and review notes are saved',
+      'The applicants are notified and must replace every flagged document before resubmitting',
     ],
   }),
 

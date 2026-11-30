@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { organisationDocumentIssues } from './organisation-documents';
+import {
+  organisationDocumentIssues,
+  organisationDocumentReuploadMethod,
+} from './organisation-documents';
 
 const required = { uuid: 'certificate', name: 'Registration certificate', is_required: true };
 const payout = {
@@ -66,5 +69,44 @@ test('invalid attachments and missing or expired dates explain how to correct th
       today
     ),
     ['Payout details: File must be 10 MB or smaller.']
+  );
+});
+
+test('changes requested use replacement while rejected documents use a new upload', () => {
+  const flagged = { uuid: 'flagged', status: 'Changes Requested' as const };
+  const rejected = {
+    uuid: 'rejected',
+    document_type_uuid: 'certificate',
+    status: 'Rejected' as const,
+  };
+  assert.equal(organisationDocumentReuploadMethod(flagged, [flagged]), 'replace');
+  assert.equal(organisationDocumentReuploadMethod(rejected, [rejected]), 'upload');
+  assert.equal(
+    organisationDocumentReuploadMethod({ ...rejected, document_type_uuid: undefined }, [rejected]),
+    null
+  );
+  assert.equal(organisationDocumentReuploadMethod(flagged, []), null);
+});
+
+test('a fresh uploaded version removes the re-upload action from the rejected record', () => {
+  const rejected = {
+    uuid: 'old',
+    title: 'Registration',
+    document_type_uuid: 'certificate',
+    status: 'Rejected' as const,
+  };
+  const pending = { ...rejected, uuid: 'new', status: 'Pending Review' as const };
+  assert.equal(organisationDocumentReuploadMethod(rejected, [rejected, pending]), null);
+  assert.equal(
+    organisationDocumentReuploadMethod(rejected, [
+      rejected,
+      { ...pending, title: 'Payout details' },
+    ]),
+    'upload'
+  );
+  assert.equal(organisationDocumentReuploadMethod(pending, [pending]), null);
+  assert.equal(
+    organisationDocumentReuploadMethod({ ...rejected, status: 'Superseded' }, [rejected]),
+    null
   );
 });

@@ -619,6 +619,9 @@ export const JsonNodeSchema = {
     container: {
       type: 'boolean',
     },
+    nodeType: {
+      $ref: '#/components/schemas/NodeTypeEnum',
+    },
     string: {
       type: 'boolean',
     },
@@ -664,9 +667,6 @@ export const JsonNodeSchema = {
     },
     binary: {
       type: 'boolean',
-    },
-    nodeType: {
-      $ref: '#/components/schemas/NodeTypeEnum',
     },
     number: {
       type: 'boolean',
@@ -5303,18 +5303,18 @@ export const InstructorSchema = {
       example: true,
       readOnly: true,
     },
-    formatted_location: {
-      type: ['string', 'null'],
-      description:
-        '**[READ-ONLY]** Formatted location coordinates as a string. Returns null if location coordinates are not available.',
-      example: '-1.292100, 36.821900',
-      readOnly: true,
-    },
     has_location_coordinates: {
       type: 'boolean',
       description:
         '**[READ-ONLY]** Indicates if the instructor has both latitude and longitude coordinates configured.',
       example: true,
+      readOnly: true,
+    },
+    formatted_location: {
+      type: ['string', 'null'],
+      description:
+        '**[READ-ONLY]** Formatted location coordinates as a string. Returns null if location coordinates are not available.',
+      example: '-1.292100, 36.821900',
       readOnly: true,
     },
   },
@@ -5606,14 +5606,6 @@ export const InstructorProfessionalMembershipSchema = {
       example: '4 years, 3 months',
       readOnly: true,
     },
-    membership_duration_months: {
-      type: ['integer', 'null'],
-      format: 'int32',
-      description:
-        '**[READ-ONLY]** Duration of membership calculated from start and end dates, in months.',
-      example: 51,
-      readOnly: true,
-    },
     membership_status: {
       $ref: '#/components/schemas/MembershipStatusEnum',
     },
@@ -5652,6 +5644,14 @@ export const InstructorProfessionalMembershipSchema = {
       description:
         '**[READ-ONLY]** Indicates if this membership was started within the last 3 years.',
       example: true,
+      readOnly: true,
+    },
+    membership_duration_months: {
+      type: ['integer', 'null'],
+      format: 'int32',
+      description:
+        '**[READ-ONLY]** Duration of membership calculated from start and end dates, in months.',
+      example: 51,
       readOnly: true,
     },
   },
@@ -6014,17 +6014,17 @@ export const InstructorEducationSchema = {
       example: true,
       readOnly: true,
     },
-    formatted_completion: {
-      type: 'string',
-      description: '**[READ-ONLY]** Formatted string showing year of completion and school name.',
-      example: '2020 - University of Nairobi',
-      readOnly: true,
-    },
     is_recent_qualification: {
       type: 'boolean',
       description:
         '**[READ-ONLY]** Indicates if this qualification was completed within the last 10 years.',
       example: true,
+      readOnly: true,
+    },
+    formatted_completion: {
+      type: 'string',
+      description: '**[READ-ONLY]** Formatted string showing year of completion and school name.',
+      example: '2020 - University of Nairobi',
       readOnly: true,
     },
     years_since_completion: {
@@ -9456,12 +9456,12 @@ export const CourseCreatorEducationSchema = {
       type: 'string',
       readOnly: true,
     },
-    formatted_completion: {
-      type: 'string',
-      readOnly: true,
-    },
     is_recent_qualification: {
       type: 'boolean',
+      readOnly: true,
+    },
+    formatted_completion: {
+      type: 'string',
       readOnly: true,
     },
   },
@@ -11164,6 +11164,13 @@ export const ClassDefinitionSchema = {
       example: false,
       readOnly: true,
     },
+    capacity_info: {
+      type: 'string',
+      description:
+        '**[READ-ONLY]** Human-readable capacity information including waitlist availability.',
+      example: 'Max 25 participants (waitlist enabled)',
+      readOnly: true,
+    },
     duration_minutes: {
       type: 'integer',
       format: 'int64',
@@ -11176,13 +11183,6 @@ export const ClassDefinitionSchema = {
       type: 'string',
       description: '**[READ-ONLY]** Human-readable formatted duration.',
       example: '1h 30m',
-      readOnly: true,
-    },
-    capacity_info: {
-      type: 'string',
-      description:
-        '**[READ-ONLY]** Human-readable capacity information including waitlist availability.',
-      example: 'Max 25 participants (waitlist enabled)',
       readOnly: true,
     },
   },
@@ -14020,6 +14020,25 @@ export const ScheduledInstanceSchema = {
       example: 90,
       readOnly: true,
     },
+    can_be_ended: {
+      type: 'boolean',
+      description:
+        '**[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.',
+      example: false,
+      readOnly: true,
+    },
+    can_be_cancelled: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if the scheduled instance can be cancelled.',
+      example: true,
+      readOnly: true,
+    },
+    can_be_started: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if the scheduled instance can be explicitly started.',
+      example: true,
+      readOnly: true,
+    },
     duration_formatted: {
       type: 'string',
       description: '**[READ-ONLY]** Human-readable formatted duration.',
@@ -14036,25 +14055,6 @@ export const ScheduledInstanceSchema = {
       type: 'boolean',
       description:
         '**[READ-ONLY]** Indicates if the scheduled instance is currently active (ongoing).',
-      example: false,
-      readOnly: true,
-    },
-    can_be_cancelled: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if the scheduled instance can be cancelled.',
-      example: true,
-      readOnly: true,
-    },
-    can_be_started: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if the scheduled instance can be explicitly started.',
-      example: true,
-      readOnly: true,
-    },
-    can_be_ended: {
-      type: 'boolean',
-      description:
-        '**[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.',
       example: false,
       readOnly: true,
     },
@@ -15619,6 +15619,35 @@ export const OrganisationDocumentSchema = {
       type: 'string',
       format: 'date-time',
       description: 'When the record was created',
+      readOnly: true,
+    },
+    review_note: {
+      type: ['string', 'null'],
+      description: "The reviewer's note on this document, e.g. why changes are requested",
+      readOnly: true,
+    },
+    reviewed_at: {
+      type: ['string', 'null'],
+      format: 'date-time',
+      description: 'When a reviewer last decided on this document',
+      readOnly: true,
+    },
+    replaces_document_uuid: {
+      type: ['string', 'null'],
+      format: 'uuid',
+      description: 'For a re-upload, the flagged document it replaces',
+      readOnly: true,
+    },
+    document_type_name: {
+      type: ['string', 'null'],
+      description: 'Name of the document type, e.g. CERTIFICATE_OF_REGISTRATION',
+      readOnly: true,
+    },
+    view_url: {
+      type: 'string',
+      description:
+        "Opens the file inline (PDF or image in the browser) for the organisation's managers and platform admins: GET /api/v1/organisations/{uuid}/documents/{documentUuid}/view",
+      example: '/api/v1/organisations/550e8400-e29b-41d4-a716-446655440001/documents/9b2f…/view',
       readOnly: true,
     },
   },
@@ -17380,6 +17409,12 @@ export const EnrollmentSchema = {
       example: true,
       readOnly: true,
     },
+    did_attend: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if the student attended the class.',
+      example: false,
+      readOnly: true,
+    },
     is_attendance_marked: {
       type: 'boolean',
       description: '**[READ-ONLY]** Indicates if attendance has been marked for this enrollment.',
@@ -17390,12 +17425,6 @@ export const EnrollmentSchema = {
       type: 'string',
       description: '**[READ-ONLY]** Human-readable description of the enrollment status.',
       example: 'Student is enrolled in the class',
-      readOnly: true,
-    },
-    did_attend: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if the student attended the class.',
-      example: false,
       readOnly: true,
     },
   },
@@ -20264,6 +20293,94 @@ export const OrganisationUserCreateRequestDTOSchema = {
   required: ['domain_name', 'email', 'first_name', 'last_name'],
 } as const;
 
+export const OrganisationDocumentReviewSchema = {
+  type: 'object',
+  description: 'A decision on one current document.',
+  properties: {
+    document_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description: '**[REQUIRED]** The document.',
+    },
+    decision: {
+      $ref: '#/components/schemas/DecisionEnum',
+    },
+    note: {
+      type: 'string',
+      description: '**[REQUIRED for request_changes]** What to fix; shown next to the document.',
+      example: 'The certificate has expired.',
+      maxLength: 1000,
+      minLength: 0,
+    },
+  },
+  required: ['decision', 'document_uuid'],
+} as const;
+
+export const OrganisationReviewRequestSchema = {
+  type: 'object',
+  description:
+    "A platform admin's decision on an organisation application, with a decision per document.",
+  properties: {
+    decision: {
+      $ref: '#/components/schemas/DecisionEnum',
+    },
+    reason: {
+      type: 'string',
+      description:
+        '**[REQUIRED for reject and request_changes]** Comment shown to the organisation on its awaiting-approval screen and in the email.',
+      example: 'Please re-upload a current registration certificate.',
+      maxLength: 2000,
+      minLength: 0,
+    },
+    documents: {
+      type: 'array',
+      description:
+        '**[OPTIONAL]** Decisions on individual documents. Documents not listed keep their status, except that approving the organisation approves any still pending.',
+      items: {
+        $ref: '#/components/schemas/OrganisationDocumentReview',
+      },
+    },
+  },
+  required: ['decision'],
+} as const;
+
+export const ApiResponseOrganisationReviewResultSchema = {
+  type: 'object',
+  properties: {
+    success: {
+      type: 'boolean',
+    },
+    data: {
+      $ref: '#/components/schemas/OrganisationReviewResult',
+    },
+    message: {
+      type: 'string',
+    },
+    error: {},
+  },
+} as const;
+
+export const OrganisationReviewResultSchema = {
+  type: 'object',
+  description: 'The organisation and its current documents after a review.',
+  properties: {
+    decision: {
+      $ref: '#/components/schemas/DecisionEnum',
+    },
+    organisation: {
+      $ref: '#/components/schemas/Organisation',
+      description: 'The organisation; admin_verified is true only after approve',
+    },
+    documents: {
+      type: 'array',
+      description: 'Current documents (replaced ones excluded) with their review status and notes',
+      items: {
+        $ref: '#/components/schemas/OrganisationDocument',
+      },
+    },
+  },
+} as const;
+
 export const EmailTestRequestSchema = {
   type: 'object',
   properties: {
@@ -21832,6 +21949,12 @@ export const PageSessionReportSummarySchema = {
       type: 'integer',
       format: 'int32',
     },
+    first: {
+      type: 'boolean',
+    },
+    last: {
+      type: 'boolean',
+    },
     numberOfElements: {
       type: 'integer',
       format: 'int32',
@@ -21841,12 +21964,6 @@ export const PageSessionReportSummarySchema = {
     },
     sort: {
       $ref: '#/components/schemas/SortObject',
-    },
-    first: {
-      type: 'boolean',
-    },
-    last: {
-      type: 'boolean',
     },
     empty: {
       type: 'boolean',
@@ -22465,6 +22582,12 @@ export const PageSchema = {
       type: 'integer',
       format: 'int32',
     },
+    first: {
+      type: 'boolean',
+    },
+    last: {
+      type: 'boolean',
+    },
     numberOfElements: {
       type: 'integer',
       format: 'int32',
@@ -22474,12 +22597,6 @@ export const PageSchema = {
     },
     sort: {
       $ref: '#/components/schemas/SortObject',
-    },
-    first: {
-      type: 'boolean',
-    },
-    last: {
-      type: 'boolean',
     },
     empty: {
       type: 'boolean',
@@ -34186,7 +34303,7 @@ export const SchemaEnum13Schema = {
 export const SchemaEnum14Schema = {
   type: 'string',
   default: 'PENDING',
-  enum: ['PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED'],
+  enum: ['PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED', 'CHANGES_REQUESTED'],
 } as const;
 
 export const SchemaEnum15Schema = {
@@ -34386,7 +34503,7 @@ export const ExperienceTypeEnumSchema = {
 
 export const StatusEnum5Schema = {
   type: 'string',
-  enum: ['Pending Review', 'Approved', 'Rejected', 'Expired'],
+  enum: ['Pending Review', 'Approved', 'Rejected', 'Expired', 'Changes Requested', 'Superseded'],
   readOnly: true,
 } as const;
 
@@ -34770,7 +34887,15 @@ export const StatusEnum15Schema = {
 export const StatusEnum16Schema = {
   type: 'string',
   description: 'not_started | in_progress | submitted | approved | rejected | suspended',
-  enum: ['not_started', 'in_progress', 'submitted', 'approved', 'rejected', 'suspended'],
+  enum: [
+    'not_started',
+    'in_progress',
+    'submitted',
+    'approved',
+    'rejected',
+    'suspended',
+    'changes_requested',
+  ],
 } as const;
 
 export const TypeEnumSchema = {
@@ -35012,6 +35137,13 @@ export const DomainNameEnum2Schema = {
   minLength: 1,
 } as const;
 
+export const DecisionEnumSchema = {
+  type: 'string',
+  description: '**[REQUIRED]** approve, reject or request_changes.',
+  enum: ['approve', 'reject', 'request_changes'],
+  example: 'request_changes',
+} as const;
+
 export const YourRoleEnumSchema = {
   type: 'string',
   description:
@@ -35070,7 +35202,7 @@ export const AccountStateEnumSchema = {
   type: 'string',
   description:
     'ACTIVE once any domain is approved; PENDING_APPROVAL while every requested domain awaits review',
-  enum: ['ACTIVE', 'PENDING_APPROVAL', 'SUSPENDED', 'REJECTED', 'NO_DOMAIN'],
+  enum: ['ACTIVE', 'PENDING_APPROVAL', 'CHANGES_REQUESTED', 'SUSPENDED', 'REJECTED', 'NO_DOMAIN'],
 } as const;
 
 export const SchedulingStatusEnumSchema = {
@@ -43888,6 +44020,43 @@ export const AssignmentAttachmentWritableSchema = {
     },
   },
   required: ['assignment_uuid'],
+} as const;
+
+export const ApiResponseOrganisationReviewResultWritableSchema = {
+  type: 'object',
+  properties: {
+    success: {
+      type: 'boolean',
+    },
+    data: {
+      $ref: '#/components/schemas/OrganisationReviewResultWritable',
+    },
+    message: {
+      type: 'string',
+    },
+    error: {},
+  },
+} as const;
+
+export const OrganisationReviewResultWritableSchema = {
+  type: 'object',
+  description: 'The organisation and its current documents after a review.',
+  properties: {
+    decision: {
+      $ref: '#/components/schemas/DecisionEnum',
+    },
+    organisation: {
+      $ref: '#/components/schemas/OrganisationWritable',
+      description: 'The organisation; admin_verified is true only after approve',
+    },
+    documents: {
+      type: 'array',
+      description: 'Current documents (replaced ones excluded) with their review status and notes',
+      items: {
+        $ref: '#/components/schemas/OrganisationDocumentWritable',
+      },
+    },
+  },
 } as const;
 
 export const ApiResponsePagedDTOWalletTransactionWritableSchema = {

@@ -1,13 +1,14 @@
 import { toAuthenticatedMediaUrl } from '@/src/lib/media-url';
 
 type PreviewDocument = {
+  view_url?: string;
   file_path?: string;
   original_filename?: string;
   mime_type?: string;
 };
 
 export function documentSource(document: PreviewDocument) {
-  const path = document.file_path?.trim();
+  const path = document.view_url?.trim() || document.file_path?.trim();
   if (!path) return null;
 
   // Document APIs can return a canonical storage key rather than a served URL.

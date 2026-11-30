@@ -14,6 +14,7 @@ import { formatDate } from '@/lib/date';
 import type { DocumentTypeOption, OrganisationDocument } from '@/services/client';
 import {
   type DocumentAssessment,
+  DOCUMENT_DECISION_LABELS,
   organisationDocumentPreviewType,
   organisationDocumentSource,
 } from '../lib/organisation-document-review';
@@ -42,61 +43,77 @@ export function OrganisationDocumentReview({
   disabled: boolean;
 }) {
   const [selectedUuid, setSelectedUuid] = useState<string>();
-  const selected = documents.find(document => document.uuid === selectedUuid) ?? documents[0];
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const currentDocuments = documents.filter(document => document.status !== 'Superseded');
+  const selected =
+    currentDocuments.find(document => document.uuid === selectedUuid) ?? currentDocuments[0];
   const source = selected ? organisationDocumentSource(selected) : null;
   const previewType = selected ? organisationDocumentPreviewType(selected) : null;
   const assessment = selected?.uuid ? assessments[selected.uuid] : undefined;
+  const note = selected?.uuid
+    ? (assessment?.note ?? notes[selected.uuid] ?? selected.review_note ?? '')
+    : '';
+  const busy = disabled;
   const title = selected?.title || selected?.original_filename || 'Document';
 
   return (
     <div className='min-w-0 space-y-4'>
       <ul className='space-y-2'>
-        {documents.map((document, index) => (
-          <li key={document.uuid ?? index} className='border-border rounded-md border p-3'>
-            <div className='flex flex-wrap items-center justify-between gap-2'>
-              <Button
-                type='button'
-                variant={document === selected ? 'secondary' : 'ghost'}
-                className='h-auto min-w-0 justify-start text-left whitespace-normal'
-                onClick={() => setSelectedUuid(document.uuid)}
-                aria-pressed={document === selected}
-              >
-                <FileText className='size-4 shrink-0' />
-                <span className='break-words'>
-                  {document.title || document.original_filename || 'Untitled document'}
-                </span>
-              </Button>
-              <div className='flex items-center gap-2'>
-                <StatusBadge status={document.status} />
+        {currentDocuments.map((document, index) => {
+          const draft = document.uuid ? assessments[document.uuid] : undefined;
+          return (
+            <li key={document.uuid ?? index} className='border-border rounded-md border p-3'>
+              <div className='flex flex-wrap items-center justify-between gap-2'>
                 <Button
                   type='button'
-                  variant='outline'
-                  size='sm'
+                  variant={document === selected ? 'secondary' : 'ghost'}
+                  className='h-auto min-w-0 justify-start text-left whitespace-normal'
                   onClick={() => setSelectedUuid(document.uuid)}
-                  aria-label={`View document: ${document.title || document.original_filename || 'Untitled document'}`}
+                  aria-pressed={document === selected}
                 >
-                  <Eye className='size-4' /> View document
+                  <FileText className='size-4 shrink-0' />
+                  <span className='break-words'>
+                    {document.title || document.original_filename || 'Untitled document'}
+                  </span>
                 </Button>
+                <div className='flex flex-wrap items-center gap-2'>
+                  <StatusBadge status={document.status} />
+                  {draft ? (
+                    <StatusBadge
+                      status={DOCUMENT_DECISION_LABELS[draft.decision]}
+                      label={`Draft: ${DOCUMENT_DECISION_LABELS[draft.decision]}`}
+                    />
+                  ) : null}
+                  <Button
+                    type='button'
+                    variant='outline'
+                    size='sm'
+                    onClick={() => setSelectedUuid(document.uuid)}
+                    aria-label={`View document: ${document.title || document.original_filename || 'Untitled document'}`}
+                  >
+                    <Eye className='size-4' /> View document
+                  </Button>
+                </div>
               </div>
-            </div>
-            <p className='text-muted-foreground mt-2 text-xs'>
-              {documentTypes.find(type => type.uuid === document.document_type_uuid)?.name ||
-                'Supporting document'}
-              {' · '}Uploaded {formatDate(document.upload_date) || '—'}
-              {document.expiry_date ? ` · Expires ${formatDate(document.expiry_date)}` : ''}
-            </p>
-            {document.uuid && assessments[document.uuid] ? (
-              <div className='mt-2 flex items-center gap-2' role='status'>
-                <StatusBadge
-                  status={
-                    assessments[document.uuid]?.decision === 'approve' ? 'Approved' : 'Rejected'
-                  }
-                />
-                <span className='text-muted-foreground text-xs'>Unsaved draft</span>
-              </div>
-            ) : null}
-          </li>
-        ))}
+              <p className='text-muted-foreground mt-2 text-xs'>
+                {document.document_type_name ||
+                  documentTypes.find(type => type.uuid === document.document_type_uuid)?.name ||
+                  'Supporting document'}
+                {' · '}Uploaded {formatDate(document.upload_date) || '—'}
+                {document.expiry_date ? ` · Expires ${formatDate(document.expiry_date)}` : ''}
+              </p>
+              {document.review_note ? <p className='mt-2 text-sm'>{document.review_note}</p> : null}
+              {document.reviewed_at ? (
+                <p className='text-muted-foreground mt-1 text-xs'>
+                  Reviewed {formatDate(document.reviewed_at)}
+                </p>
+              ) : null}
+              {document.replaces_document_uuid ? (
+                <p className='text-muted-foreground mt-1 text-xs'>Replacement document</p>
+              ) : null}
+            </li>
+          );
+        })}
       </ul>
       {selected ? (
         <section
@@ -134,64 +151,77 @@ export function OrganisationDocumentReview({
             />
           )}
           <div className='space-y-3'>
-            <p className='text-muted-foreground text-xs'>
-              Document approval and rejection are not connected yet. Status changes and review notes
-              are unsaved drafts and will be lost when you leave. Final organisation verification
-              does not save document statuses.
-            </p>
-            <div className='flex flex-wrap gap-2' role='group' aria-label='Document assessment'>
-              {(['approve', 'reject'] as const).map(decision => (
+            <div className='space-y-2'>
+              <Label htmlFor='organisation-document-review-note'>Document review note</Label>
+              <Textarea
+                id='organisation-document-review-note'
+                value={note}
+                disabled={busy || !selected.uuid}
+                onChange={event => {
+                  if (selected.uuid) {
+                    const documentUuid = selected.uuid;
+                    const value = event.target.value;
+                    setNotes(current => ({ ...current, [documentUuid]: value }));
+                    if (assessment)
+                      onAssessmentChange(documentUuid, { ...assessment, note: value });
+                  }
+                }}
+                placeholder='Enter your notes before approving, rejecting or requesting changes.'
+                aria-describedby='organisation-document-review-help'
+              />
+              <p id='organisation-document-review-help' className='text-muted-foreground text-xs'>
+                Enter your notes, then choose a draft decision. A note is required for changes
+                requested. Document decisions are saved only when you confirm the final organisation
+                review. Drafts are lost when you leave this page.
+              </p>
+            </div>
+            <div className='flex flex-wrap gap-2' role='group' aria-label='Document moderation'>
+              {(['approve', 'reject', 'request_changes'] as const).map(decision => (
                 <Button
                   key={decision}
                   type='button'
                   variant={assessment?.decision === decision ? 'secondary' : 'outline'}
                   aria-pressed={assessment?.decision === decision}
-                  disabled={disabled || !selected.uuid}
+                  disabled={
+                    busy || !selected.uuid || (decision === 'request_changes' && !note.trim())
+                  }
                   onClick={() => {
-                    if (selected.uuid)
-                      onAssessmentChange(selected.uuid, { decision, note: assessment?.note ?? '' });
+                    if (!selected.uuid || busy) return;
+                    onAssessmentChange(selected.uuid, { decision, note });
                   }}
                 >
                   {decision === 'approve' ? <Check className='size-4' /> : <X className='size-4' />}
-                  {decision === 'approve' ? 'Approve document' : 'Reject document'}
+                  {decision === 'approve'
+                    ? 'Draft approval'
+                    : decision === 'request_changes'
+                      ? 'Draft changes requested'
+                      : 'Draft rejection'}
                 </Button>
               ))}
             </div>
             {assessment && selected.uuid ? (
-              <div className='space-y-2'>
-                <div className='flex flex-wrap items-center justify-between gap-2'>
-                  <div className='flex items-center gap-2' role='status'>
-                    <StatusBadge
-                      status={assessment.decision === 'approve' ? 'Approved' : 'Rejected'}
-                    />
-                    <span className='text-muted-foreground text-xs'>Unsaved draft</span>
-                  </div>
-                  <Button
-                    type='button'
-                    variant='ghost'
-                    size='sm'
-                    disabled={disabled}
-                    onClick={() => {
-                      if (selected.uuid) onClearAssessment(selected.uuid);
-                    }}
-                  >
-                    Clear draft
-                  </Button>
-                </div>
-                <Label htmlFor='organisation-document-review-note'>Document review note</Label>
-                <Textarea
-                  id='organisation-document-review-note'
-                  value={assessment.note}
-                  disabled={disabled}
-                  onChange={event => {
-                    if (selected.uuid)
-                      onAssessmentChange(selected.uuid, {
-                        ...assessment,
-                        note: event.target.value,
-                      });
+              <div className='flex flex-wrap items-center justify-between gap-2' role='status'>
+                <p className='text-muted-foreground text-xs'>
+                  Unsaved draft: {DOCUMENT_DECISION_LABELS[assessment.decision]}
+                </p>
+                <Button
+                  type='button'
+                  variant='ghost'
+                  size='sm'
+                  disabled={busy}
+                  onClick={() => {
+                    if (!selected.uuid) return;
+                    const documentUuid = selected.uuid;
+                    onClearAssessment(documentUuid);
+                    setNotes(current => {
+                      const next = { ...current };
+                      delete next[documentUuid];
+                      return next;
+                    });
                   }}
-                  placeholder='Explain what you checked or what needs correction.'
-                />
+                >
+                  Clear draft
+                </Button>
               </div>
             ) : null}
           </div>

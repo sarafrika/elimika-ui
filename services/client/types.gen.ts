@@ -287,6 +287,7 @@ export type JsonNode = {
   object?: boolean;
   float?: boolean;
   container?: boolean;
+  nodeType?: NodeTypeEnum;
   string?: boolean;
   integralNumber?: boolean;
   missingNode?: boolean;
@@ -305,7 +306,6 @@ export type JsonNode = {
   textual?: boolean;
   boolean?: boolean;
   binary?: boolean;
-  nodeType?: NodeTypeEnum;
   number?: boolean;
   embeddedValue?: boolean;
 };
@@ -2551,13 +2551,13 @@ export type Instructor = {
    */
   readonly is_profile_complete?: boolean;
   /**
-   * **[READ-ONLY]** Formatted location coordinates as a string. Returns null if location coordinates are not available.
-   */
-  readonly formatted_location?: string | null;
-  /**
    * **[READ-ONLY]** Indicates if the instructor has both latitude and longitude coordinates configured.
    */
   readonly has_location_coordinates?: boolean;
+  /**
+   * **[READ-ONLY]** Formatted location coordinates as a string. Returns null if location coordinates are not available.
+   */
+  readonly formatted_location?: string | null;
 };
 
 /**
@@ -2699,10 +2699,6 @@ export type InstructorProfessionalMembership = {
    * **[READ-ONLY]** Human-readable formatted duration of membership.
    */
   readonly formatted_duration?: string | null;
-  /**
-   * **[READ-ONLY]** Duration of membership calculated from start and end dates, in months.
-   */
-  readonly membership_duration_months?: number | null;
   membership_status?: MembershipStatusEnum;
   /**
    * **[READ-ONLY]** Formatted membership period showing start and end dates.
@@ -2725,6 +2721,10 @@ export type InstructorProfessionalMembership = {
    * **[READ-ONLY]** Indicates if this membership was started within the last 3 years.
    */
   readonly is_recent_membership?: boolean;
+  /**
+   * **[READ-ONLY]** Duration of membership calculated from start and end dates, in months.
+   */
+  readonly membership_duration_months?: number | null;
 };
 
 export type ApiResponseInstructorProfessionalMembership = {
@@ -2897,13 +2897,13 @@ export type InstructorEducation = {
    */
   readonly is_complete?: boolean;
   /**
-   * **[READ-ONLY]** Formatted string showing year of completion and school name.
-   */
-  readonly formatted_completion?: string;
-  /**
    * **[READ-ONLY]** Indicates if this qualification was completed within the last 10 years.
    */
   readonly is_recent_qualification?: boolean;
+  /**
+   * **[READ-ONLY]** Formatted string showing year of completion and school name.
+   */
+  readonly formatted_completion?: string;
   /**
    * **[READ-ONLY]** Number of years since the qualification was completed.
    */
@@ -4442,8 +4442,8 @@ export type CourseCreatorEducation = {
   readonly created_by?: string;
   readonly updated_date?: Date;
   readonly updated_by?: string;
-  readonly formatted_completion?: string;
   readonly is_recent_qualification?: boolean;
+  readonly formatted_completion?: string;
 };
 
 export type ApiResponseCourseCreatorEducation = {
@@ -5263,6 +5263,10 @@ export type ClassDefinition = {
    */
   readonly is_standalone?: boolean;
   /**
+   * **[READ-ONLY]** Human-readable capacity information including waitlist availability.
+   */
+  readonly capacity_info?: string;
+  /**
    * **[READ-ONLY]** Computed duration of the class in minutes based on start and end times.
    */
   readonly duration_minutes?: bigint;
@@ -5270,10 +5274,6 @@ export type ClassDefinition = {
    * **[READ-ONLY]** Human-readable formatted duration.
    */
   readonly duration_formatted?: string;
-  /**
-   * **[READ-ONLY]** Human-readable capacity information including waitlist availability.
-   */
-  readonly capacity_info?: string;
 };
 
 /**
@@ -6775,6 +6775,18 @@ export type ScheduledInstance = {
    */
   readonly duration_minutes?: bigint;
   /**
+   * **[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.
+   */
+  readonly can_be_ended?: boolean;
+  /**
+   * **[READ-ONLY]** Indicates if the scheduled instance can be cancelled.
+   */
+  readonly can_be_cancelled?: boolean;
+  /**
+   * **[READ-ONLY]** Indicates if the scheduled instance can be explicitly started.
+   */
+  readonly can_be_started?: boolean;
+  /**
    * **[READ-ONLY]** Human-readable formatted duration.
    */
   readonly duration_formatted?: string;
@@ -6786,18 +6798,6 @@ export type ScheduledInstance = {
    * **[READ-ONLY]** Indicates if the scheduled instance is currently active (ongoing).
    */
   readonly is_currently_active?: boolean;
-  /**
-   * **[READ-ONLY]** Indicates if the scheduled instance can be cancelled.
-   */
-  readonly can_be_cancelled?: boolean;
-  /**
-   * **[READ-ONLY]** Indicates if the scheduled instance can be explicitly started.
-   */
-  readonly can_be_started?: boolean;
-  /**
-   * **[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.
-   */
-  readonly can_be_ended?: boolean;
 };
 
 export type AggregatesDto = {
@@ -7599,6 +7599,26 @@ export type OrganisationDocument = {
    * When the record was created
    */
   readonly created_date?: Date;
+  /**
+   * The reviewer's note on this document, e.g. why changes are requested
+   */
+  readonly review_note?: string | null;
+  /**
+   * When a reviewer last decided on this document
+   */
+  readonly reviewed_at?: Date | null;
+  /**
+   * For a re-upload, the flagged document it replaces
+   */
+  readonly replaces_document_uuid?: string | null;
+  /**
+   * Name of the document type, e.g. CERTIFICATE_OF_REGISTRATION
+   */
+  readonly document_type_name?: string | null;
+  /**
+   * Opens the file inline (PDF or image in the browser) for the organisation's managers and platform admins: GET /api/v1/organisations/{uuid}/documents/{documentUuid}/view
+   */
+  readonly view_url?: string;
 };
 
 /**
@@ -8651,6 +8671,10 @@ export type Enrollment = {
    */
   readonly can_be_cancelled?: boolean;
   /**
+   * **[READ-ONLY]** Indicates if the student attended the class.
+   */
+  readonly did_attend?: boolean;
+  /**
    * **[READ-ONLY]** Indicates if attendance has been marked for this enrollment.
    */
   readonly is_attendance_marked?: boolean;
@@ -8658,10 +8682,6 @@ export type Enrollment = {
    * **[READ-ONLY]** Human-readable description of the enrollment status.
    */
   readonly status_description?: string;
-  /**
-   * **[READ-ONLY]** Indicates if the student attended the class.
-   */
-  readonly did_attend?: boolean;
 };
 
 /**
@@ -10320,6 +10340,58 @@ export type OrganisationUserCreateRequestDto = {
   branch_uuid?: string;
 };
 
+/**
+ * A decision on one current document.
+ */
+export type OrganisationDocumentReview = {
+  /**
+   * **[REQUIRED]** The document.
+   */
+  document_uuid: string;
+  decision: DecisionEnum;
+  /**
+   * **[REQUIRED for request_changes]** What to fix; shown next to the document.
+   */
+  note?: string;
+};
+
+/**
+ * A platform admin's decision on an organisation application, with a decision per document.
+ */
+export type OrganisationReviewRequest = {
+  decision: DecisionEnum;
+  /**
+   * **[REQUIRED for reject and request_changes]** Comment shown to the organisation on its awaiting-approval screen and in the email.
+   */
+  reason?: string;
+  /**
+   * **[OPTIONAL]** Decisions on individual documents. Documents not listed keep their status, except that approving the organisation approves any still pending.
+   */
+  documents?: Array<OrganisationDocumentReview>;
+};
+
+export type ApiResponseOrganisationReviewResult = {
+  success?: boolean;
+  data?: OrganisationReviewResult;
+  message?: string;
+  error?: unknown;
+};
+
+/**
+ * The organisation and its current documents after a review.
+ */
+export type OrganisationReviewResult = {
+  decision?: DecisionEnum;
+  /**
+   * The organisation; admin_verified is true only after approve
+   */
+  organisation?: Organisation;
+  /**
+   * Current documents (replaced ones excluded) with their review status and notes
+   */
+  documents?: Array<OrganisationDocument>;
+};
+
 export type EmailTestRequest = {
   to: string;
   types?: Array<string>;
@@ -11104,11 +11176,11 @@ export type PageSessionReportSummary = {
   size?: number;
   content?: Array<SessionReportSummary>;
   number?: number;
+  first?: boolean;
+  last?: boolean;
   numberOfElements?: number;
   pageable?: PageableObject;
   sort?: SortObject;
-  first?: boolean;
-  last?: boolean;
   empty?: boolean;
 };
 
@@ -11383,11 +11455,11 @@ export type Page = {
   size?: number;
   content?: Array<unknown>;
   number?: number;
+  first?: boolean;
+  last?: boolean;
   numberOfElements?: number;
   pageable?: PageableObject;
   sort?: SortObject;
-  first?: boolean;
-  last?: boolean;
   empty?: boolean;
 };
 
@@ -17389,6 +17461,7 @@ export const SchemaEnum14 = {
   APPROVED: 'APPROVED',
   REJECTED: 'REJECTED',
   SUSPENDED: 'SUSPENDED',
+  CHANGES_REQUESTED: 'CHANGES_REQUESTED',
 } as const;
 
 export type SchemaEnum14 = (typeof SchemaEnum14)[keyof typeof SchemaEnum14];
@@ -17737,6 +17810,8 @@ export const StatusEnum5 = {
   APPROVED: 'Approved',
   REJECTED: 'Rejected',
   EXPIRED: 'Expired',
+  CHANGES_REQUESTED: 'Changes Requested',
+  SUPERSEDED: 'Superseded',
 } as const;
 
 export type StatusEnum5 = (typeof StatusEnum5)[keyof typeof StatusEnum5];
@@ -18437,6 +18512,7 @@ export const StatusEnum16 = {
   APPROVED: 'approved',
   REJECTED: 'rejected',
   SUSPENDED: 'suspended',
+  CHANGES_REQUESTED: 'changes_requested',
 } as const;
 
 /**
@@ -18755,6 +18831,20 @@ export const DomainNameEnum2 = {
 export type DomainNameEnum2 = (typeof DomainNameEnum2)[keyof typeof DomainNameEnum2];
 
 /**
+ * **[REQUIRED]** approve, reject or request_changes.
+ */
+export const DecisionEnum = {
+  APPROVE: 'approve',
+  REJECT: 'reject',
+  REQUEST_CHANGES: 'request_changes',
+} as const;
+
+/**
+ * **[REQUIRED]** approve, reject or request_changes.
+ */
+export type DecisionEnum = (typeof DecisionEnum)[keyof typeof DecisionEnum];
+
+/**
  * The viewer's part in the sale; null for admins. Asked for one purse, the role of that purse's leg, and your_* covers that leg only. Otherwise a creator who also delivered is COURSE_CREATOR, with both legs summed into your_gross, your_fee and your_net
  */
 export const YourRoleEnum = {
@@ -18832,6 +18922,7 @@ export type EventTypeEnum2 = (typeof EventTypeEnum2)[keyof typeof EventTypeEnum2
 export const AccountStateEnum = {
   ACTIVE: 'ACTIVE',
   PENDING_APPROVAL: 'PENDING_APPROVAL',
+  CHANGES_REQUESTED: 'CHANGES_REQUESTED',
   SUSPENDED: 'SUSPENDED',
   REJECTED: 'REJECTED',
   NO_DOMAIN: 'NO_DOMAIN',
@@ -23175,6 +23266,28 @@ export type AssignmentAttachmentWritable = {
    * **[REQUIRED]** Assignment UUID that owns this attachment.
    */
   assignment_uuid: string;
+};
+
+export type ApiResponseOrganisationReviewResultWritable = {
+  success?: boolean;
+  data?: OrganisationReviewResultWritable;
+  message?: string;
+  error?: unknown;
+};
+
+/**
+ * The organisation and its current documents after a review.
+ */
+export type OrganisationReviewResultWritable = {
+  decision?: DecisionEnum;
+  /**
+   * The organisation; admin_verified is true only after approve
+   */
+  organisation?: OrganisationWritable;
+  /**
+   * Current documents (replaced ones excluded) with their review status and notes
+   */
+  documents?: Array<OrganisationDocumentWritable>;
 };
 
 export type ApiResponsePagedDtoWalletTransactionWritable = {
@@ -35260,6 +35373,56 @@ export type RequestOrganisationVerificationResponses = {
 export type RequestOrganisationVerificationResponse =
   RequestOrganisationVerificationResponses[keyof RequestOrganisationVerificationResponses];
 
+export type ReplaceOrganisationDocumentData = {
+  body?: {
+    file: Blob | File;
+  };
+  path: {
+    /**
+     * UUID of the organisation
+     */
+    uuid: string;
+    /**
+     * UUID of the document flagged for changes
+     */
+    documentUuid: string;
+  };
+  query?: {
+    title?: string;
+    description?: string;
+    expiry_date?: Date;
+  };
+  url: '/api/v1/organisations/{uuid}/documents/{documentUuid}/replace';
+};
+
+export type ReplaceOrganisationDocumentErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Document not flagged for changes, or organisation already approved
+   */
+  409: ApiResponseOrganisationDocument;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type ReplaceOrganisationDocumentError =
+  ReplaceOrganisationDocumentErrors[keyof ReplaceOrganisationDocumentErrors];
+
+export type ReplaceOrganisationDocumentResponses = {
+  /**
+   * Replacement uploaded
+   */
+  201: ApiResponseOrganisationDocument;
+};
+
+export type ReplaceOrganisationDocumentResponse =
+  ReplaceOrganisationDocumentResponses[keyof ReplaceOrganisationDocumentResponses];
+
 export type UploadOrganisationDocumentData = {
   body?: {
     file: Blob | File;
@@ -43616,6 +43779,53 @@ export type CreateOrganisationUserResponses = {
 export type CreateOrganisationUserResponse =
   CreateOrganisationUserResponses[keyof CreateOrganisationUserResponses];
 
+export type ReviewOrganisationData = {
+  body: OrganisationReviewRequest;
+  path: {
+    /**
+     * UUID of the organisation to review
+     */
+    uuid: string;
+  };
+  query?: never;
+  url: '/api/v1/admin/organisations/{uuid}/review';
+};
+
+export type ReviewOrganisationErrors = {
+  /**
+   * Missing reason or note, unknown document, or no document marked for changes
+   */
+  400: ApiResponseOrganisationReviewResult;
+  /**
+   * Not a platform admin, or reviewing an organisation you belong to
+   */
+  403: ApiResponseOrganisationReviewResult;
+  /**
+   * Organisation not found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Approving while documents need changes, or rejecting an approved organisation
+   */
+  409: ApiResponseOrganisationReviewResult;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type ReviewOrganisationError = ReviewOrganisationErrors[keyof ReviewOrganisationErrors];
+
+export type ReviewOrganisationResponses = {
+  /**
+   * Review recorded
+   */
+  200: ApiResponseOrganisationReviewResult;
+};
+
+export type ReviewOrganisationResponse =
+  ReviewOrganisationResponses[keyof ReviewOrganisationResponses];
+
 export type ModerateOrganisationData = {
   body?: never;
   path: {
@@ -48171,7 +48381,12 @@ export type GetOrganisationDocumentsData = {
      */
     uuid: string;
   };
-  query?: never;
+  query?: {
+    /**
+     * Include documents replaced by a re-upload
+     */
+    include_superseded?: boolean;
+  };
   url: '/api/v1/organisations/{uuid}/documents';
 };
 
@@ -48198,6 +48413,46 @@ export type GetOrganisationDocumentsResponses = {
 
 export type GetOrganisationDocumentsResponse =
   GetOrganisationDocumentsResponses[keyof GetOrganisationDocumentsResponses];
+
+export type ViewOrganisationDocumentData = {
+  body?: never;
+  path: {
+    /**
+     * UUID of the organisation
+     */
+    uuid: string;
+    /**
+     * UUID of the document
+     */
+    documentUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/organisations/{uuid}/documents/{documentUuid}/view';
+};
+
+export type ViewOrganisationDocumentErrors = {
+  /**
+   * Document or its file not found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type ViewOrganisationDocumentError =
+  ViewOrganisationDocumentErrors[keyof ViewOrganisationDocumentErrors];
+
+export type ViewOrganisationDocumentResponses = {
+  /**
+   * The file
+   */
+  200: Blob | File;
+};
+
+export type ViewOrganisationDocumentResponse =
+  ViewOrganisationDocumentResponses[keyof ViewOrganisationDocumentResponses];
 
 export type GetOrganisationWalletData = {
   body?: never;

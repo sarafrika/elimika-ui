@@ -44,6 +44,8 @@ import {
   uploadOrganisationDocumentMutation,
 } from '@/services/client/@tanstack/react-query.gen';
 import type { DocumentTypeOption } from '@/services/client/types.gen';
+import { OrganisationApplicationDocuments } from '@/src/features/onboarding/components/OrganisationApplicationDocuments';
+import { resubmitOrganisationApplication } from '@/src/features/onboarding/lib/resubmit-organisation-application';
 import { ApplicationSubmissionDate } from '@/src/features/onboarding/components/ApplicationSubmissionDate';
 import { useApplicationDraft } from '@/src/features/onboarding/hooks/use-application-draft';
 import { acceptedProfileUuid } from '@/src/features/onboarding/lib/application-draft';
@@ -516,8 +518,8 @@ function OrganisationContinueButton({
   const canContinue =
     step === 1
       ? organisationRegistrationSchema.safeParse(values).success &&
-      ORGANISATION_CATEGORIES.some(category => category === values.category) &&
-      values.is_representative === true
+        ORGANISATION_CATEGORIES.some(category => category === values.category) &&
+        values.is_representative === true
       : Boolean(values.capabilities?.length);
 
   return (
@@ -576,13 +578,13 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
     const type = payoutType ?? supportingType;
     return type
       ? {
-        ...type,
-        reviewKey: PAYOUT_DOCUMENT_KEY,
-        name: 'Payout details',
-        description: 'Bank or M-Pesa paybill in the organisation’s name.',
-        is_required: payoutType?.is_required ?? false,
-        matchTitle: !payoutType,
-      }
+          ...type,
+          reviewKey: PAYOUT_DOCUMENT_KEY,
+          name: 'Payout details',
+          description: 'Bank or M-Pesa paybill in the organisation’s name.',
+          is_required: payoutType?.is_required ?? false,
+          matchTitle: !payoutType,
+        }
       : undefined;
   }, [documentTypes]);
   const reviewDocumentTypes = useMemo<ReviewDocumentType[]>(
@@ -592,8 +594,8 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
         : payoutDocumentType.matchTitle
           ? [...documentTypes, payoutDocumentType]
           : documentTypes.map(type =>
-            type.uuid === payoutDocumentType.uuid ? payoutDocumentType : type
-          ),
+              type.uuid === payoutDocumentType.uuid ? payoutDocumentType : type
+            ),
     [documentTypes, payoutDocumentType]
   );
   const requiredDocumentTypes = useMemo(
@@ -610,20 +612,25 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
   const [savedDocuments] = useQueries({
     queries: application.profileUuid
       ? [
-        {
-          ...getOrganisationDocumentsOptions({ path: { uuid: application.profileUuid } }),
-          enabled: !!user?.uuid,
-          staleTime: STALE_TIMES.entity,
-          select: response => requireApiData(response),
-          retry: false,
-        },
-      ]
+          {
+            ...getOrganisationDocumentsOptions({ path: { uuid: application.profileUuid } }),
+            enabled: !!user?.uuid,
+            staleTime: STALE_TIMES.entity,
+            select: response => requireApiData(response),
+            retry: false,
+          },
+        ]
       : [],
   });
+  const hasFlaggedDocuments = (savedDocuments?.data ?? []).some(
+    document => document.status === 'Changes Requested'
+  );
   const validSavedDocuments = useMemo(
     () =>
       (savedDocuments?.data ?? []).filter(
         document =>
+          document.status !== 'Changes Requested' &&
+          document.status !== 'Superseded' &&
           document.status !== 'Rejected' &&
           document.status !== 'Expired' &&
           (!document.expiry_date ||
@@ -638,10 +645,10 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
   const isDocumentUploaded = (documentType: ReviewDocumentType) =>
     documentType.matchTitle
       ? validSavedDocuments.some(
-        document =>
-          document.document_type_uuid === documentType.uuid &&
-          document.title === documentType.name
-      )
+          document =>
+            document.document_type_uuid === documentType.uuid &&
+            document.title === documentType.name
+        )
       : uploadedTypeIds.has(documentType.uuid);
   const documentIssues = organisationDocumentIssues(
     reviewDocumentTypes,
@@ -788,6 +795,12 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
       toast.error('Load the verification checklist before submitting.');
       return;
     }
+    if (hasFlaggedDocuments) {
+      setSubmissionError(
+        'Re-upload every document marked Changes Requested, including optional documents, before resubmitting.'
+      );
+      return;
+    }
     if (documentIssues.length) {
       setSubmissionError('Complete the document requirements listed below, then submit again.');
       return;
@@ -815,9 +828,10 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
         );
         return;
       }
-      const verification = await requestVerification.mutateAsync({
-        path: { uuid: organisationUuid },
-      });
+      const verification =
+        application.reviewStatus === 'changes_requested' || application.reviewStatus === 'rejected'
+          ? await resubmitOrganisationApplication()
+          : await requestVerification.mutateAsync({ path: { uuid: organisationUuid } });
       requireApiSuccess(verification);
       application.save(data, organisationUuid);
       await routeAfterDomainOnboarding(
@@ -891,6 +905,19 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
         </p>
       </div>
 
+      {application.profileUuid ? (
+        <div className='space-y-4'>
+          {application.reviewReason ? (
+            <p className='border-warning/30 bg-warning/5 rounded-md border p-4 text-sm'>
+              {application.reviewReason}
+            </p>
+          ) : null}
+          <OrganisationApplicationDocuments
+            organisationUuid={application.profileUuid}
+            disabled={busy || unavailable || application.reviewStatus === 'approved'}
+          />
+        </div>
+      ) : null}
       <Form {...form}>
         <form
           onSubmit={event => {
@@ -1204,8 +1231,8 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
                 </Alert>
               ) : null}
               {!documentTypesQuery.isPending &&
-                !documentTypesQuery.isError &&
-                !documentTypes.length ? (
+              !documentTypesQuery.isError &&
+              !documentTypes.length ? (
                 <Alert>
                   <AlertTitle>No documents requested</AlertTitle>
                   <AlertDescription>
@@ -1286,15 +1313,15 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
               ) : null}
               {!!documentIssues.length && (
                 <Card
-                  role="alert"
-                  className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-destructive"
+                  role='alert'
+                  className='border-destructive/50 bg-destructive/10 text-destructive rounded-lg border p-4'
                 >
-                  <CardTitle className="mb-1 font-medium leading-none tracking-tight">
+                  <CardTitle className='mb-1 leading-none font-medium tracking-tight'>
                     Documents to complete before submitting
                   </CardTitle>
-                  <div className="text-sm">
-                    <ul className="list-disc space-y-1 pl-5">
-                      {documentIssues.map((issue) => (
+                  <div className='text-sm'>
+                    <ul className='list-disc space-y-1 pl-5'>
+                      {documentIssues.map(issue => (
                         <li key={issue}>{issue}</li>
                       ))}
                     </ul>
@@ -1332,7 +1359,7 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
                   onContinue={continueStep}
                 />
               ) : (
-                <Button type='submit' disabled={busy}>
+                <Button type='submit' disabled={busy || hasFlaggedDocuments}>
                   {busy ? <Spinner /> : <UploadCloud className='size-4' />}
                   {busy ? 'Submitting for review...' : 'Submit for review'}
                 </Button>

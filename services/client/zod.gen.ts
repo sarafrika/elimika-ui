@@ -25,6 +25,7 @@ import {
   ConflictResolutionEnum,
   ContentTypeEnum,
   CredentialTypeEnum,
+  DecisionEnum,
   DistanceBandEnum,
   DomainEnum,
   DomainNameEnum,
@@ -1999,8 +2000,8 @@ export const zCourseCreatorEducation = z
     created_by: z.string().readonly().optional(),
     updated_date: z.string().datetime().readonly().optional(),
     updated_by: z.string().readonly().optional(),
-    formatted_completion: z.string().readonly().optional(),
     is_recent_qualification: z.boolean().readonly().optional(),
+    formatted_completion: z.string().readonly().optional(),
   })
   .describe('Academic credentials captured for course creators');
 
@@ -4946,6 +4947,8 @@ export const zPage = z.object({
     .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
+  first: z.boolean().optional(),
+  last: z.boolean().optional(),
   numberOfElements: z
     .number()
     .int()
@@ -4954,8 +4957,6 @@ export const zPage = z.object({
     .optional(),
   pageable: zPageableObject.optional(),
   sort: zSortObject.optional(),
-  first: z.boolean().optional(),
-  last: z.boolean().optional(),
   empty: z.boolean().optional(),
 });
 
@@ -10428,6 +10429,7 @@ export const zJsonNode = z.object({
   object: z.boolean().optional(),
   float: z.boolean().optional(),
   container: z.boolean().optional(),
+  nodeType: zNodeTypeEnum.optional(),
   string: z.boolean().optional(),
   integralNumber: z.boolean().optional(),
   missingNode: z.boolean().optional(),
@@ -10443,7 +10445,6 @@ export const zJsonNode = z.object({
   textual: z.boolean().optional(),
   boolean: z.boolean().optional(),
   binary: z.boolean().optional(),
-  nodeType: zNodeTypeEnum.optional(),
   number: z.boolean().optional(),
   embeddedValue: z.boolean().optional(),
 });
@@ -12716,6 +12717,17 @@ export const zOrganisationDocument = z
       .describe('When the record was created')
       .readonly()
       .optional(),
+    review_note: z.string().readonly().nullish(),
+    reviewed_at: z.string().datetime().readonly().nullish(),
+    replaces_document_uuid: z.string().uuid().readonly().nullish(),
+    document_type_name: z.string().readonly().nullish(),
+    view_url: z
+      .string()
+      .describe(
+        "Opens the file inline (PDF or image in the browser) for the organisation's managers and platform admins: GET /api/v1/organisations/{uuid}/documents/{documentUuid}/view"
+      )
+      .readonly()
+      .optional(),
   })
   .describe('Validation document attached to an organisation');
 
@@ -12989,7 +13001,6 @@ export const zInstructor = z
       )
       .readonly()
       .optional(),
-    formatted_location: z.string().readonly().nullish(),
     has_location_coordinates: z
       .boolean()
       .describe(
@@ -12997,6 +13008,7 @@ export const zInstructor = z
       )
       .readonly()
       .optional(),
+    formatted_location: z.string().readonly().nullish(),
   })
   .describe('Instructor profile including location data for educational service delivery');
 
@@ -13222,13 +13234,6 @@ export const zInstructorProfessionalMembership = z
       .readonly()
       .optional(),
     formatted_duration: z.string().readonly().nullish(),
-    membership_duration_months: z
-      .number()
-      .int()
-      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
-      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
-      .readonly()
-      .nullish(),
     membership_status: zMembershipStatusEnum.optional(),
     membership_period: z.string().readonly().nullish(),
     is_long_standing_member: z
@@ -13248,6 +13253,13 @@ export const zInstructorProfessionalMembership = z
       .describe('**[READ-ONLY]** Indicates if this membership was started within the last 3 years.')
       .readonly()
       .optional(),
+    membership_duration_months: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .readonly()
+      .nullish(),
   })
   .describe(
     'Professional membership record for instructors including associations, industry bodies, and certification organizations'
@@ -13491,16 +13503,16 @@ export const zInstructorEducation = z
       .describe('**[READ-ONLY]** Indicates if the education record has all essential information.')
       .readonly()
       .optional(),
-    formatted_completion: z
-      .string()
-      .describe('**[READ-ONLY]** Formatted string showing year of completion and school name.')
-      .readonly()
-      .optional(),
     is_recent_qualification: z
       .boolean()
       .describe(
         '**[READ-ONLY]** Indicates if this qualification was completed within the last 10 years.'
       )
+      .readonly()
+      .optional(),
+    formatted_completion: z
+      .string()
+      .describe('**[READ-ONLY]** Formatted string showing year of completion and school name.')
       .readonly()
       .optional(),
     years_since_completion: z
@@ -15372,6 +15384,13 @@ export const zClassDefinition = z
       )
       .readonly()
       .optional(),
+    capacity_info: z
+      .string()
+      .describe(
+        '**[READ-ONLY]** Human-readable capacity information including waitlist availability.'
+      )
+      .readonly()
+      .optional(),
     duration_minutes: z.coerce
       .bigint()
       .min(BigInt('-9223372036854775808'), {
@@ -15388,13 +15407,6 @@ export const zClassDefinition = z
     duration_formatted: z
       .string()
       .describe('**[READ-ONLY]** Human-readable formatted duration.')
-      .readonly()
-      .optional(),
-    capacity_info: z
-      .string()
-      .describe(
-        '**[READ-ONLY]** Human-readable capacity information including waitlist availability.'
-      )
       .readonly()
       .optional(),
   })
@@ -16650,6 +16662,21 @@ export const zScheduledInstance = z
       .describe('**[READ-ONLY]** Duration of the scheduled instance in minutes.')
       .readonly()
       .optional(),
+    can_be_ended: z
+      .boolean()
+      .describe('**[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.')
+      .readonly()
+      .optional(),
+    can_be_cancelled: z
+      .boolean()
+      .describe('**[READ-ONLY]** Indicates if the scheduled instance can be cancelled.')
+      .readonly()
+      .optional(),
+    can_be_started: z
+      .boolean()
+      .describe('**[READ-ONLY]** Indicates if the scheduled instance can be explicitly started.')
+      .readonly()
+      .optional(),
     duration_formatted: z
       .string()
       .describe('**[READ-ONLY]** Human-readable formatted duration.')
@@ -16665,21 +16692,6 @@ export const zScheduledInstance = z
       .describe(
         '**[READ-ONLY]** Indicates if the scheduled instance is currently active (ongoing).'
       )
-      .readonly()
-      .optional(),
-    can_be_cancelled: z
-      .boolean()
-      .describe('**[READ-ONLY]** Indicates if the scheduled instance can be cancelled.')
-      .readonly()
-      .optional(),
-    can_be_started: z
-      .boolean()
-      .describe('**[READ-ONLY]** Indicates if the scheduled instance can be explicitly started.')
-      .readonly()
-      .optional(),
-    can_be_ended: z
-      .boolean()
-      .describe('**[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.')
       .readonly()
       .optional(),
   })
@@ -16927,6 +16939,8 @@ export const zPageSessionReportSummary = z.object({
     .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
+  first: z.boolean().optional(),
+  last: z.boolean().optional(),
   numberOfElements: z
     .number()
     .int()
@@ -16935,8 +16949,6 @@ export const zPageSessionReportSummary = z.object({
     .optional(),
   pageable: zPageableObject.optional(),
   sort: zSortObject.optional(),
-  first: z.boolean().optional(),
-  last: z.boolean().optional(),
   empty: z.boolean().optional(),
 });
 
@@ -17783,6 +17795,11 @@ export const zEnrollment = z
       .describe('**[READ-ONLY]** Indicates if the enrollment can be cancelled.')
       .readonly()
       .optional(),
+    did_attend: z
+      .boolean()
+      .describe('**[READ-ONLY]** Indicates if the student attended the class.')
+      .readonly()
+      .optional(),
     is_attendance_marked: z
       .boolean()
       .describe('**[READ-ONLY]** Indicates if attendance has been marked for this enrollment.')
@@ -17791,11 +17808,6 @@ export const zEnrollment = z
     status_description: z
       .string()
       .describe('**[READ-ONLY]** Human-readable description of the enrollment status.')
-      .readonly()
-      .optional(),
-    did_attend: z
-      .boolean()
-      .describe('**[READ-ONLY]** Indicates if the student attended the class.')
       .readonly()
       .optional(),
   })
@@ -18577,6 +18589,75 @@ export const zOrganisationUserCreateRequestDto = z.object({
     .uuid()
     .describe('Optional training branch UUID for branch-specific assignment')
     .optional(),
+});
+
+/**
+ * **[REQUIRED]** approve, reject or request_changes.
+ */
+export const zDecisionEnum = z
+  .nativeEnum(DecisionEnum)
+  .describe('**[REQUIRED]** approve, reject or request_changes.');
+
+/**
+ * A decision on one current document.
+ */
+export const zOrganisationDocumentReview = z
+  .object({
+    document_uuid: z.string().uuid().describe('**[REQUIRED]** The document.'),
+    decision: zDecisionEnum,
+    note: z
+      .string()
+      .min(0)
+      .max(1000)
+      .describe('**[REQUIRED for request_changes]** What to fix; shown next to the document.')
+      .optional(),
+  })
+  .describe('A decision on one current document.');
+
+/**
+ * A platform admin's decision on an organisation application, with a decision per document.
+ */
+export const zOrganisationReviewRequest = z
+  .object({
+    decision: zDecisionEnum,
+    reason: z
+      .string()
+      .min(0)
+      .max(2000)
+      .describe(
+        '**[REQUIRED for reject and request_changes]** Comment shown to the organisation on its awaiting-approval screen and in the email.'
+      )
+      .optional(),
+    documents: z
+      .array(zOrganisationDocumentReview)
+      .describe(
+        '**[OPTIONAL]** Decisions on individual documents. Documents not listed keep their status, except that approving the organisation approves any still pending.'
+      )
+      .optional(),
+  })
+  .describe(
+    "A platform admin's decision on an organisation application, with a decision per document."
+  );
+
+/**
+ * The organisation and its current documents after a review.
+ */
+export const zOrganisationReviewResult = z
+  .object({
+    decision: zDecisionEnum.optional(),
+    organisation: zOrganisation.optional(),
+    documents: z
+      .array(zOrganisationDocument)
+      .describe('Current documents (replaced ones excluded) with their review status and notes')
+      .optional(),
+  })
+  .describe('The organisation and its current documents after a review.');
+
+export const zApiResponseOrganisationReviewResult = z.object({
+  success: z.boolean().optional(),
+  data: zOrganisationReviewResult.optional(),
+  message: z.string().optional(),
+  error: z.unknown().optional(),
 });
 
 /**
@@ -24826,6 +24907,27 @@ export const zApiResponseAssignmentAttachmentWritable = z.object({
 });
 
 /**
+ * The organisation and its current documents after a review.
+ */
+export const zOrganisationReviewResultWritable = z
+  .object({
+    decision: zDecisionEnum.optional(),
+    organisation: zOrganisationWritable.optional(),
+    documents: z
+      .array(zOrganisationDocumentWritable)
+      .describe('Current documents (replaced ones excluded) with their review status and notes')
+      .optional(),
+  })
+  .describe('The organisation and its current documents after a review.');
+
+export const zApiResponseOrganisationReviewResultWritable = z.object({
+  success: z.boolean().optional(),
+  data: zOrganisationReviewResultWritable.optional(),
+  message: z.string().optional(),
+  error: z.unknown().optional(),
+});
+
+/**
  * Wallet ledger entry capturing balance changes
  */
 export const zWalletTransactionWritable = z
@@ -30049,6 +30151,26 @@ export const zRequestOrganisationVerificationPath = z.object({
  */
 export const zRequestOrganisationVerificationResponse = zApiResponseOrganisation;
 
+export const zReplaceOrganisationDocumentBody = z.object({
+  file: z.string(),
+});
+
+export const zReplaceOrganisationDocumentPath = z.object({
+  uuid: z.string().uuid().describe('UUID of the organisation'),
+  documentUuid: z.string().uuid().describe('UUID of the document flagged for changes'),
+});
+
+export const zReplaceOrganisationDocumentQuery = z.object({
+  title: z.string().optional(),
+  description: z.string().optional(),
+  expiry_date: z.string().date().optional(),
+});
+
+/**
+ * Replacement uploaded
+ */
+export const zReplaceOrganisationDocumentResponse = zApiResponseOrganisationDocument;
+
 export const zUploadOrganisationDocumentBody = z.object({
   file: z.string(),
 });
@@ -32678,6 +32800,17 @@ export const zCreateOrganisationUserPath = z.object({
  */
 export const zCreateOrganisationUserResponse = zApiResponseUser;
 
+export const zReviewOrganisationBody = zOrganisationReviewRequest;
+
+export const zReviewOrganisationPath = z.object({
+  uuid: z.string().uuid().describe('UUID of the organisation to review'),
+});
+
+/**
+ * Review recorded
+ */
+export const zReviewOrganisationResponse = zApiResponseOrganisationReviewResult;
+
 export const zModerateOrganisationPath = z.object({
   uuid: z
     .string()
@@ -34115,10 +34248,28 @@ export const zGetOrganisationDocumentsPath = z.object({
   uuid: z.string().uuid().describe('UUID of the organisation'),
 });
 
+export const zGetOrganisationDocumentsQuery = z.object({
+  include_superseded: z
+    .boolean()
+    .describe('Include documents replaced by a re-upload')
+    .optional()
+    .default(false),
+});
+
 /**
  * OK
  */
 export const zGetOrganisationDocumentsResponse = zApiResponseListOrganisationDocument;
+
+export const zViewOrganisationDocumentPath = z.object({
+  uuid: z.string().uuid().describe('UUID of the organisation'),
+  documentUuid: z.string().uuid().describe('UUID of the document'),
+});
+
+/**
+ * The file
+ */
+export const zViewOrganisationDocumentResponse = z.string().describe('The file');
 
 export const zGetOrganisationWalletPath = z.object({
   organisationUuid: z.string().uuid(),
