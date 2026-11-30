@@ -8,13 +8,14 @@ import type { ProfileVerificationRequest } from '@/services/client';
 import {
   certificationsQueryKey,
   competenciesQueryKey,
+  documentsQueryKey,
   getSummary1QueryKey,
   skillsQueryKey,
   verifyMutation,
 } from '@/services/client/@tanstack/react-query.gen';
 import { requireApiSuccess } from '@/src/features/onboarding/lib/user-onboarding';
 
-export type WalletModerationSection = 'skills' | 'certifications' | 'competencies';
+export type WalletModerationSection = 'skills' | 'certifications' | 'competencies' | 'documents';
 export type WalletItemDecision = ProfileVerificationRequest['status'];
 
 export function useWalletItemModeration(
@@ -46,7 +47,9 @@ export function useWalletItemModeration(
           ? skillsQueryKey(options)
           : section === 'certifications'
             ? certificationsQueryKey(options)
-            : competenciesQueryKey(options);
+            : section === 'documents'
+              ? documentsQueryKey(options)
+              : competenciesQueryKey(options);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey }),
         queryClient.invalidateQueries({ queryKey: getSummary1QueryKey(options) }),
