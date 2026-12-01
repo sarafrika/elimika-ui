@@ -54,11 +54,13 @@ export function OrganisationApplicationDocuments({
   allowResubmit = false,
   onSubmitted,
   disabled = false,
+  mode = 'full',
 }: {
   organisationUuid: string;
   allowResubmit?: boolean;
   onSubmitted?: () => void;
   disabled?: boolean;
+  mode?: 'full' | 'summary' | 'reuploads';
 }) {
   const queryClient = useQueryClient();
   const [selectedDocumentUuid, setSelectedDocumentUuid] = useState<string>();
@@ -177,24 +179,33 @@ export function OrganisationApplicationDocuments({
     );
   const currentDocuments = query.data.filter(document => document.status !== 'Superseded');
   const outstanding = currentDocuments.filter(document => document.status === 'Changes Requested');
-  const documents = showHistory ? (history?.data ?? query.data) : currentDocuments;
+  const documents =
+    mode === 'reuploads'
+      ? currentDocuments.filter(document =>
+          organisationDocumentReuploadMethod(document, currentDocuments)
+        )
+      : showHistory
+        ? (history?.data ?? query.data)
+        : currentDocuments;
   const selectedDocument = documents.find(document => document.uuid === selectedDocumentUuid);
   const selectedSource = selectedDocument ? documentSource(selectedDocument) : null;
   const selectedPreviewType = selectedDocument ? documentPreviewType(selectedDocument) : null;
 
   return (
     <section className='space-y-4 text-left' aria-label='Organisation document feedback'>
-      <div className='flex flex-wrap items-center justify-between gap-2'>
-        <h2 className='text-lg font-semibold'>Organisation documents</h2>
-        <Button
-          type='button'
-          variant='outline'
-          size='sm'
-          onClick={() => setShowHistory(current => !current)}
-        >
-          {showHistory ? 'Hide replacement history' : 'Show replacement history'}
-        </Button>
-      </div>
+      {mode !== 'reuploads' ? (
+        <div className='flex flex-wrap items-center justify-between gap-2'>
+          <h2 className='text-lg font-semibold'>Organisation documents</h2>
+          <Button
+            type='button'
+            variant='outline'
+            size='sm'
+            onClick={() => setShowHistory(current => !current)}
+          >
+            {showHistory ? 'Hide replacement history' : 'Show replacement history'}
+          </Button>
+        </div>
+      ) : null}
       {showHistory && history?.isLoading ? <Skeleton className='h-16 w-full' /> : null}
       {showHistory && history?.isError ? (
         <EmptyState
@@ -219,7 +230,8 @@ export function OrganisationApplicationDocuments({
                 </h3>
                 <div className='flex flex-wrap items-center gap-2'>
                   <StatusBadge status={document.status} />
-                  {document.status === 'Rejected' &&
+                  {mode === 'full' &&
+                  document.status === 'Rejected' &&
                   document.uuid &&
                   currentDocuments.some(
                     current => current.uuid === document.uuid && current.status === 'Rejected'
@@ -260,7 +272,9 @@ export function OrganisationApplicationDocuments({
                   Replaces document {document.replaces_document_uuid}
                 </p>
               ) : null}
-              {document.uuid && organisationDocumentReuploadMethod(document, currentDocuments) ? (
+              {mode !== 'summary' &&
+              document.uuid &&
+              organisationDocumentReuploadMethod(document, currentDocuments) ? (
                 <ReplaceDocument
                   key={document.uuid}
                   organisationUuid={organisationUuid}
@@ -273,7 +287,13 @@ export function OrganisationApplicationDocuments({
           ))}
         </ul>
       ) : (
-        <EmptyState title='No organisation documents found' />
+        <EmptyState
+          title={
+            mode === 'reuploads'
+              ? 'No documents need re-uploading'
+              : 'No organisation documents found'
+          }
+        />
       )}
       {selectedDocument && selectedSource ? (
         <section
@@ -321,7 +341,7 @@ export function OrganisationApplicationDocuments({
           )}
         </section>
       ) : null}
-      {allowResubmit ? (
+      {allowResubmit && mode === 'full' ? (
         <div className='space-y-2'>
           <p className='text-muted-foreground text-sm' role='status'>
             {outstanding.length
