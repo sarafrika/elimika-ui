@@ -90,13 +90,14 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type ChangeEvent, type DragEvent, useMemo, useRef, useState } from 'react';
+import { type ChangeEvent, type DragEvent, type ReactNode, useMemo, useRef, useState } from 'react';
 import { type Control, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import {
   getDocumentTypeKey,
   organisationDocumentIssues,
+  organisationDocumentReuploadMethod,
   type ReviewDocumentType,
 } from '@/src/features/onboarding/lib/organisation-documents';
 
@@ -413,6 +414,7 @@ type ValidationDocumentsStepProps = {
   onUpload?: (key: string) => void;
   uploadingKey?: string;
   requiredTypes: DocumentTypeOption[];
+  reuploads?: ReactNode;
 };
 
 function ValidationDocumentsStep({
@@ -425,6 +427,7 @@ function ValidationDocumentsStep({
   onUpload,
   uploadingKey,
   requiredTypes,
+  reuploads,
 }: ValidationDocumentsStepProps) {
   if (isLoading) {
     return (
@@ -475,7 +478,8 @@ function ValidationDocumentsStep({
           </Alert>
         ) : null}
 
-        {!documentTypesQueryError && requiredTypes.length === 0 ? (
+        {reuploads}
+        {!documentTypesQueryError && requiredTypes.length === 0 && !reuploads ? (
           <p className='text-muted-foreground text-sm'>
             There are no outstanding documents in this checklist.
           </p>
@@ -625,6 +629,18 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
   const hasFlaggedDocuments = (savedDocuments?.data ?? []).some(
     document => document.status === 'Changes Requested'
   );
+  const reuploadDocuments = useMemo(() => {
+    const documents = (savedDocuments?.data ?? []).filter(
+      document => document.status !== 'Superseded'
+    );
+    return documents.filter(document => organisationDocumentReuploadMethod(document, documents));
+  }, [savedDocuments?.data]);
+  const needsReupload = (documentType: ReviewDocumentType) =>
+    reuploadDocuments.some(
+      document =>
+        document.document_type_uuid === documentType.uuid &&
+        (!documentType.matchTitle || document.title === documentType.name)
+    );
   const validSavedDocuments = useMemo(
     () =>
       (savedDocuments?.data ?? []).filter(
@@ -905,7 +921,7 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
         </p>
       </div>
 
-      {application.profileUuid ? (
+      {step === 3 && application.profileUuid ? (
         <div className='space-y-4'>
           {application.reviewReason ? (
             <p className='border-warning/30 bg-warning/5 rounded-md border p-4 text-sm'>
@@ -914,6 +930,7 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
           ) : null}
           <OrganisationApplicationDocuments
             organisationUuid={application.profileUuid}
+            mode='summary'
             disabled={busy || unavailable || application.reviewStatus === 'approved'}
           />
         </div>
@@ -1241,6 +1258,15 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
                 </Alert>
               ) : null}
               <ValidationDocumentsStep
+                reuploads={
+                  step === 3 && application.profileUuid && reuploadDocuments.length > 0 ? (
+                    <OrganisationApplicationDocuments
+                      organisationUuid={application.profileUuid}
+                      mode='reuploads'
+                      disabled={busy || unavailable || application.reviewStatus === 'approved'}
+                    />
+                  ) : null
+                }
                 capturedDocuments={capturedDocuments}
                 isLoading={documentTypesQuery.isPending}
                 documentTypesQueryError={documentTypesQuery.isError}
@@ -1250,7 +1276,8 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
                 requiredTypes={reviewDocumentTypes.filter(
                   documentType =>
                     documentType.reviewKey !== PAYOUT_DOCUMENT_KEY &&
-                    !isDocumentUploaded(documentType)
+                    !isDocumentUploaded(documentType) &&
+                    !needsReupload(documentType)
                 )}
                 onCapture={(key, document) =>
                   setCapturedDocuments(current => ({ ...current, [key]: document }))
@@ -1277,6 +1304,10 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
                     <p className='text-muted-foreground text-sm'>
                       Payout uploads will be available when a payout or supporting document type is
                       configured.
+                    </p>
+                  ) : needsReupload(payoutDocumentType) ? (
+                    <p className='text-muted-foreground text-sm'>
+                      Re-upload your payout details in the Verification checklist above.
                     </p>
                   ) : isDocumentUploaded(payoutDocumentType) ? (
                     <p className='text-success flex items-center gap-2 text-sm'>

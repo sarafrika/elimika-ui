@@ -14,6 +14,7 @@ import type { AccountStatus } from '@/services/client';
 import {
   getCurrentAccountStatusOptions,
   getDomainOnboardingOptions,
+  getOrganisationDocumentsOptions,
   getSessionBootstrapOptions,
 } from '@/services/client/@tanstack/react-query.gen';
 import { useRefreshSessionIdentity } from '@/src/features/auth/use-refresh-session-identity';
@@ -42,7 +43,7 @@ import { plainText } from '@/src/features/onboarding/lib/plain-text';
 import { WALLET_SECTIONS } from '@/src/features/onboarding/lib/registration-steps';
 import { requireApiData } from '@/src/features/onboarding/lib/user-onboarding';
 import { useUserProfile } from '@/src/features/profile/context/profile-context';
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 import { BadgeCheck, BookOpen, Clock3, RefreshCw, ShieldAlert } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -182,6 +183,34 @@ function ApplicationReviewDetails({
     refetchOnWindowFocus: true,
     retry: false,
   });
+  const bootstrap = useQuery({
+    ...getSessionBootstrapOptions(),
+    enabled: !!user?.uuid && canonicalDomain === 'organisation_user',
+    staleTime: STALE_TIMES.entity,
+    select: response => requireApiData(response),
+    retry: false,
+  });
+  const organisationUuid =
+    canonicalDomain === 'organisation_user' && bootstrap.data?.user?.uuid === user?.uuid
+      ? bootstrap.data?.active_organisation?.organisation_uuid
+      : undefined;
+  const documentOptions = organisationUuid
+    ? queryOptions({
+        ...getOrganisationDocumentsOptions({ path: { uuid: organisationUuid } }),
+        enabled: !!user?.uuid,
+        staleTime: STALE_TIMES.live,
+        select: response => requireApiData(response),
+        refetchInterval: 60_000,
+        retry: false,
+      })
+    : undefined;
+  const documentQueries = documentOptions ? [documentOptions] : [];
+  const [documents] = useQueries({ queries: documentQueries });
+  const documentChangesRequested =
+    !approved &&
+    (documents?.data ?? []).some(
+      document => document.status === 'Rejected' || document.status === 'Changes Requested'
+    );
   const application = account.domain_applications?.find(item =>
     sameReviewDomain(item.domain, domain)
   );
@@ -291,22 +320,34 @@ function ApplicationReviewDetails({
                   ? 'Review the rejection reasons below. Your application has been turned down.'
                   : profile?.pending}
           </p>
-          {(rejected || changesRequested) && (
+          {(rejected || changesRequested || documentChangesRequested) && (
             <div
               className={cn(
                 'mt-5 w-full rounded-md border p-4 text-left',
-                changesRequested
+                changesRequested || documentChangesRequested
                   ? 'border-warning/30 bg-warning/5'
                   : 'border-destructive/30 bg-destructive/5'
               )}
               role='status'
             >
               <h2 className='text-foreground text-sm font-semibold'>
-                {changesRequested ? 'Requested changes' : 'Rejection reasons'}
+                {changesRequested || documentChangesRequested
+                  ? 'Requested changes'
+                  : 'Rejection reasons'}
               </h2>
               <p className='text-muted-foreground mt-2 text-sm'>
-                {reason || 'No review reason was provided. Contact support for more details.'}
+                {reason ||
+                  (documentChangesRequested
+                    ? 'Review the document feedback below and upload the requested replacements.'
+                    : 'No review reason was provided. Contact support for more details.')}
               </p>
+              {canonicalDomain === 'organisation_user' && (
+                <Button asChild className='mt-3'>
+                  <Link href={`${registrationPath(canonicalDomain)}?step=verification`}>
+                    Upload organisation documents
+                  </Link>
+                </Button>
+              )}
             </div>
           )}
           <dl className='divide-border border-border mt-6 w-full divide-y overflow-hidden rounded-md border text-left'>
@@ -364,7 +405,7 @@ function ApplicationReviewDetails({
             </>
           )}
         </div>
-        {canonicalDomain === 'organisation_user' && changesRequested ? (
+        {canonicalDomain === 'organisation_user' && !approved ? (
           <div className='space-y-4'>
             {onboarding?.steps?.find(step => step.key === 'organisation_documents')?.missing
               ?.length ? (
@@ -375,7 +416,23 @@ function ApplicationReviewDetails({
                   ?.missing?.join(', ')}
               </p>
             ) : null}
-            <OrganisationReviewDocuments userUuid={user?.uuid} onSubmitted={refresh} />
+            {bootstrap.isPending ? (
+              <Skeleton className='h-40 w-full' />
+            ) : bootstrap.isError || !organisationUuid ? (
+              <EmptyState
+                title='Unable to find your organisation documents'
+                action={
+                  <Button variant='outline' onClick={() => void bootstrap.refetch()}>
+                    Try again
+                  </Button>
+                }
+              />
+            ) : (
+              <OrganisationApplicationDocuments
+                organisationUuid={organisationUuid}
+                mode='summary'
+              />
+            )}
           </div>
         ) : null}
         {approved && profile?.firstAction && (
@@ -433,49 +490,19 @@ function ApplicationReviewDetails({
                   User information
                 </Link>
               </Button>
+              {canonicalDomain === 'organisation_user' && (
+                <Button asChild variant='outline' size='sm'>
+                  <Link
+                    href={`${registrationPath(canonicalDomain)}?${new URLSearchParams({ step: 'verification', domain: canonicalDomain })}`}
+                  >
+                    Uploaded documents
+                  </Link>
+                </Button>
+              )}
             </>
           )}
         </div>
       </CardContent>
     </Card>
-  );
-}
-
-function OrganisationReviewDocuments({
-  userUuid,
-  onSubmitted,
-}: {
-  userUuid: string | undefined;
-  onSubmitted: () => void;
-}) {
-  const bootstrap = useQuery({
-    ...getSessionBootstrapOptions(),
-    enabled: Boolean(userUuid),
-    staleTime: STALE_TIMES.entity,
-    select: response => requireApiData(response),
-    retry: false,
-  });
-  const organisationUuid =
-    bootstrap.data?.user?.uuid === userUuid
-      ? bootstrap.data?.active_organisation?.organisation_uuid
-      : undefined;
-  if (bootstrap.isPending) return <Skeleton className='h-40 w-full' />;
-  if (bootstrap.isError || !organisationUuid)
-    return (
-      <EmptyState
-        title='Unable to find your organisation documents'
-        action={
-          <Button variant='outline' onClick={() => void bootstrap.refetch()}>
-            Try again
-          </Button>
-        }
-      />
-    );
-  return (
-    <OrganisationApplicationDocuments
-      organisationUuid={organisationUuid}
-      allowResubmit
-      onSubmitted={onSubmitted}
-    />
   );
 }
