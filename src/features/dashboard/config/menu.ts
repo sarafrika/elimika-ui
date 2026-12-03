@@ -19,7 +19,6 @@ import {
   FileText,
   GraduationCap,
   HandCoins,
-  Handshake,
   Layers2,
   LayoutDashboard,
   LayoutList,
@@ -42,7 +41,7 @@ import {
   Users,
   UsersRound,
   Wallet,
-  Wrench,
+  Wrench
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 
@@ -609,7 +608,12 @@ export default {
       icon: LayoutDashboard,
       items: [
         {
-          title: 'Home - All courses',
+          title: 'Overview',
+          url: '/dashboard/overview',
+          icon: LayoutDashboard,
+        },
+        {
+          title: 'Start a Course',
           url: '/dashboard/courses',
           icon: School,
         },
@@ -618,30 +622,25 @@ export default {
           url: '/dashboard/find-classes',
           icon: MapPin,
         },
-        {
-          title: 'Overview',
-          url: '/dashboard/overview',
-          icon: LayoutDashboard,
-        },
-        {
-          title: 'Opportunities',
-          url: '/dashboard/opportunities',
-          icon: Handshake,
-        },
+        // {
+        //   title: 'Opportunities',
+        //   url: '/dashboard/opportunities',
+        //   icon: Handshake,
+        // },
         {
           title: 'Attendance',
           url: '/dashboard/attendance',
           icon: CalendarClock,
         },
         {
-          title: 'Notifications',
-          url: '/dashboard/notifications',
-          icon: Bell,
-        },
-        {
           title: 'Billing',
           url: '/dashboard/billing',
           icon: DollarSign,
+        },
+        {
+          title: 'Notifications',
+          url: '/dashboard/notifications',
+          icon: Bell,
         },
       ],
     },
