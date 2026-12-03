@@ -109,6 +109,7 @@ test('adding a child and listing linked learners use /students with POST and GET
       middle_name: 'Kamau',
       last_name: 'Doe',
       dob: localDate('2018-05-12'),
+      gender: 'MALE',
       relationship_type: 'PARENT',
     },
   });
@@ -127,6 +128,7 @@ test('adding a child and listing linked learners use /students with POST and GET
         middle_name: 'Kamau',
         last_name: 'Doe',
         dob: '2018-05-12',
+        gender: 'MALE',
         relationship_type: 'PARENT',
       },
     },

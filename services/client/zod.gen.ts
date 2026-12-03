@@ -134,6 +134,7 @@ import {
   StatusEnum26,
   StatusEnum27,
   StatusEnum28,
+  StatusEnum29,
   StatusEnum3,
   StatusEnum4,
   StatusEnum5,
@@ -1489,6 +1490,23 @@ export const zLocationSearchOptInRequest = z
       ),
   })
   .describe("Turns an instructor's near-me search opt-in on or off");
+
+/**
+ * A new password a parent or guardian sets for a child whose sign-in they set up. The child then signs in with it.
+ */
+export const zChildPasswordResetRequest = z
+  .object({
+    password: z
+      .string()
+      .min(8)
+      .max(128)
+      .describe(
+        "**[REQUIRED]** The child's new password. Keycloak's password policy also applies; a password it rejects answers 400."
+      ),
+  })
+  .describe(
+    'A new password a parent or guardian sets for a child whose sign-in they set up. The child then signs in with it.'
+  );
 
 export const zApiResponseVoid = z.object({
   success: z.boolean().optional(),
@@ -3701,6 +3719,24 @@ export const zApiResponseInstructorReview = z.object({
   error: z.unknown().optional(),
 });
 
+/**
+ * Sign-in details a parent or guardian sets up for a child they manage. The child then signs in with this email and password.
+ */
+export const zChildSignInRequest = z
+  .object({
+    email: z
+      .string()
+      .email()
+      .min(0)
+      .max(50)
+      .describe(
+        "**[REQUIRED]** An email address the parent created for the child. It becomes the child's Sarafrika ID and must not belong to another account. Nothing is sent to it."
+      ),
+  })
+  .describe(
+    'Sign-in details a parent or guardian sets up for a child they manage. The child then signs in with this email and password.'
+  );
+
 export const zSweepReport = z.object({
   diskFiles: z
     .number()
@@ -4919,6 +4955,12 @@ export const zApiResponsePagedDtoStudent = z.object({
 });
 
 export const zPage = z.object({
+  totalPages: z
+    .number()
+    .int()
+    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
   totalElements: z.coerce
     .bigint()
     .min(BigInt('-9223372036854775808'), {
@@ -4927,12 +4969,6 @@ export const zPage = z.object({
     .max(BigInt('9223372036854775807'), {
       message: 'Invalid value: Expected int64 to be <= 9223372036854775807',
     })
-    .optional(),
-  totalPages: z
-    .number()
-    .int()
-    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
-    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   size: z
     .number()
@@ -4947,8 +4983,6 @@ export const zPage = z.object({
     .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
-  first: z.boolean().optional(),
-  last: z.boolean().optional(),
   numberOfElements: z
     .number()
     .int()
@@ -4957,6 +4991,8 @@ export const zPage = z.object({
     .optional(),
   pageable: zPageableObject.optional(),
   sort: zSortObject.optional(),
+  first: z.boolean().optional(),
+  last: z.boolean().optional(),
   empty: z.boolean().optional(),
 });
 
@@ -12994,6 +13030,7 @@ export const zInstructor = z
       })
       .readonly()
       .nullish(),
+    formatted_location: z.string().readonly().nullish(),
     is_profile_complete: z
       .boolean()
       .describe(
@@ -13008,7 +13045,6 @@ export const zInstructor = z
       )
       .readonly()
       .optional(),
-    formatted_location: z.string().readonly().nullish(),
   })
   .describe('Instructor profile including location data for educational service delivery');
 
@@ -13234,6 +13270,13 @@ export const zInstructorProfessionalMembership = z
       .readonly()
       .optional(),
     formatted_duration: z.string().readonly().nullish(),
+    membership_duration_months: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .readonly()
+      .nullish(),
     membership_status: zMembershipStatusEnum.optional(),
     membership_period: z.string().readonly().nullish(),
     is_long_standing_member: z
@@ -13253,13 +13296,6 @@ export const zInstructorProfessionalMembership = z
       .describe('**[READ-ONLY]** Indicates if this membership was started within the last 3 years.')
       .readonly()
       .optional(),
-    membership_duration_months: z
-      .number()
-      .int()
-      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
-      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
-      .readonly()
-      .nullish(),
   })
   .describe(
     'Professional membership record for instructors including associations, industry bodies, and certification organizations'
@@ -13726,11 +13762,6 @@ export const zInstructorDocument = z
       .describe('**[READ-ONLY]** Indicates if the document has expired based on the expiry date.')
       .readonly()
       .optional(),
-    has_expiry_date: z
-      .boolean()
-      .describe('**[READ-ONLY]** Indicates if the document has an expiry date configured.')
-      .readonly()
-      .optional(),
     file_size_formatted: z
       .string()
       .describe('**[READ-ONLY]** Human-readable formatted file size.')
@@ -13746,6 +13777,11 @@ export const zInstructorDocument = z
     is_pending_verification: z
       .boolean()
       .describe('**[READ-ONLY]** Indicates if the document is pending verification.')
+      .readonly()
+      .optional(),
+    has_expiry_date: z
+      .boolean()
+      .describe('**[READ-ONLY]** Indicates if the document has an expiry date configured.')
       .readonly()
       .optional(),
   })
@@ -13808,11 +13844,6 @@ export const zCourseCreatorDocumentDto = z.object({
     .describe('**[READ-ONLY]** Indicates if the document has expired based on the expiry date.')
     .readonly()
     .optional(),
-  has_expiry_date: z
-    .boolean()
-    .describe('**[READ-ONLY]** Indicates if the document has an expiry date configured.')
-    .readonly()
-    .optional(),
   file_size_formatted: z
     .string()
     .describe('**[READ-ONLY]** Human-readable formatted file size.')
@@ -13828,6 +13859,11 @@ export const zCourseCreatorDocumentDto = z.object({
   is_pending_verification: z
     .boolean()
     .describe('**[READ-ONLY]** Indicates if the document is pending verification.')
+    .readonly()
+    .optional(),
+  has_expiry_date: z
+    .boolean()
+    .describe('**[READ-ONLY]** Indicates if the document has an expiry date configured.')
     .readonly()
     .optional(),
 });
@@ -13987,6 +14023,33 @@ export const zApiResponseAvailabilitySlot = z.object({
 export const zApiResponseListAvailabilitySlot = z.object({
   success: z.boolean().optional(),
   data: z.array(zAvailabilitySlot).optional(),
+  message: z.string().optional(),
+  error: z.unknown().optional(),
+});
+
+/**
+ * `PENDING_EMAIL_CONFIRMATION` until the child follows the link emailed to them, then `ACTIVE`. `NONE` when no sign-in is set up.
+ */
+export const zStatusEnum7 = z
+  .nativeEnum(StatusEnum7)
+  .describe(
+    '`PENDING_EMAIL_CONFIRMATION` until the child follows the link emailed to them, then `ACTIVE`. `NONE` when no sign-in is set up.'
+  );
+
+/**
+ * A child's sign-in: whether they can sign in yet, and with which email.
+ */
+export const zChildSignIn = z
+  .object({
+    student_uuid: z.string().uuid().describe("The child's learner profile").optional(),
+    status: zStatusEnum7.optional(),
+    email: z.string().nullish(),
+  })
+  .describe("A child's sign-in: whether they can sign in yet, and with which email.");
+
+export const zApiResponseChildSignIn = z.object({
+  success: z.boolean().optional(),
+  data: zChildSignIn.optional(),
   message: z.string().optional(),
   error: z.unknown().optional(),
 });
@@ -14289,6 +14352,13 @@ export const zCourse = z
       .describe('**[READ-ONLY]** Indicates if the course is published and discoverable.')
       .readonly()
       .optional(),
+    accepts_new_enrollments: z
+      .boolean()
+      .describe(
+        '**[READ-ONLY]** Indicates if the course is currently accepting new student enrollments.'
+      )
+      .readonly()
+      .optional(),
     is_draft: z
       .boolean()
       .describe('**[READ-ONLY]** Indicates if the course is still in draft mode.')
@@ -14302,13 +14372,6 @@ export const zCourse = z
     is_in_review: z
       .boolean()
       .describe('**[READ-ONLY]** Indicates if the course is currently under review.')
-      .readonly()
-      .optional(),
-    accepts_new_enrollments: z
-      .boolean()
-      .describe(
-        '**[READ-ONLY]** Indicates if the course is currently accepting new student enrollments.'
-      )
       .readonly()
       .optional(),
     total_duration_display: z
@@ -14391,8 +14454,8 @@ export const zApiResponsePagedDtoCourseTrainingRequirement = z.object({
 /**
  * **[READ-ONLY]** Current status of the application.
  */
-export const zStatusEnum7 = z
-  .nativeEnum(StatusEnum7)
+export const zStatusEnum8 = z
+  .nativeEnum(StatusEnum8)
   .describe('**[READ-ONLY]** Current status of the application.')
   .readonly();
 
@@ -14407,7 +14470,7 @@ export const zCourseTrainingApplication = z
       .describe('**[READ-ONLY]** Unique identifier for this application.')
       .readonly()
       .optional(),
-    status: zStatusEnum7.optional(),
+    status: zStatusEnum8.optional(),
     application_notes: z.string().nullish(),
     review_notes: z.string().nullish(),
     reviewed_by: z.string().nullish(),
@@ -14895,8 +14958,8 @@ export const zApiResponsePagedDtoCourseAssessment = z.object({
 /**
  * Send pending to save an incomplete draft that does not count yet; completed (default) submits it.
  */
-export const zStatusEnum8 = z
-  .nativeEnum(StatusEnum8)
+export const zStatusEnum9 = z
+  .nativeEnum(StatusEnum9)
   .describe(
     'Send pending to save an incomplete draft that does not count yet; completed (default) submits it.'
   );
@@ -14911,7 +14974,7 @@ export const zCourseAssessmentLineItemRubricEvaluation = z
     uuid: z.string().uuid().readonly().optional(),
     line_item_uuid: z.string().uuid().optional(),
     enrollment_uuid: z.string().uuid().optional(),
-    status: zStatusEnum8.optional(),
+    status: zStatusEnum9.optional(),
     score: z.number().readonly().optional(),
     percentage: z.number().readonly().optional(),
     comments: z.string().min(0).max(20000).optional(),
@@ -15384,13 +15447,6 @@ export const zClassDefinition = z
       )
       .readonly()
       .optional(),
-    capacity_info: z
-      .string()
-      .describe(
-        '**[READ-ONLY]** Human-readable capacity information including waitlist availability.'
-      )
-      .readonly()
-      .optional(),
     duration_minutes: z.coerce
       .bigint()
       .min(BigInt('-9223372036854775808'), {
@@ -15407,6 +15463,13 @@ export const zClassDefinition = z
     duration_formatted: z
       .string()
       .describe('**[READ-ONLY]** Human-readable formatted duration.')
+      .readonly()
+      .optional(),
+    capacity_info: z
+      .string()
+      .describe(
+        '**[READ-ONLY]** Human-readable capacity information including waitlist availability.'
+      )
       .readonly()
       .optional(),
   })
@@ -15772,7 +15835,7 @@ export const zClassDefinitionCreateRequest = z
   })
   .describe('Request payload for creating a class definition and its initial schedule templates');
 
-export const zStatusEnum9 = z.nativeEnum(StatusEnum9).readonly();
+export const zStatusEnum10 = z.nativeEnum(StatusEnum10).readonly();
 
 /**
  * Compact read-only summary of the job an application was made to
@@ -15780,7 +15843,7 @@ export const zStatusEnum9 = z.nativeEnum(StatusEnum9).readonly();
 export const zClassMarketplaceJobSummary = z
   .object({
     title: z.string().describe('**[READ-ONLY]** Job title.').readonly().optional(),
-    status: zStatusEnum9.optional(),
+    status: zStatusEnum10.optional(),
     course_uuid: z.string().uuid().readonly().nullish(),
     course_name: z.string().readonly().nullish(),
     program_uuid: z.string().uuid().readonly().nullish(),
@@ -15824,7 +15887,7 @@ export const zClassMarketplaceJob = z
     uuid: z.string().uuid().readonly().optional(),
     title: z.string().readonly().optional(),
     description: z.string().readonly().optional(),
-    status: zStatusEnum9.optional(),
+    status: zStatusEnum10.optional(),
     resources: z.array(zClassMarketplaceJobResource).readonly().optional(),
     requirements: z.string().readonly().nullish(),
     organisation_uuid: z.string().uuid().readonly().optional(),
@@ -16560,8 +16623,8 @@ export const zApiResponsePayoutBatchDetail = z.object({
 /**
  * **[OPTIONAL]** Current status of the scheduled instance.
  */
-export const zStatusEnum10 = z
-  .nativeEnum(StatusEnum10)
+export const zStatusEnum11 = z
+  .nativeEnum(StatusEnum11)
   .describe('**[OPTIONAL]** Current status of the scheduled instance.');
 
 /**
@@ -16615,7 +16678,7 @@ export const zScheduledInstance = z
         '**[OPTIONAL]** Maximum number of participants for this session (cached from class definition).'
       )
       .optional(),
-    status: zStatusEnum10.optional(),
+    status: zStatusEnum11.optional(),
     cancellation_reason: z.string().nullish(),
     organisation_uuid: z.string().uuid().readonly().nullish(),
     organisation_name: z.string().readonly().nullish(),
@@ -16662,11 +16725,6 @@ export const zScheduledInstance = z
       .describe('**[READ-ONLY]** Duration of the scheduled instance in minutes.')
       .readonly()
       .optional(),
-    can_be_ended: z
-      .boolean()
-      .describe('**[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.')
-      .readonly()
-      .optional(),
     can_be_cancelled: z
       .boolean()
       .describe('**[READ-ONLY]** Indicates if the scheduled instance can be cancelled.')
@@ -16675,6 +16733,11 @@ export const zScheduledInstance = z
     can_be_started: z
       .boolean()
       .describe('**[READ-ONLY]** Indicates if the scheduled instance can be explicitly started.')
+      .readonly()
+      .optional(),
+    can_be_ended: z
+      .boolean()
+      .describe('**[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.')
       .readonly()
       .optional(),
     duration_formatted: z
@@ -16742,7 +16805,7 @@ export const zOrganisationTimetableEntry = z
   .object({
     uuid: z.string().uuid().describe('The scheduled instance').readonly().optional(),
     timezone: z.string().describe('Timezone of the session').readonly().optional(),
-    status: zStatusEnum10.optional(),
+    status: zStatusEnum11.optional(),
     class_definition_uuid: z
       .string()
       .uuid()
@@ -16814,7 +16877,7 @@ export const zApiResponsePagedDtoScheduledInstance = z.object({
 /**
  * draft, submitted or locked
  */
-export const zStatusEnum11 = z.nativeEnum(StatusEnum11).describe('draft, submitted or locked');
+export const zStatusEnum12 = z.nativeEnum(StatusEnum12).describe('draft, submitted or locked');
 
 /**
  * One class session's report: what was taught, each learner's attendance and lesson marks, class aggregates and what still blocks submission
@@ -16849,7 +16912,7 @@ export const zSessionReport = z
     session_ended: z.boolean().optional(),
     topic_covered: z.string().optional(),
     instructor_remarks: z.string().optional(),
-    status: zStatusEnum11.optional(),
+    status: zStatusEnum12.optional(),
     due_at: z.string().datetime().optional(),
     overdue: z.boolean().optional(),
     submitted_at: z.string().datetime().optional(),
@@ -16895,7 +16958,7 @@ export const zSessionReportSummary = z
     instructor_uuid: z.string().uuid().optional(),
     session_start: z.string().datetime().optional(),
     session_end: z.string().datetime().optional(),
-    status: zStatusEnum11.optional(),
+    status: zStatusEnum12.optional(),
     due_at: z.string().datetime().optional(),
     overdue: z.boolean().optional(),
     submitted_at: z.string().datetime().optional(),
@@ -16911,6 +16974,12 @@ export const zSessionReportSummary = z
   .describe("A session report's status, for due and overdue lists");
 
 export const zPageSessionReportSummary = z.object({
+  totalPages: z
+    .number()
+    .int()
+    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
   totalElements: z.coerce
     .bigint()
     .min(BigInt('-9223372036854775808'), {
@@ -16919,12 +16988,6 @@ export const zPageSessionReportSummary = z.object({
     .max(BigInt('9223372036854775807'), {
       message: 'Invalid value: Expected int64 to be <= 9223372036854775807',
     })
-    .optional(),
-  totalPages: z
-    .number()
-    .int()
-    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
-    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   size: z
     .number()
@@ -16939,8 +17002,6 @@ export const zPageSessionReportSummary = z.object({
     .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
-  first: z.boolean().optional(),
-  last: z.boolean().optional(),
   numberOfElements: z
     .number()
     .int()
@@ -16949,6 +17010,8 @@ export const zPageSessionReportSummary = z.object({
     .optional(),
   pageable: zPageableObject.optional(),
   sort: zSortObject.optional(),
+  first: z.boolean().optional(),
+  last: z.boolean().optional(),
   empty: z.boolean().optional(),
 });
 
@@ -16969,7 +17032,7 @@ export const zSessionColumnDto = z.object({
     .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   lesson_title: z.string().optional(),
-  report_status: zStatusEnum11.optional(),
+  report_status: zStatusEnum12.optional(),
   overdue: z.boolean().optional(),
   class_average: z.number().optional(),
   max_score: z.number().optional(),
@@ -17052,8 +17115,8 @@ export const zApiResponseListMyStudentGuardianInvitation = z.object({
 /**
  * linked, invited, expired, declined or revoked
  */
-export const zStatusEnum12 = z
-  .nativeEnum(StatusEnum12)
+export const zStatusEnum13 = z
+  .nativeEnum(StatusEnum13)
   .describe('linked, invited, expired, declined or revoked');
 
 /**
@@ -17067,7 +17130,7 @@ export const zStudentGuardian = z
     email: z.string().describe("Guardian's email").optional(),
     phone: z.string().nullish(),
     relationship_type: zRelationshipTypeEnum2.optional(),
-    status: zStatusEnum12.optional(),
+    status: zStatusEnum13.optional(),
     guardian_user_uuid: z.string().uuid().nullish(),
     link_uuid: z.string().uuid().nullish(),
     invitation_sent_at: z.string().datetime().nullish(),
@@ -17102,7 +17165,7 @@ export const zPublicStudentGuardianInvitation = z
       .describe('Masked invited address, to confirm it is theirs')
       .optional(),
     relationship_type: zRelationshipTypeEnum2.optional(),
-    status: zStatusEnum12.optional(),
+    status: zStatusEnum13.optional(),
     actionable: z
       .boolean()
       .describe('Whether the invitation can still be accepted or declined')
@@ -17144,7 +17207,7 @@ export const zGuardianStudentLinkRequest = z
   })
   .describe('Request payload to link a guardian/parent to a learner profile.');
 
-export const zStatusEnum13 = z.nativeEnum(StatusEnum13);
+export const zStatusEnum14 = z.nativeEnum(StatusEnum14);
 
 /**
  * Represents a guardian's access rights to a learner profile.
@@ -17158,7 +17221,7 @@ export const zGuardianStudentLink = z
     guardian_display_name: z.string().optional(),
     relationship_type: zRelationshipTypeEnum2.optional(),
     share_scope: zShareScopeEnum.optional(),
-    status: zStatusEnum13.optional(),
+    status: zStatusEnum14.optional(),
     primary_guardian: z.boolean().optional(),
     linked_date: z.string().datetime().optional(),
     revoked_date: z.string().datetime().optional(),
@@ -17177,7 +17240,7 @@ export const zGuardianStudentDashboardDto = z.object({
   student_uuid: z.string().uuid().optional(),
   student_name: z.string().optional(),
   share_scope: zShareScopeEnum.optional(),
-  status: zStatusEnum13.optional(),
+  status: zStatusEnum14.optional(),
   course_progress: z.array(zLearnerCourseProgressView).optional(),
   program_progress: z.array(zLearnerProgramProgressView).optional(),
 });
@@ -17188,8 +17251,10 @@ export const zGuardianStudentSummaryDto = z.object({
   student_name: z.string().optional(),
   relationship_type: zRelationshipTypeEnum2.optional(),
   share_scope: zShareScopeEnum.optional(),
-  status: zStatusEnum13.optional(),
+  status: zStatusEnum14.optional(),
   primary_guardian: z.boolean().optional(),
+  sign_in_status: zStatusEnum7.optional(),
+  sign_in_email: z.string().optional(),
 });
 
 export const zApiResponseListGuardianStudentSummaryDto = z.object({
@@ -17284,8 +17349,8 @@ export const zDomainApplicationRequest = z
 /**
  * **[READ-ONLY]** Review status.
  */
-export const zStatusEnum14 = z
-  .nativeEnum(StatusEnum14)
+export const zStatusEnum15 = z
+  .nativeEnum(StatusEnum15)
   .describe('**[READ-ONLY]** Review status.')
   .readonly();
 
@@ -17305,7 +17370,7 @@ export const zCoursePendingEdit = z
       .describe('**[READ-ONLY]** Unique identifier for the pending edit.')
       .readonly()
       .optional(),
-    status: zStatusEnum14.optional(),
+    status: zStatusEnum15.optional(),
     course_uuid: z
       .string()
       .uuid()
@@ -17394,7 +17459,7 @@ export const zTrainingRateUpdate = z
       .readonly()
       .optional(),
     note: z.string().readonly().nullish(),
-    status: zStatusEnum14.optional(),
+    status: zStatusEnum15.optional(),
     application_uuid: z
       .string()
       .uuid()
@@ -17456,8 +17521,8 @@ export const zApiResponseListTrainingRateUpdate = z.object({
 /**
  * PENDING, ALLOCATED, APPROVED or DISBURSED. The legacy value 'Completed' is accepted and stored as DISBURSED. Defaults to PENDING.
  */
-export const zStatusEnum15 = z
-  .nativeEnum(StatusEnum15)
+export const zStatusEnum16 = z
+  .nativeEnum(StatusEnum16)
   .describe(
     "PENDING, ALLOCATED, APPROVED or DISBURSED. The legacy value 'Completed' is accepted and stored as DISBURSED. Defaults to PENDING."
   );
@@ -17490,7 +17555,7 @@ export const zCreateSkillsFundTransactionRequest = z
       .string()
       .describe('Type: Allocation, Disbursement, Adjustment. Defaults to Allocation.')
       .optional(),
-    status: zStatusEnum15.optional(),
+    status: zStatusEnum16.optional(),
     transaction_date: z.string().datetime().optional(),
   })
   .describe('Payload to record a skills fund movement.');
@@ -17511,7 +17576,7 @@ export const zSkillsFundTransaction = z
       .describe('ISO-4217 currency the amount is denominated in, e.g. KES.')
       .optional(),
     transaction_type: z.string().describe('Type: Allocation, Disbursement, Adjustment.').optional(),
-    status: zStatusEnum15.optional(),
+    status: zStatusEnum16.optional(),
     transaction_date: z.string().datetime().nullish(),
     created_date: z.string().datetime().readonly().optional(),
   })
@@ -17534,8 +17599,8 @@ export const zApiResponseListSkillsFundTransaction = z.object({
 /**
  * not_started | in_progress | submitted | approved | rejected | suspended
  */
-export const zStatusEnum16 = z
-  .nativeEnum(StatusEnum16)
+export const zStatusEnum17 = z
+  .nativeEnum(StatusEnum17)
   .describe('not_started | in_progress | submitted | approved | rejected | suspended');
 
 /**
@@ -17544,7 +17609,7 @@ export const zStatusEnum16 = z
 export const zOnboarding = z
   .object({
     domain: z.string().optional(),
-    status: zStatusEnum16.optional(),
+    status: zStatusEnum17.optional(),
     requested: z
       .boolean()
       .describe('False when the user has not requested this domain yet (the steps are a preview)')
@@ -17584,7 +17649,7 @@ export const zApiResponseOnboarding = z.object({
 export const zOnboardingSummary = z
   .object({
     domain: z.string().optional(),
-    status: zStatusEnum16.optional(),
+    status: zStatusEnum17.optional(),
     requires_approval: z.boolean().optional(),
     active: z.boolean().optional(),
     steps_completed: z
@@ -17619,7 +17684,7 @@ export const zPriorityEnum = z.nativeEnum(PriorityEnum);
 
 export const zPresentationEnum = z.nativeEnum(PresentationEnum);
 
-export const zStatusEnum17 = z.nativeEnum(StatusEnum17);
+export const zStatusEnum18 = z.nativeEnum(StatusEnum18);
 
 export const zNotificationDto = z.object({
   uuid: z.string().uuid().optional(),
@@ -17629,7 +17694,7 @@ export const zNotificationDto = z.object({
   category: zCategoryEnum.optional(),
   priority: zPriorityEnum.optional(),
   presentation: zPresentationEnum.optional(),
-  status: zStatusEnum17.optional(),
+  status: zStatusEnum18.optional(),
   title: z.string().optional(),
   body: z.string().optional(),
   action_url: z.string().optional(),
@@ -17682,6 +17747,7 @@ export const zGuardianChildRequest = z
       .describe(
         "**[REQUIRED]** Child's date of birth. The child must be under 18, and the learner age gate applies."
       ),
+    gender: zGenderEnum3,
     relationship_type: zRelationshipTypeEnum3,
   })
   .describe(
@@ -17714,8 +17780,8 @@ export const zGuardianConsentRequest = z
 /**
  * **[OPTIONAL]** Current enrollment and attendance status.
  */
-export const zStatusEnum18 = z
-  .nativeEnum(StatusEnum18)
+export const zStatusEnum19 = z
+  .nativeEnum(StatusEnum19)
   .describe('**[OPTIONAL]** Current enrollment and attendance status.');
 
 /**
@@ -17751,7 +17817,7 @@ export const zEnrollment = z
       .string()
       .uuid()
       .describe('**[REQUIRED]** Reference to the student UUID who is enrolling.'),
-    status: zStatusEnum18.optional(),
+    status: zStatusEnum19.optional(),
     attendance_marked_at: z.string().datetime().nullish(),
     created_date: z
       .string()
@@ -18183,7 +18249,7 @@ export const zApiResponseClassAssessmentSchedules = z.object({
   error: z.unknown().optional(),
 });
 
-export const zStatusEnum19 = z.nativeEnum(StatusEnum19).readonly();
+export const zStatusEnum20 = z.nativeEnum(StatusEnum20).readonly();
 
 /**
  * Instructor application to deliver a marketplace class job
@@ -18191,7 +18257,7 @@ export const zStatusEnum19 = z.nativeEnum(StatusEnum19).readonly();
 export const zClassMarketplaceJobApplication = z
   .object({
     uuid: z.string().uuid().readonly().optional(),
-    status: zStatusEnum19.optional(),
+    status: zStatusEnum20.optional(),
     job: zClassMarketplaceJobSummary.readonly().optional(),
     job_uuid: z.string().uuid().readonly().optional(),
     instructor_uuid: z.string().uuid().readonly().optional(),
@@ -18234,7 +18300,7 @@ export const zApiResponsePagedDtoClassMarketplaceJobApplication = z.object({
 /**
  * Current status of the booking
  */
-export const zStatusEnum20 = z.nativeEnum(StatusEnum20).describe('Current status of the booking');
+export const zStatusEnum21 = z.nativeEnum(StatusEnum21).describe('Current status of the booking');
 
 /**
  * Booking details returned to clients
@@ -18247,7 +18313,7 @@ export const zBookingResponse = z
     instructor_uuid: z.string().uuid().describe('UUID of the instructor for the session'),
     start_time: z.string().datetime().describe('Start time for the session'),
     end_time: z.string().datetime().describe('End time for the session'),
-    status: zStatusEnum20,
+    status: zStatusEnum21,
     price_amount: z
       .number()
       .describe('Price charged for the booking, computed by the server from the approved rate')
@@ -18339,8 +18405,8 @@ export const zBookingPaymentUpdateRequest = z
 /**
  * **[REQUIRED]** Current status of the submission in the grading workflow.
  */
-export const zStatusEnum21 = z
-  .nativeEnum(StatusEnum21)
+export const zStatusEnum22 = z
+  .nativeEnum(StatusEnum22)
   .describe('**[REQUIRED]** Current status of the submission in the grading workflow.');
 
 /**
@@ -18381,7 +18447,7 @@ export const zAssignmentSubmission = z
       .datetime()
       .describe('**[OPTIONAL]** Timestamp when the submission was made by the student.')
       .optional(),
-    status: zStatusEnum21,
+    status: zStatusEnum22,
     score: z
       .number()
       .gte(0)
@@ -18520,14 +18586,14 @@ export const zAdminDomainAssignmentRequest = z
   })
   .describe('Admin domain assignment request containing domain type, reason, and effective date');
 
-export const zStatusEnum22 = z.nativeEnum(StatusEnum22);
+export const zStatusEnum23 = z.nativeEnum(StatusEnum23);
 
 /**
  * Marks a profile item VERIFIED or REJECTED
  */
 export const zProfileVerificationRequest = z
   .object({
-    status: zStatusEnum22,
+    status: zStatusEnum23,
     notes: z.string().optional(),
   })
   .describe('Marks a profile item VERIFIED or REJECTED');
@@ -18537,7 +18603,7 @@ export const zProfileVerificationRequest = z
  */
 export const zWalletVerificationRequest = z
   .object({
-    status: zStatusEnum22,
+    status: zStatusEnum23,
     notes: z.string().optional(),
   })
   .describe("A platform admin's check of one skills wallet item");
@@ -18687,8 +18753,8 @@ export const zSaleSplitTransaction = z
 /**
  * PAID, or why the leg was not paid: NO_EARNER, NO_SHARE or NOT_SPLIT
  */
-export const zStatusEnum23 = z
-  .nativeEnum(StatusEnum23)
+export const zStatusEnum24 = z
+  .nativeEnum(StatusEnum24)
   .describe('PAID, or why the leg was not paid: NO_EARNER, NO_SHARE or NOT_SPLIT');
 
 /**
@@ -18707,7 +18773,7 @@ export const zSaleSplitParty = z
       .uuid()
       .describe("Set for the viewer's own leg and for admins; null for the other party")
       .optional(),
-    status: zStatusEnum23.optional(),
+    status: zStatusEnum24.optional(),
     gross: z.number().describe("This party's share of the line before the platform fee").optional(),
     fee: z.number().describe('Platform fee charged on this share').optional(),
     net: z.number().describe('What this party received').optional(),
@@ -19019,8 +19085,8 @@ export const zApiResponseListStudentSchedule = z.object({
 /**
  * Hold lifecycle state; only FIRM counts as a scheduling clash
  */
-export const zStatusEnum24 = z
-  .nativeEnum(StatusEnum24)
+export const zStatusEnum25 = z
+  .nativeEnum(StatusEnum25)
   .describe('Hold lifecycle state; only FIRM counts as a scheduling clash');
 
 /**
@@ -19046,7 +19112,7 @@ export const zInstructorTimeHold = z
     start_time: z.string().datetime().describe('Held window start (UTC)').optional(),
     end_time: z.string().datetime().describe('Held window end (UTC)').optional(),
     timezone: z.string().describe('Timezone the window was authored in').optional(),
-    status: zStatusEnum24.optional(),
+    status: zStatusEnum25.optional(),
     class_definition_uuid: z.string().uuid().nullish(),
     scheduled_instance_uuid: z.string().uuid().nullish(),
     organisation_name: z.string().readonly().nullish(),
@@ -19136,7 +19202,7 @@ export const zQuestionReviewDto = z.object({
   options: z.array(zOptionReviewDto).optional(),
 });
 
-export const zStatusEnum25 = z.nativeEnum(StatusEnum25);
+export const zStatusEnum26 = z.nativeEnum(StatusEnum26);
 
 /**
  * Post-grading student quiz review with submitted answers and correct answers
@@ -19146,7 +19212,7 @@ export const zStudentQuizReview = z
     quiz_uuid: z.string().uuid().optional(),
     attempt_uuid: z.string().uuid().optional(),
     enrollment_uuid: z.string().uuid().optional(),
-    status: zStatusEnum25.optional(),
+    status: zStatusEnum26.optional(),
     score: z.number().optional(),
     max_score: z.number().optional(),
     percentage: z.number().optional(),
@@ -19211,8 +19277,8 @@ export const zApiResponseListTrainingApplicationEvent = z.object({
 /**
  * **[REQUIRED]** Current status of the student's enrollment in the program.
  */
-export const zStatusEnum26 = z
-  .nativeEnum(StatusEnum26)
+export const zStatusEnum27 = z
+  .nativeEnum(StatusEnum27)
   .describe("**[REQUIRED]** Current status of the student's enrollment in the program.");
 
 /**
@@ -19242,7 +19308,7 @@ export const zProgramEnrollment = z
       .describe('**[OPTIONAL]** Timestamp when the student enrolled in the program.')
       .optional(),
     completion_date: z.string().datetime().nullish(),
-    status: zStatusEnum26,
+    status: zStatusEnum27,
     progress_percentage: z
       .number()
       .gte(0)
@@ -19359,7 +19425,7 @@ export const zCourseEnrollment = z
       .describe('**[OPTIONAL]** Timestamp when the student enrolled in the course.')
       .optional(),
     completion_date: z.string().datetime().nullish(),
-    status: zStatusEnum26,
+    status: zStatusEnum27,
     progress_percentage: z
       .number()
       .gte(0)
@@ -19520,7 +19586,7 @@ export const zApiResponseListOrganisationResourceCalendar = z.object({
 /**
  * Booking lifecycle state
  */
-export const zStatusEnum27 = z.nativeEnum(StatusEnum27).describe('Booking lifecycle state');
+export const zStatusEnum28 = z.nativeEnum(StatusEnum28).describe('Booking lifecycle state');
 
 /**
  * What created the booking
@@ -19540,7 +19606,7 @@ export const zResourceBooking = z
       .optional(),
     resource_uuid: z.string().uuid().describe('Resource booked').optional(),
     organisation_uuid: z.string().uuid().describe('Organisation owning the resource').optional(),
-    status: zStatusEnum27.optional(),
+    status: zStatusEnum28.optional(),
     quantity: z
       .number()
       .int()
@@ -19854,7 +19920,7 @@ export const zInstructorCalendarEntry = z
         'Flag indicating availability; false represents blocked time or scheduled instances occupying the slot'
       )
       .optional(),
-    status: zStatusEnum10.optional(),
+    status: zStatusEnum11.optional(),
     title: z.string().describe('Optional title (for scheduled instances)').optional(),
     class_definition_uuid: z
       .string()
@@ -20122,8 +20188,8 @@ export const zApiResponseCourseProgressReport = z.object({
 /**
  * READY with data; NO_PROGRAMME or PROGRAMME_CHOICE_REQUIRED with empty skills and learners
  */
-export const zStatusEnum28 = z
-  .nativeEnum(StatusEnum28)
+export const zStatusEnum29 = z
+  .nativeEnum(StatusEnum29)
   .describe(
     'READY with data; NO_PROGRAMME or PROGRAMME_CHOICE_REQUIRED with empty skills and learners'
   );
@@ -20133,7 +20199,7 @@ export const zStatusEnum28 = z
  */
 export const zClassProgrammeProgress = z
   .object({
-    status: zStatusEnum28.optional(),
+    status: zStatusEnum29.optional(),
     class_definition_uuid: z.string().uuid().optional(),
     program_uuid: z.string().uuid().describe('Null unless status is READY').optional(),
     program_title: z.string().optional(),
@@ -20252,7 +20318,7 @@ export const zJobMatch = z
     uuid: z.string().uuid().readonly().optional(),
     title: z.string().readonly().optional(),
     description: z.string().readonly().optional(),
-    status: zStatusEnum9.optional(),
+    status: zStatusEnum10.optional(),
     resources: z.array(zClassMarketplaceJobResource).readonly().optional(),
     requirements: z.string().readonly().nullish(),
     organisation_uuid: z.string().uuid().readonly().optional(),
@@ -22970,7 +23036,7 @@ export const zCourseAssessmentLineItemRubricEvaluationWritable = z
   .object({
     line_item_uuid: z.string().uuid().optional(),
     enrollment_uuid: z.string().uuid().optional(),
-    status: zStatusEnum8.optional(),
+    status: zStatusEnum9.optional(),
     comments: z.string().min(0).max(20000).optional(),
     graded_at: z.string().datetime().optional(),
     criteria_selections: z.array(zCourseAssessmentLineItemRubricEvaluationRowWritable).optional(),
@@ -23966,7 +24032,7 @@ export const zScheduledInstanceWritable = z
         '**[OPTIONAL]** Maximum number of participants for this session (cached from class definition).'
       )
       .optional(),
-    status: zStatusEnum10.optional(),
+    status: zStatusEnum11.optional(),
     cancellation_reason: z.string().nullish(),
   })
   .describe(
@@ -24181,7 +24247,7 @@ export const zSkillsFundTransactionWritable = z
       .describe('ISO-4217 currency the amount is denominated in, e.g. KES.')
       .optional(),
     transaction_type: z.string().describe('Type: Allocation, Disbursement, Adjustment.').optional(),
-    status: zStatusEnum15.optional(),
+    status: zStatusEnum16.optional(),
     transaction_date: z.string().datetime().nullish(),
   })
   .describe("A movement within an organisation's skills fund.");
@@ -24321,6 +24387,31 @@ export const zApiResponseInstructorReviewWritable = z.object({
 });
 
 /**
+ * Sign-in details a parent or guardian sets up for a child they manage. The child then signs in with this email and password.
+ */
+export const zChildSignInRequestWritable = z
+  .object({
+    email: z
+      .string()
+      .email()
+      .min(0)
+      .max(50)
+      .describe(
+        "**[REQUIRED]** An email address the parent created for the child. It becomes the child's Sarafrika ID and must not belong to another account. Nothing is sent to it."
+      ),
+    password: z
+      .string()
+      .min(8)
+      .max(128)
+      .describe(
+        "**[REQUIRED]** The child's password. Keycloak's password policy also applies; a password it rejects answers 400."
+      ),
+  })
+  .describe(
+    'Sign-in details a parent or guardian sets up for a child they manage. The child then signs in with this email and password.'
+  );
+
+/**
  * A student enrollment in a scheduled class instance with attendance tracking
  */
 export const zEnrollmentWritable = z
@@ -24335,7 +24426,7 @@ export const zEnrollmentWritable = z
       .string()
       .uuid()
       .describe('**[REQUIRED]** Reference to the student UUID who is enrolling.'),
-    status: zStatusEnum18.optional(),
+    status: zStatusEnum19.optional(),
     attendance_marked_at: z.string().datetime().nullish(),
   })
   .describe('A student enrollment in a scheduled class instance with attendance tracking');
@@ -24829,7 +24920,7 @@ export const zAssignmentSubmissionWritable = z
       .datetime()
       .describe('**[OPTIONAL]** Timestamp when the submission was made by the student.')
       .optional(),
-    status: zStatusEnum21,
+    status: zStatusEnum22,
     score: z
       .number()
       .gte(0)
@@ -25169,7 +25260,7 @@ export const zApiResponseListStudentScheduleWritable = z.object({
  */
 export const zOrganisationTimetableEntryWritable = z
   .object({
-    status: zStatusEnum10.optional(),
+    status: zStatusEnum11.optional(),
   })
   .describe(
     "One session of an organisation's class, carrying what a timetable cell shows without further lookups"
@@ -25199,7 +25290,7 @@ export const zInstructorTimeHoldWritable = z
     start_time: z.string().datetime().describe('Held window start (UTC)').optional(),
     end_time: z.string().datetime().describe('Held window end (UTC)').optional(),
     timezone: z.string().describe('Timezone the window was authored in').optional(),
-    status: zStatusEnum24.optional(),
+    status: zStatusEnum25.optional(),
     class_definition_uuid: z.string().uuid().nullish(),
     scheduled_instance_uuid: z.string().uuid().nullish(),
   })
@@ -25497,7 +25588,7 @@ export const zProgramEnrollmentWritable = z
       .describe('**[OPTIONAL]** Timestamp when the student enrolled in the program.')
       .optional(),
     completion_date: z.string().datetime().nullish(),
-    status: zStatusEnum26,
+    status: zStatusEnum27,
     progress_percentage: z
       .number()
       .gte(0)
@@ -25636,7 +25727,7 @@ export const zResourceBookingWritable = z
   .object({
     resource_uuid: z.string().uuid().describe('Resource booked').optional(),
     organisation_uuid: z.string().uuid().describe('Organisation owning the resource').optional(),
-    status: zStatusEnum27.optional(),
+    status: zStatusEnum28.optional(),
     quantity: z
       .number()
       .int()
@@ -26432,7 +26523,7 @@ export const zCourseEnrollmentWritable = z
       .describe('**[OPTIONAL]** Timestamp when the student enrolled in the course.')
       .optional(),
     completion_date: z.string().datetime().nullish(),
-    status: zStatusEnum26,
+    status: zStatusEnum27,
     progress_percentage: z
       .number()
       .gte(0)
@@ -28207,6 +28298,17 @@ export const zUpdateAvailabilitySlotPath = z.object({
  * Availability slot updated successfully
  */
 export const zUpdateAvailabilitySlotResponse = zApiResponseAvailabilitySlot;
+
+export const zResetChildPasswordBody = zChildPasswordResetRequest;
+
+export const zResetChildPasswordPath = z.object({
+  studentUuid: z.string().uuid(),
+});
+
+/**
+ * Password reset
+ */
+export const zResetChildPasswordResponse = zChildSignIn;
 
 export const zMarkAttendancePath = z.object({
   enrollmentUuid: z.string().uuid().describe('UUID of the enrollment'),
@@ -31013,6 +31115,26 @@ export const zAddChildBody = zGuardianChildRequest;
  * Child added and linked
  */
 export const zAddChildResponse = zGuardianStudentLink;
+
+export const zSetUpChildSignInBody = zChildSignInRequestWritable;
+
+export const zSetUpChildSignInPath = z.object({
+  studentUuid: z.string().uuid(),
+});
+
+/**
+ * Sign-in set up; awaiting email confirmation
+ */
+export const zSetUpChildSignInResponse = zChildSignIn;
+
+export const zResendChildEmailConfirmationPath = z.object({
+  studentUuid: z.string().uuid(),
+});
+
+/**
+ * Link sent again
+ */
+export const zResendChildEmailConfirmationResponse = zChildSignIn;
 
 export const zCreateLinkBody = zGuardianStudentLinkRequest;
 
