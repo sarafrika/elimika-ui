@@ -2547,6 +2547,10 @@ export type Instructor = {
    */
   readonly review_count?: bigint | null;
   /**
+   * **[READ-ONLY]** Formatted location coordinates as a string. Returns null if location coordinates are not available.
+   */
+  readonly formatted_location?: string | null;
+  /**
    * **[READ-ONLY]** Indicates if the instructor profile is considered complete. Requires bio and professional headline.
    */
   readonly is_profile_complete?: boolean;
@@ -2554,10 +2558,6 @@ export type Instructor = {
    * **[READ-ONLY]** Indicates if the instructor has both latitude and longitude coordinates configured.
    */
   readonly has_location_coordinates?: boolean;
-  /**
-   * **[READ-ONLY]** Formatted location coordinates as a string. Returns null if location coordinates are not available.
-   */
-  readonly formatted_location?: string | null;
 };
 
 /**
@@ -2699,6 +2699,10 @@ export type InstructorProfessionalMembership = {
    * **[READ-ONLY]** Human-readable formatted duration of membership.
    */
   readonly formatted_duration?: string | null;
+  /**
+   * **[READ-ONLY]** Duration of membership calculated from start and end dates, in months.
+   */
+  readonly membership_duration_months?: number | null;
   membership_status?: MembershipStatusEnum;
   /**
    * **[READ-ONLY]** Formatted membership period showing start and end dates.
@@ -2721,10 +2725,6 @@ export type InstructorProfessionalMembership = {
    * **[READ-ONLY]** Indicates if this membership was started within the last 3 years.
    */
   readonly is_recent_membership?: boolean;
-  /**
-   * **[READ-ONLY]** Duration of membership calculated from start and end dates, in months.
-   */
-  readonly membership_duration_months?: number | null;
 };
 
 export type ApiResponseInstructorProfessionalMembership = {
@@ -3033,10 +3033,6 @@ export type InstructorDocument = {
    */
   readonly is_expired?: boolean;
   /**
-   * **[READ-ONLY]** Indicates if the document has an expiry date configured.
-   */
-  readonly has_expiry_date?: boolean;
-  /**
    * **[READ-ONLY]** Human-readable formatted file size.
    */
   readonly file_size_formatted?: string;
@@ -3048,6 +3044,10 @@ export type InstructorDocument = {
    * **[READ-ONLY]** Indicates if the document is pending verification.
    */
   readonly is_pending_verification?: boolean;
+  /**
+   * **[READ-ONLY]** Indicates if the document has an expiry date configured.
+   */
+  readonly has_expiry_date?: boolean;
 };
 
 export type ApiResponseInstructorDocument = {
@@ -3159,6 +3159,38 @@ export type AvailabilitySlot = {
 export type ApiResponseAvailabilitySlot = {
   success?: boolean;
   data?: AvailabilitySlot;
+  message?: string;
+  error?: unknown;
+};
+
+/**
+ * A child's sign-in: whether they can sign in yet, and with which email.
+ */
+export type ChildSignIn = {
+  /**
+   * The child's learner profile
+   */
+  student_uuid?: string;
+  status?: StatusEnum7;
+  /**
+   * The email the child signs in with, lower-cased; null when no sign-in is set up
+   */
+  email?: string | null;
+};
+
+/**
+ * A new password a parent or guardian sets for a child whose sign-in they set up. The child then signs in with it.
+ */
+export type ChildPasswordResetRequest = {
+  /**
+   * **[REQUIRED]** The child's new password. Keycloak's password policy also applies; a password it rejects answers 400.
+   */
+  password: string;
+};
+
+export type ApiResponseChildSignIn = {
+  success?: boolean;
+  data?: ChildSignIn;
   message?: string;
   error?: unknown;
 };
@@ -3336,6 +3368,10 @@ export type Course = {
    */
   readonly is_published?: boolean;
   /**
+   * **[READ-ONLY]** Indicates if the course is currently accepting new student enrollments.
+   */
+  readonly accepts_new_enrollments?: boolean;
+  /**
    * **[READ-ONLY]** Indicates if the course is still in draft mode.
    */
   readonly is_draft?: boolean;
@@ -3347,10 +3383,6 @@ export type Course = {
    * **[READ-ONLY]** Indicates if the course is currently under review.
    */
   readonly is_in_review?: boolean;
-  /**
-   * **[READ-ONLY]** Indicates if the course is currently accepting new student enrollments.
-   */
-  readonly accepts_new_enrollments?: boolean;
   /**
    * **[READ-ONLY]** Human-readable format of total course duration.
    */
@@ -3585,7 +3617,7 @@ export type CourseTrainingApplication = {
    * **[READ-ONLY]** Unique identifier for this application.
    */
   readonly uuid?: string;
-  status?: StatusEnum7;
+  status?: StatusEnum8;
   /**
    * Submission notes provided by the applicant.
    */
@@ -4221,7 +4253,7 @@ export type CourseAssessmentLineItemRubricEvaluation = {
   readonly uuid?: string;
   line_item_uuid?: string;
   enrollment_uuid?: string;
-  status?: StatusEnum8;
+  status?: StatusEnum9;
   readonly score?: number;
   readonly percentage?: number;
   comments?: string;
@@ -4489,10 +4521,6 @@ export type CourseCreatorDocumentDto = {
    */
   readonly is_expired?: boolean;
   /**
-   * **[READ-ONLY]** Indicates if the document has an expiry date configured.
-   */
-  readonly has_expiry_date?: boolean;
-  /**
    * **[READ-ONLY]** Human-readable formatted file size.
    */
   readonly file_size_formatted?: string;
@@ -4504,6 +4532,10 @@ export type CourseCreatorDocumentDto = {
    * **[READ-ONLY]** Indicates if the document is pending verification.
    */
   readonly is_pending_verification?: boolean;
+  /**
+   * **[READ-ONLY]** Indicates if the document has an expiry date configured.
+   */
+  readonly has_expiry_date?: boolean;
 };
 
 export type ApiResponseCourseCreatorDocumentDto = {
@@ -5263,10 +5295,6 @@ export type ClassDefinition = {
    */
   readonly is_standalone?: boolean;
   /**
-   * **[READ-ONLY]** Human-readable capacity information including waitlist availability.
-   */
-  readonly capacity_info?: string;
-  /**
    * **[READ-ONLY]** Computed duration of the class in minutes based on start and end times.
    */
   readonly duration_minutes?: bigint;
@@ -5274,6 +5302,10 @@ export type ClassDefinition = {
    * **[READ-ONLY]** Human-readable formatted duration.
    */
   readonly duration_formatted?: string;
+  /**
+   * **[READ-ONLY]** Human-readable capacity information including waitlist availability.
+   */
+  readonly capacity_info?: string;
 };
 
 /**
@@ -5535,7 +5567,7 @@ export type ClassMarketplaceJob = {
   readonly uuid?: string;
   readonly title?: string;
   readonly description?: string;
-  status?: StatusEnum9;
+  status?: StatusEnum10;
   readonly resources?: Array<ClassMarketplaceJobResource>;
   /**
    * **[READ-ONLY]** Minimum qualifications, experience or certifications asked of applicants.
@@ -6733,7 +6765,7 @@ export type ScheduledInstance = {
    * **[OPTIONAL]** Maximum number of participants for this session (cached from class definition).
    */
   max_participants?: number;
-  status?: StatusEnum10;
+  status?: StatusEnum11;
   /**
    * **[OPTIONAL]** Reason for cancellation if status is CANCELLED.
    */
@@ -6775,10 +6807,6 @@ export type ScheduledInstance = {
    */
   readonly duration_minutes?: bigint;
   /**
-   * **[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.
-   */
-  readonly can_be_ended?: boolean;
-  /**
    * **[READ-ONLY]** Indicates if the scheduled instance can be cancelled.
    */
   readonly can_be_cancelled?: boolean;
@@ -6786,6 +6814,10 @@ export type ScheduledInstance = {
    * **[READ-ONLY]** Indicates if the scheduled instance can be explicitly started.
    */
   readonly can_be_started?: boolean;
+  /**
+   * **[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.
+   */
+  readonly can_be_ended?: boolean;
   /**
    * **[READ-ONLY]** Human-readable formatted duration.
    */
@@ -6888,7 +6920,7 @@ export type SessionReport = {
   session_ended?: boolean;
   topic_covered?: string;
   instructor_remarks?: string;
-  status?: StatusEnum11;
+  status?: StatusEnum12;
   due_at?: Date;
   overdue?: boolean;
   submitted_at?: Date;
@@ -6980,7 +7012,7 @@ export type StudentGuardian = {
    */
   phone?: string | null;
   relationship_type?: RelationshipTypeEnum2;
-  status?: StatusEnum12;
+  status?: StatusEnum13;
   /**
    * Guardian's account, once known
    */
@@ -7021,7 +7053,7 @@ export type GuardianStudentLink = {
   guardian_display_name?: string;
   relationship_type?: RelationshipTypeEnum2;
   share_scope?: ShareScopeEnum;
-  status?: StatusEnum13;
+  status?: StatusEnum14;
   primary_guardian?: boolean;
   linked_date?: Date;
   revoked_date?: Date;
@@ -7298,7 +7330,7 @@ export type TrainingRateUpdate = {
    * **[READ-ONLY]** The applicant's reason for the change.
    */
   readonly note?: string | null;
-  status?: StatusEnum14;
+  status?: StatusEnum15;
   /**
    * **[READ-ONLY]** The training application whose rates would change.
    */
@@ -7708,7 +7740,7 @@ export type CreateSkillsFundTransactionRequest = {
    * Type: Allocation, Disbursement, Adjustment. Defaults to Allocation.
    */
   transaction_type?: string;
-  status?: StatusEnum15;
+  status?: StatusEnum16;
   transaction_date?: Date;
 };
 
@@ -7749,7 +7781,7 @@ export type SkillsFundTransaction = {
    * Type: Allocation, Disbursement, Adjustment.
    */
   transaction_type?: string;
-  status?: StatusEnum15;
+  status?: StatusEnum16;
   transaction_date?: Date | null;
   readonly created_date?: Date;
 };
@@ -8213,7 +8245,7 @@ export type ApiResponseOnboarding = {
  */
 export type Onboarding = {
   domain?: string;
-  status?: StatusEnum16;
+  status?: StatusEnum17;
   /**
    * False when the user has not requested this domain yet (the steps are a preview)
    */
@@ -8283,7 +8315,7 @@ export type NotificationDto = {
   category?: CategoryEnum;
   priority?: PriorityEnum;
   presentation?: PresentationEnum;
-  status?: StatusEnum17;
+  status?: StatusEnum18;
   title?: string;
   body?: string;
   action_url?: string;
@@ -8523,7 +8555,18 @@ export type GuardianChildRequest = {
    * **[REQUIRED]** Child's date of birth. The child must be under 18, and the learner age gate applies.
    */
   dob: Date;
+  gender: GenderEnum3;
   relationship_type: RelationshipTypeEnum3;
+};
+
+/**
+ * Sign-in details a parent or guardian sets up for a child they manage. The child then signs in with this email and password.
+ */
+export type ChildSignInRequest = {
+  /**
+   * **[REQUIRED]** An email address the parent created for the child. It becomes the child's Sarafrika ID and must not belong to another account. Nothing is sent to it.
+   */
+  email: string;
 };
 
 /**
@@ -8636,7 +8679,7 @@ export type Enrollment = {
    * **[REQUIRED]** Reference to the student UUID who is enrolling.
    */
   student_uuid: string;
-  status?: StatusEnum18;
+  status?: StatusEnum19;
   /**
    * **[OPTIONAL]** Timestamp when attendance was marked for this enrollment.
    */
@@ -9589,7 +9632,7 @@ export type ApiResponseClassMarketplaceJobApplication = {
  */
 export type ClassMarketplaceJobApplication = {
   readonly uuid?: string;
-  status?: StatusEnum19;
+  status?: StatusEnum20;
   /**
    * Summary of the job applied to; present on an instructor's application lists and the single application read
    */
@@ -9631,7 +9674,7 @@ export type ClassMarketplaceJobSummary = {
    * **[READ-ONLY]** Job title.
    */
   readonly title?: string;
-  status?: StatusEnum9;
+  status?: StatusEnum10;
   /**
    * **[READ-ONLY]** Course the class teaches; absent for a program job.
    */
@@ -9777,7 +9820,7 @@ export type BookingResponse = {
    * End time for the session
    */
   end_time: Date;
-  status: StatusEnum20;
+  status: StatusEnum21;
   /**
    * Price charged for the booking, computed by the server from the approved rate
    */
@@ -9928,7 +9971,7 @@ export type AssignmentSubmission = {
    * **[OPTIONAL]** Timestamp when the submission was made by the student.
    */
   submitted_at?: Date;
-  status: StatusEnum21;
+  status: StatusEnum22;
   /**
    * **[OPTIONAL]** Score awarded to this submission by the instructor.
    */
@@ -10147,7 +10190,7 @@ export type AdminDomainAssignmentRequest = {
  * Marks a profile item VERIFIED or REJECTED
  */
 export type ProfileVerificationRequest = {
-  status: StatusEnum22;
+  status: StatusEnum23;
   notes?: string;
 };
 
@@ -10449,7 +10492,7 @@ export type CurrencyCreateRequest = {
  * A platform admin's check of one skills wallet item
  */
 export type WalletVerificationRequest = {
-  status: StatusEnum22;
+  status: StatusEnum23;
   notes?: string;
 };
 
@@ -10755,7 +10798,7 @@ export type SaleSplitParty = {
    * Set for the viewer's own leg and for admins; null for the other party
    */
   owner_uuid?: string;
-  status?: StatusEnum23;
+  status?: StatusEnum24;
   /**
    * This party's share of the line before the platform fee
    */
@@ -11171,16 +11214,16 @@ export type ApiResponsePageSessionReportSummary = {
 };
 
 export type PageSessionReportSummary = {
-  totalElements?: bigint;
   totalPages?: number;
+  totalElements?: bigint;
   size?: number;
   content?: Array<SessionReportSummary>;
   number?: number;
-  first?: boolean;
-  last?: boolean;
   numberOfElements?: number;
   pageable?: PageableObject;
   sort?: SortObject;
+  first?: boolean;
+  last?: boolean;
   empty?: boolean;
 };
 
@@ -11203,7 +11246,7 @@ export type SessionReportSummary = {
   instructor_uuid?: string;
   session_start?: Date;
   session_end?: Date;
-  status?: StatusEnum11;
+  status?: StatusEnum12;
   due_at?: Date;
   overdue?: boolean;
   submitted_at?: Date;
@@ -11240,7 +11283,7 @@ export type OrganisationTimetableEntry = {
    * Timezone of the session
    */
   readonly timezone?: string;
-  status?: StatusEnum10;
+  status?: StatusEnum11;
   /**
    * The class this session belongs to
    */
@@ -11330,7 +11373,7 @@ export type InstructorTimeHold = {
    * Timezone the window was authored in
    */
   timezone?: string;
-  status?: StatusEnum24;
+  status?: StatusEnum25;
   /**
    * Class definition the hold became, once confirmed
    */
@@ -11385,7 +11428,7 @@ export type SessionColumnDto = {
   start_time?: Date;
   lesson_number?: number;
   lesson_title?: string;
-  report_status?: StatusEnum11;
+  report_status?: StatusEnum12;
   overdue?: boolean;
   class_average?: number;
   max_score?: number;
@@ -11450,16 +11493,16 @@ export type PagedDtoBookingResponse = {
 };
 
 export type Page = {
-  totalElements?: bigint;
   totalPages?: number;
+  totalElements?: bigint;
   size?: number;
   content?: Array<unknown>;
   number?: number;
-  first?: boolean;
-  last?: boolean;
   numberOfElements?: number;
   pageable?: PageableObject;
   sort?: SortObject;
+  first?: boolean;
+  last?: boolean;
   empty?: boolean;
 };
 
@@ -11487,7 +11530,7 @@ export type PublicStudentGuardianInvitation = {
    */
   masked_guardian_email?: string;
   relationship_type?: RelationshipTypeEnum2;
-  status?: StatusEnum12;
+  status?: StatusEnum13;
   /**
    * Whether the invitation can still be accepted or declined
    */
@@ -11967,7 +12010,7 @@ export type StudentQuizReview = {
   quiz_uuid?: string;
   attempt_uuid?: string;
   enrollment_uuid?: string;
-  status?: StatusEnum25;
+  status?: StatusEnum26;
   score?: number;
   max_score?: number;
   percentage?: number;
@@ -12286,7 +12329,7 @@ export type ProgramEnrollment = {
    * **[OPTIONAL]** Timestamp when the student completed the program. Null if not yet completed.
    */
   completion_date?: Date | null;
-  status: StatusEnum26;
+  status: StatusEnum27;
   /**
    * **[OPTIONAL]** Percentage of program content completed by the student.
    */
@@ -12707,7 +12750,7 @@ export type ResourceBooking = {
    * Organisation owning the resource
    */
   organisation_uuid?: string;
-  status?: StatusEnum27;
+  status?: StatusEnum28;
   /**
    * Units reserved (1 for venues)
    */
@@ -12941,7 +12984,7 @@ export type ApiResponseListOnboardingSummary = {
  */
 export type OnboardingSummary = {
   domain?: string;
-  status?: StatusEnum16;
+  status?: StatusEnum17;
   requires_approval?: boolean;
   active?: boolean;
   steps_completed?: number;
@@ -13224,7 +13267,7 @@ export type InstructorCalendarEntry = {
    * Flag indicating availability; false represents blocked time or scheduled instances occupying the slot
    */
   is_available?: boolean;
-  status?: StatusEnum10;
+  status?: StatusEnum11;
   /**
    * Optional title (for scheduled instances)
    */
@@ -13393,7 +13436,7 @@ export type GuardianStudentDashboardDto = {
   student_uuid?: string;
   student_name?: string;
   share_scope?: ShareScopeEnum;
-  status?: StatusEnum13;
+  status?: StatusEnum14;
   course_progress?: Array<LearnerCourseProgressView>;
   program_progress?: Array<LearnerProgramProgressView>;
 };
@@ -13429,8 +13472,10 @@ export type GuardianStudentSummaryDto = {
   student_name?: string;
   relationship_type?: RelationshipTypeEnum2;
   share_scope?: ShareScopeEnum;
-  status?: StatusEnum13;
+  status?: StatusEnum14;
   primary_guardian?: boolean;
+  sign_in_status?: StatusEnum7;
+  sign_in_email?: string;
 };
 
 export type ApiResponsePublicGuardianInvitation = {
@@ -14247,7 +14292,7 @@ export type CoursePendingEdit = {
    * **[READ-ONLY]** Unique identifier for the pending edit.
    */
   readonly uuid?: string;
-  status?: StatusEnum14;
+  status?: StatusEnum15;
   /**
    * **[READ-ONLY]** The live course this edit applies to.
    */
@@ -15045,7 +15090,7 @@ export type CourseEnrollment = {
    * **[OPTIONAL]** Timestamp when the student completed the course. Null if not yet completed.
    */
   completion_date?: Date | null;
-  status: StatusEnum26;
+  status: StatusEnum27;
   /**
    * **[OPTIONAL]** Percentage of course content completed by the student.
    */
@@ -15581,7 +15626,7 @@ export type ClassProgrammeOption = {
  * Programme marks and skill levels for the learners of one programme class
  */
 export type ClassProgrammeProgress = {
-  status?: StatusEnum28;
+  status?: StatusEnum29;
   class_definition_uuid?: string;
   /**
    * Null unless status is READY
@@ -15864,7 +15909,7 @@ export type JobMatch = {
   readonly uuid?: string;
   readonly title?: string;
   readonly description?: string;
-  status?: StatusEnum9;
+  status?: StatusEnum10;
   readonly resources?: Array<ClassMarketplaceJobResource>;
   /**
    * **[READ-ONLY]** Minimum qualifications, experience or certifications asked of applicants.
@@ -17982,6 +18027,20 @@ export const AvailabilityTypeEnum = {
 export type AvailabilityTypeEnum = (typeof AvailabilityTypeEnum)[keyof typeof AvailabilityTypeEnum];
 
 /**
+ * `PENDING_EMAIL_CONFIRMATION` until the child follows the link emailed to them, then `ACTIVE`. `NONE` when no sign-in is set up.
+ */
+export const StatusEnum7 = {
+  NONE: 'NONE',
+  PENDING_EMAIL_CONFIRMATION: 'PENDING_EMAIL_CONFIRMATION',
+  ACTIVE: 'ACTIVE',
+} as const;
+
+/**
+ * `PENDING_EMAIL_CONFIRMATION` until the child follows the link emailed to them, then `ACTIVE`. `NONE` when no sign-in is set up.
+ */
+export type StatusEnum7 = (typeof StatusEnum7)[keyof typeof StatusEnum7];
+
+/**
  * ATTENDED, ABSENT or EXCUSED; excused sessions are left out of the learner's attendance
  */
 export const AttendanceStatusEnum = {
@@ -18043,7 +18102,7 @@ export type ProvidedByEnum = (typeof ProvidedByEnum)[keyof typeof ProvidedByEnum
 /**
  * **[READ-ONLY]** Current status of the application.
  */
-export const StatusEnum7 = {
+export const StatusEnum8 = {
   PENDING: 'pending',
   APPROVED: 'approved',
   REJECTED: 'rejected',
@@ -18052,7 +18111,7 @@ export const StatusEnum7 = {
 /**
  * **[READ-ONLY]** Current status of the application.
  */
-export type StatusEnum7 = (typeof StatusEnum7)[keyof typeof StatusEnum7];
+export type StatusEnum8 = (typeof StatusEnum8)[keyof typeof StatusEnum8];
 
 /**
  * **[OPTIONAL]** Practice activity format.
@@ -18118,12 +18177,12 @@ export type AggregationStrategyEnum =
 /**
  * Send pending to save an incomplete draft that does not count yet; completed (default) submits it.
  */
-export const StatusEnum8 = { PENDING: 'pending', COMPLETED: 'completed' } as const;
+export const StatusEnum9 = { PENDING: 'pending', COMPLETED: 'completed' } as const;
 
 /**
  * Send pending to save an incomplete draft that does not count yet; completed (default) submits it.
  */
-export type StatusEnum8 = (typeof StatusEnum8)[keyof typeof StatusEnum8];
+export type StatusEnum9 = (typeof StatusEnum9)[keyof typeof StatusEnum9];
 
 export const AttendanceStatusEnum2 = {
   ATTENDED: 'attended',
@@ -18289,7 +18348,7 @@ export const BookingStatusEnum = {
  */
 export type BookingStatusEnum = (typeof BookingStatusEnum)[keyof typeof BookingStatusEnum];
 
-export const StatusEnum9 = {
+export const StatusEnum10 = {
   OPEN: 'open',
   AWAITING_CLASS: 'awaiting_class',
   FILLED: 'filled',
@@ -18297,7 +18356,7 @@ export const StatusEnum9 = {
   EXPIRED: 'expired',
 } as const;
 
-export type StatusEnum9 = (typeof StatusEnum9)[keyof typeof StatusEnum9];
+export type StatusEnum10 = (typeof StatusEnum10)[keyof typeof StatusEnum10];
 
 export const ServiceTypeEnum2 = {
   ONE_ON_ONE: 'ONE_ON_ONE',
@@ -18351,7 +18410,7 @@ export type OwnerTypeEnum = (typeof OwnerTypeEnum)[keyof typeof OwnerTypeEnum];
 /**
  * **[OPTIONAL]** Current status of the scheduled instance.
  */
-export const StatusEnum10 = {
+export const StatusEnum11 = {
   SCHEDULED: 'SCHEDULED',
   ONGOING: 'ONGOING',
   COMPLETED: 'COMPLETED',
@@ -18362,12 +18421,12 @@ export const StatusEnum10 = {
 /**
  * **[OPTIONAL]** Current status of the scheduled instance.
  */
-export type StatusEnum10 = (typeof StatusEnum10)[keyof typeof StatusEnum10];
+export type StatusEnum11 = (typeof StatusEnum11)[keyof typeof StatusEnum11];
 
 /**
  * draft, submitted or locked
  */
-export const StatusEnum11 = {
+export const StatusEnum12 = {
   DRAFT: 'draft',
   SUBMITTED: 'submitted',
   LOCKED: 'locked',
@@ -18376,7 +18435,7 @@ export const StatusEnum11 = {
 /**
  * draft, submitted or locked
  */
-export type StatusEnum11 = (typeof StatusEnum11)[keyof typeof StatusEnum11];
+export type StatusEnum12 = (typeof StatusEnum12)[keyof typeof StatusEnum12];
 
 /**
  * Relationship to the student
@@ -18396,7 +18455,7 @@ export type RelationshipTypeEnum2 =
 /**
  * linked, invited, expired, declined or revoked
  */
-export const StatusEnum12 = {
+export const StatusEnum13 = {
   LINKED: 'linked',
   INVITED: 'invited',
   EXPIRED: 'expired',
@@ -18407,7 +18466,7 @@ export const StatusEnum12 = {
 /**
  * linked, invited, expired, declined or revoked
  */
-export type StatusEnum12 = (typeof StatusEnum12)[keyof typeof StatusEnum12];
+export type StatusEnum13 = (typeof StatusEnum13)[keyof typeof StatusEnum13];
 
 export const ShareScopeEnum = {
   FULL: 'FULL',
@@ -18417,13 +18476,13 @@ export const ShareScopeEnum = {
 
 export type ShareScopeEnum = (typeof ShareScopeEnum)[keyof typeof ShareScopeEnum];
 
-export const StatusEnum13 = {
+export const StatusEnum14 = {
   PENDING: 'PENDING',
   ACTIVE: 'ACTIVE',
   REVOKED: 'REVOKED',
 } as const;
 
-export type StatusEnum13 = (typeof StatusEnum13)[keyof typeof StatusEnum13];
+export type StatusEnum14 = (typeof StatusEnum14)[keyof typeof StatusEnum14];
 
 /**
  * **[OPTIONAL]** Gender
@@ -18465,7 +18524,7 @@ export type DomainEnum = (typeof DomainEnum)[keyof typeof DomainEnum];
 /**
  * **[READ-ONLY]** Review status.
  */
-export const StatusEnum14 = {
+export const StatusEnum15 = {
   PENDING: 'pending',
   APPROVED: 'approved',
   REJECTED: 'rejected',
@@ -18475,7 +18534,7 @@ export const StatusEnum14 = {
 /**
  * **[READ-ONLY]** Review status.
  */
-export type StatusEnum14 = (typeof StatusEnum14)[keyof typeof StatusEnum14];
+export type StatusEnum15 = (typeof StatusEnum15)[keyof typeof StatusEnum15];
 
 /**
  * **[READ-ONLY]** Whether the application targets a course or a program.
@@ -18490,7 +18549,7 @@ export type ApplicationTypeEnum = (typeof ApplicationTypeEnum)[keyof typeof Appl
 /**
  * PENDING, ALLOCATED, APPROVED or DISBURSED. The legacy value 'Completed' is accepted and stored as DISBURSED. Defaults to PENDING.
  */
-export const StatusEnum15 = {
+export const StatusEnum16 = {
   PENDING: 'PENDING',
   ALLOCATED: 'ALLOCATED',
   APPROVED: 'APPROVED',
@@ -18500,12 +18559,12 @@ export const StatusEnum15 = {
 /**
  * PENDING, ALLOCATED, APPROVED or DISBURSED. The legacy value 'Completed' is accepted and stored as DISBURSED. Defaults to PENDING.
  */
-export type StatusEnum15 = (typeof StatusEnum15)[keyof typeof StatusEnum15];
+export type StatusEnum16 = (typeof StatusEnum16)[keyof typeof StatusEnum16];
 
 /**
  * not_started | in_progress | submitted | approved | rejected | suspended
  */
-export const StatusEnum16 = {
+export const StatusEnum17 = {
   NOT_STARTED: 'not_started',
   IN_PROGRESS: 'in_progress',
   SUBMITTED: 'submitted',
@@ -18518,7 +18577,7 @@ export const StatusEnum16 = {
 /**
  * not_started | in_progress | submitted | approved | rejected | suspended
  */
-export type StatusEnum16 = (typeof StatusEnum16)[keyof typeof StatusEnum16];
+export type StatusEnum17 = (typeof StatusEnum17)[keyof typeof StatusEnum17];
 
 export const TypeEnum = {
   COURSE_ENROLLMENT_WELCOME: 'COURSE_ENROLLMENT_WELCOME',
@@ -18629,13 +18688,13 @@ export const PresentationEnum = { POPUP: 'POPUP', INBOX: 'INBOX' } as const;
 
 export type PresentationEnum = (typeof PresentationEnum)[keyof typeof PresentationEnum];
 
-export const StatusEnum17 = {
+export const StatusEnum18 = {
   UNREAD: 'UNREAD',
   READ: 'READ',
   ARCHIVED: 'ARCHIVED',
 } as const;
 
-export type StatusEnum17 = (typeof StatusEnum17)[keyof typeof StatusEnum17];
+export type StatusEnum18 = (typeof StatusEnum18)[keyof typeof StatusEnum18];
 
 /**
  * **[REQUIRED]** How the guardian relates to the child: `PARENT` or `GUARDIAN`.
@@ -18665,7 +18724,7 @@ export type ShareScopeEnum2 = (typeof ShareScopeEnum2)[keyof typeof ShareScopeEn
 /**
  * **[OPTIONAL]** Current enrollment and attendance status.
  */
-export const StatusEnum18 = {
+export const StatusEnum19 = {
   ENROLLED: 'ENROLLED',
   WAITLISTED: 'WAITLISTED',
   ATTENDED: 'ATTENDED',
@@ -18676,7 +18735,7 @@ export const StatusEnum18 = {
 /**
  * **[OPTIONAL]** Current enrollment and attendance status.
  */
-export type StatusEnum18 = (typeof StatusEnum18)[keyof typeof StatusEnum18];
+export type StatusEnum19 = (typeof StatusEnum19)[keyof typeof StatusEnum19];
 
 /**
  * **[READ-ONLY]** Condition of the learner's instrument in this session, noted when attendance is marked.
@@ -18727,7 +18786,7 @@ export const ReleaseStrategyEnum = {
  */
 export type ReleaseStrategyEnum = (typeof ReleaseStrategyEnum)[keyof typeof ReleaseStrategyEnum];
 
-export const StatusEnum19 = {
+export const StatusEnum20 = {
   PENDING: 'pending',
   SHORTLISTED: 'shortlisted',
   INTERVIEWING: 'interviewing',
@@ -18739,12 +18798,12 @@ export const StatusEnum19 = {
   WITHDRAWN: 'withdrawn',
 } as const;
 
-export type StatusEnum19 = (typeof StatusEnum19)[keyof typeof StatusEnum19];
+export type StatusEnum20 = (typeof StatusEnum20)[keyof typeof StatusEnum20];
 
 /**
  * Current status of the booking
  */
-export const StatusEnum20 = {
+export const StatusEnum21 = {
   PAYMENT_REQUIRED: 'payment_required',
   CONFIRMED: 'confirmed',
   CANCELLED: 'cancelled',
@@ -18758,7 +18817,7 @@ export const StatusEnum20 = {
 /**
  * Current status of the booking
  */
-export type StatusEnum20 = (typeof StatusEnum20)[keyof typeof StatusEnum20];
+export type StatusEnum21 = (typeof StatusEnum21)[keyof typeof StatusEnum21];
 
 /**
  * Payment status reported by the engine
@@ -18773,7 +18832,7 @@ export type PaymentStatusEnum = (typeof PaymentStatusEnum)[keyof typeof PaymentS
 /**
  * **[REQUIRED]** Current status of the submission in the grading workflow.
  */
-export const StatusEnum21 = {
+export const StatusEnum22 = {
   DRAFT: 'DRAFT',
   SUBMITTED: 'SUBMITTED',
   IN_REVIEW: 'IN_REVIEW',
@@ -18784,7 +18843,7 @@ export const StatusEnum21 = {
 /**
  * **[REQUIRED]** Current status of the submission in the grading workflow.
  */
-export type StatusEnum21 = (typeof StatusEnum21)[keyof typeof StatusEnum21];
+export type StatusEnum22 = (typeof StatusEnum22)[keyof typeof StatusEnum22];
 
 /**
  * Type of assignment - global or organization-specific
@@ -18796,9 +18855,9 @@ export const AssignmentTypeEnum = { GLOBAL: 'global', ORGANIZATION: 'organizatio
  */
 export type AssignmentTypeEnum = (typeof AssignmentTypeEnum)[keyof typeof AssignmentTypeEnum];
 
-export const StatusEnum22 = { VERIFIED: 'VERIFIED', REJECTED: 'REJECTED' } as const;
+export const StatusEnum23 = { VERIFIED: 'VERIFIED', REJECTED: 'REJECTED' } as const;
 
-export type StatusEnum22 = (typeof StatusEnum22)[keyof typeof StatusEnum22];
+export type StatusEnum23 = (typeof StatusEnum23)[keyof typeof StatusEnum23];
 
 /**
  * The decision to apply.
@@ -18861,7 +18920,7 @@ export type YourRoleEnum = (typeof YourRoleEnum)[keyof typeof YourRoleEnum];
 /**
  * PAID, or why the leg was not paid: NO_EARNER, NO_SHARE or NOT_SPLIT
  */
-export const StatusEnum23 = {
+export const StatusEnum24 = {
   PAID: 'PAID',
   NO_EARNER: 'NO_EARNER',
   NO_SHARE: 'NO_SHARE',
@@ -18871,7 +18930,7 @@ export const StatusEnum23 = {
 /**
  * PAID, or why the leg was not paid: NO_EARNER, NO_SHARE or NOT_SPLIT
  */
-export type StatusEnum23 = (typeof StatusEnum23)[keyof typeof StatusEnum23];
+export type StatusEnum24 = (typeof StatusEnum24)[keyof typeof StatusEnum24];
 
 /**
  * **[READ-ONLY]** What happened.
@@ -18966,7 +19025,7 @@ export type EnrollmentStatusEnum = (typeof EnrollmentStatusEnum)[keyof typeof En
 /**
  * Hold lifecycle state; only FIRM counts as a scheduling clash
  */
-export const StatusEnum24 = {
+export const StatusEnum25 = {
   TENTATIVE: 'TENTATIVE',
   FIRM: 'FIRM',
   CONFIRMED: 'CONFIRMED',
@@ -18976,7 +19035,7 @@ export const StatusEnum24 = {
 /**
  * Hold lifecycle state; only FIRM counts as a scheduling clash
  */
-export type StatusEnum24 = (typeof StatusEnum24)[keyof typeof StatusEnum24];
+export type StatusEnum25 = (typeof StatusEnum25)[keyof typeof StatusEnum25];
 
 export const QuestionTypeEnum2 = {
   MULTIPLE_CHOICE: 'multiple_choice',
@@ -18987,13 +19046,13 @@ export const QuestionTypeEnum2 = {
 
 export type QuestionTypeEnum2 = (typeof QuestionTypeEnum2)[keyof typeof QuestionTypeEnum2];
 
-export const StatusEnum25 = {
+export const StatusEnum26 = {
   IN_PROGRESS: 'in_progress',
   SUBMITTED: 'submitted',
   GRADED: 'graded',
 } as const;
 
-export type StatusEnum25 = (typeof StatusEnum25)[keyof typeof StatusEnum25];
+export type StatusEnum26 = (typeof StatusEnum26)[keyof typeof StatusEnum26];
 
 /**
  * **[READ-ONLY]** What happened.
@@ -19020,7 +19079,7 @@ export type EventTypeEnum3 = (typeof EventTypeEnum3)[keyof typeof EventTypeEnum3
 /**
  * **[REQUIRED]** Current status of the student's enrollment in the program.
  */
-export const StatusEnum26 = {
+export const StatusEnum27 = {
   ACTIVE: 'ACTIVE',
   COMPLETED: 'COMPLETED',
   DROPPED: 'DROPPED',
@@ -19030,7 +19089,7 @@ export const StatusEnum26 = {
 /**
  * **[REQUIRED]** Current status of the student's enrollment in the program.
  */
-export type StatusEnum26 = (typeof StatusEnum26)[keyof typeof StatusEnum26];
+export type StatusEnum27 = (typeof StatusEnum27)[keyof typeof StatusEnum27];
 
 /**
  * Entry kind
@@ -19050,7 +19109,7 @@ export type EntryTypeEnum = (typeof EntryTypeEnum)[keyof typeof EntryTypeEnum];
 /**
  * Booking lifecycle state
  */
-export const StatusEnum27 = {
+export const StatusEnum28 = {
   HOLD: 'HOLD',
   CONFIRMED: 'CONFIRMED',
   RELEASED: 'RELEASED',
@@ -19060,7 +19119,7 @@ export const StatusEnum27 = {
 /**
  * Booking lifecycle state
  */
-export type StatusEnum27 = (typeof StatusEnum27)[keyof typeof StatusEnum27];
+export type StatusEnum28 = (typeof StatusEnum28)[keyof typeof StatusEnum28];
 
 /**
  * What created the booking
@@ -19185,7 +19244,7 @@ export type ResultStatusEnum = (typeof ResultStatusEnum)[keyof typeof ResultStat
 /**
  * READY with data; NO_PROGRAMME or PROGRAMME_CHOICE_REQUIRED with empty skills and learners
  */
-export const StatusEnum28 = {
+export const StatusEnum29 = {
   READY: 'READY',
   NO_PROGRAMME: 'NO_PROGRAMME',
   PROGRAMME_CHOICE_REQUIRED: 'PROGRAMME_CHOICE_REQUIRED',
@@ -19194,7 +19253,7 @@ export const StatusEnum28 = {
 /**
  * READY with data; NO_PROGRAMME or PROGRAMME_CHOICE_REQUIRED with empty skills and learners
  */
-export type StatusEnum28 = (typeof StatusEnum28)[keyof typeof StatusEnum28];
+export type StatusEnum29 = (typeof StatusEnum29)[keyof typeof StatusEnum29];
 
 /**
  * Status of the instructor's existing application, when they have one
@@ -21259,7 +21318,7 @@ export type ApiResponseCourseAssessmentLineItemScoreWritable = {
 export type CourseAssessmentLineItemRubricEvaluationWritable = {
   line_item_uuid?: string;
   enrollment_uuid?: string;
-  status?: StatusEnum8;
+  status?: StatusEnum9;
   comments?: string;
   graded_at?: Date;
   criteria_selections?: Array<CourseAssessmentLineItemRubricEvaluationRowWritable>;
@@ -22289,7 +22348,7 @@ export type ScheduledInstanceWritable = {
    * **[OPTIONAL]** Maximum number of participants for this session (cached from class definition).
    */
   max_participants?: number;
-  status?: StatusEnum10;
+  status?: StatusEnum11;
   /**
    * **[OPTIONAL]** Reason for cancellation if status is CANCELLED.
    */
@@ -22544,7 +22603,7 @@ export type SkillsFundTransactionWritable = {
    * Type: Allocation, Disbursement, Adjustment.
    */
   transaction_type?: string;
-  status?: StatusEnum15;
+  status?: StatusEnum16;
   transaction_date?: Date | null;
 };
 
@@ -22709,6 +22768,20 @@ export type ApiResponseInstructorReviewWritable = {
   error?: unknown;
 };
 
+/**
+ * Sign-in details a parent or guardian sets up for a child they manage. The child then signs in with this email and password.
+ */
+export type ChildSignInRequestWritable = {
+  /**
+   * **[REQUIRED]** An email address the parent created for the child. It becomes the child's Sarafrika ID and must not belong to another account. Nothing is sent to it.
+   */
+  email: string;
+  /**
+   * **[REQUIRED]** The child's password. Keycloak's password policy also applies; a password it rejects answers 400.
+   */
+  password: string;
+};
+
 export type ApiResponseListEnrollmentWritable = {
   success?: boolean;
   data?: Array<EnrollmentWritable>;
@@ -22728,7 +22801,7 @@ export type EnrollmentWritable = {
    * **[REQUIRED]** Reference to the student UUID who is enrolling.
    */
   student_uuid: string;
-  status?: StatusEnum18;
+  status?: StatusEnum19;
   /**
    * **[OPTIONAL]** Timestamp when attendance was marked for this enrollment.
    */
@@ -23207,7 +23280,7 @@ export type AssignmentSubmissionWritable = {
    * **[OPTIONAL]** Timestamp when the submission was made by the student.
    */
   submitted_at?: Date;
-  status: StatusEnum21;
+  status: StatusEnum22;
   /**
    * **[OPTIONAL]** Score awarded to this submission by the instructor.
    */
@@ -23498,7 +23571,7 @@ export type ApiResponseListOrganisationTimetableEntryWritable = {
  * One session of an organisation's class, carrying what a timetable cell shows without further lookups
  */
 export type OrganisationTimetableEntryWritable = {
-  status?: StatusEnum10;
+  status?: StatusEnum11;
 };
 
 export type ApiResponseListInstructorTimeHoldWritable = {
@@ -23544,7 +23617,7 @@ export type InstructorTimeHoldWritable = {
    * Timezone the window was authored in
    */
   timezone?: string;
-  status?: StatusEnum24;
+  status?: StatusEnum25;
   /**
    * Class definition the hold became, once confirmed
    */
@@ -23848,7 +23921,7 @@ export type ProgramEnrollmentWritable = {
    * **[OPTIONAL]** Timestamp when the student completed the program. Null if not yet completed.
    */
   completion_date?: Date | null;
-  status: StatusEnum26;
+  status: StatusEnum27;
   /**
    * **[OPTIONAL]** Percentage of program content completed by the student.
    */
@@ -23985,7 +24058,7 @@ export type ResourceBookingWritable = {
    * Organisation owning the resource
    */
   organisation_uuid?: string;
-  status?: StatusEnum27;
+  status?: StatusEnum28;
   /**
    * Units reserved (1 for venues)
    */
@@ -24786,7 +24859,7 @@ export type CourseEnrollmentWritable = {
    * **[OPTIONAL]** Timestamp when the student completed the course. Null if not yet completed.
    */
   completion_date?: Date | null;
-  status: StatusEnum26;
+  status: StatusEnum27;
   /**
    * **[OPTIONAL]** Percentage of course content completed by the student.
    */
@@ -29012,6 +29085,50 @@ export type UpdateAvailabilitySlotResponses = {
 
 export type UpdateAvailabilitySlotResponse =
   UpdateAvailabilitySlotResponses[keyof UpdateAvailabilitySlotResponses];
+
+export type ResetChildPasswordData = {
+  body: ChildPasswordResetRequest;
+  path: {
+    studentUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/guardians/me/students/{studentUuid}/sign-in/password';
+};
+
+export type ResetChildPasswordErrors = {
+  /**
+   * Invalid password
+   */
+  400: ApiResponseChildSignIn;
+  /**
+   * Caller is not this child's parent or guardian with full access
+   */
+  403: ApiResponseChildSignIn;
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * No sign-in set up by a parent
+   */
+  409: ApiResponseChildSignIn;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type ResetChildPasswordError = ResetChildPasswordErrors[keyof ResetChildPasswordErrors];
+
+export type ResetChildPasswordResponses = {
+  /**
+   * Password reset
+   */
+  200: ChildSignIn;
+};
+
+export type ResetChildPasswordResponse =
+  ResetChildPasswordResponses[keyof ResetChildPasswordResponses];
 
 export type MarkAttendanceData = {
   body?: never;
@@ -38191,6 +38308,90 @@ export type AddChildResponses = {
 };
 
 export type AddChildResponse = AddChildResponses[keyof AddChildResponses];
+
+export type SetUpChildSignInData = {
+  body: ChildSignInRequestWritable;
+  path: {
+    studentUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/guardians/me/students/{studentUuid}/sign-in';
+};
+
+export type SetUpChildSignInErrors = {
+  /**
+   * Invalid email or password
+   */
+  400: ApiResponseChildSignIn;
+  /**
+   * Caller is not this child's parent or guardian with full access
+   */
+  403: ApiResponseChildSignIn;
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * The child can already sign in, the email is in use, or the child's gender or parent's phone number is missing
+   */
+  409: ApiResponseChildSignIn;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type SetUpChildSignInError = SetUpChildSignInErrors[keyof SetUpChildSignInErrors];
+
+export type SetUpChildSignInResponses = {
+  /**
+   * Sign-in set up; awaiting email confirmation
+   */
+  201: ChildSignIn;
+};
+
+export type SetUpChildSignInResponse = SetUpChildSignInResponses[keyof SetUpChildSignInResponses];
+
+export type ResendChildEmailConfirmationData = {
+  body?: never;
+  path: {
+    studentUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/guardians/me/students/{studentUuid}/sign-in/resend-confirmation';
+};
+
+export type ResendChildEmailConfirmationErrors = {
+  /**
+   * Caller is not this child's parent or guardian with full access
+   */
+  403: ApiResponseChildSignIn;
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Nothing awaits confirmation
+   */
+  409: ApiResponseChildSignIn;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type ResendChildEmailConfirmationError =
+  ResendChildEmailConfirmationErrors[keyof ResendChildEmailConfirmationErrors];
+
+export type ResendChildEmailConfirmationResponses = {
+  /**
+   * Link sent again
+   */
+  200: ChildSignIn;
+};
+
+export type ResendChildEmailConfirmationResponse =
+  ResendChildEmailConfirmationResponses[keyof ResendChildEmailConfirmationResponses];
 
 export type CreateLinkData = {
   body: GuardianStudentLinkRequest;

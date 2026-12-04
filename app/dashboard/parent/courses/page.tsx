@@ -1,5 +1,5 @@
-import AllCoursesPage from '@/src/features/dashboard/courses/pages/AllCoursesPage';
+import { SharedCoursesPage } from '@/src/features/dashboard/courses/shared/_components/SharedCoursesPage';
 
 export default function ParentCoursesPage() {
-  return <AllCoursesPage />;
+  return <SharedCoursesPage domain='parent' />;
 }

@@ -2,7 +2,8 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Building2 } from 'lucide-react';
+import { Building2, Eye } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -11,13 +12,7 @@ import * as z from 'zod';
 import LocationInput from '@/components/locationInput';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CountrySelect } from '@/components/ui/country-select';
 import {
   Form,
@@ -124,6 +119,10 @@ export function InstitutionProfilePanel() {
   return (
     <div className='grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(300px,0.9fr)]'>
       <Card className='border-border/70 rounded-md p-0 shadow-sm'>
+        <>
+          {/* add avatar for image upload here, user can upload their profile image with their user uuid profile image upload */}
+        </>
+
         <CardHeader className='border-border/60 border-b px-4 py-4 sm:px-5'>
           <CardTitle className='flex items-center gap-2 text-base font-semibold sm:text-lg'>
             <Building2 className='text-primary size-4 sm:size-5' />
@@ -131,6 +130,24 @@ export function InstitutionProfilePanel() {
           </CardTitle>
           <CardDescription>Update your school or institution details.</CardDescription>
         </CardHeader>
+
+        <div className='px-4 pt-5 sm:px-5'>
+          {organisationUuid ? (
+            <Button variant='outline' asChild>
+              <Link
+                href={`/full-shared-profile?organisationUuid=${encodeURIComponent(organisationUuid)}`}
+              >
+                <Eye className='size-4' />
+                View full profile
+              </Link>
+            </Button>
+          ) : (
+            <Button type='button' variant='outline' disabled>
+              <Eye className='size-4' />
+              View full profile
+            </Button>
+          )}
+        </div>
 
         <CardContent className='px-4 py-5 sm:px-5'>
           <Form {...form}>

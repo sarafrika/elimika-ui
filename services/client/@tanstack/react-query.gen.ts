@@ -686,6 +686,7 @@ import {
   requestPayment,
   requestWithdrawal,
   rescheduleScheduledInstance,
+  resendChildEmailConfirmation,
   resendInvitation,
   resendOrganisationInvitation,
   resendOrganisationPayoutMethodCode,
@@ -694,6 +695,7 @@ import {
   resendRegistrationEmail,
   resendWithdrawalCode,
   reset,
+  resetChildPassword,
   resolveByCourseOrClass,
   restoreCourseVersion,
   returnPayoutBatchToDraft,
@@ -754,6 +756,7 @@ import {
   setOrganisationUserDomain,
   setPrimaryRubric,
   settleObligation,
+  setUpChildSignIn,
   skills,
   startQuizAttempt,
   startScheduledInstance,
@@ -2883,6 +2886,9 @@ import type {
   RescheduleScheduledInstanceData,
   RescheduleScheduledInstanceError,
   RescheduleScheduledInstanceResponse,
+  ResendChildEmailConfirmationData,
+  ResendChildEmailConfirmationError,
+  ResendChildEmailConfirmationResponse,
   ResendInvitationData,
   ResendInvitationError,
   ResendInvitationResponse,
@@ -2904,6 +2910,9 @@ import type {
   ResendWithdrawalCodeData,
   ResendWithdrawalCodeError,
   ResendWithdrawalCodeResponse,
+  ResetChildPasswordData,
+  ResetChildPasswordError,
+  ResetChildPasswordResponse,
   ResetData,
   ResetError,
   ResetResponse,
@@ -3086,6 +3095,9 @@ import type {
   SettleObligationData,
   SettleObligationError,
   SettleObligationResponse,
+  SetUpChildSignInData,
+  SetUpChildSignInError,
+  SetUpChildSignInResponse,
   SkillsData,
   SkillsError,
   SkillsResponse,
@@ -6324,6 +6336,35 @@ export const updateAvailabilitySlotMutation = (
   > = {
     mutationFn: async fnOptions => {
       const { data } = await updateAvailabilitySlot({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Reset my child's password
+ *
+ * Sets a new password on the sign-in the parent set up for the child, whether or not the child has confirmed the email yet, and signs the child out of every session. The child then signs in with the new password. Same access rule as setting up sign-in. 400 for a password the password policy rejects; 409 when the child has no sign-in yet, or has a Sarafrika ID of their own, whose password only they can change.
+ */
+export const resetChildPasswordMutation = (
+  options?: Partial<Options<ResetChildPasswordData>>
+): UseMutationOptions<
+  ResetChildPasswordResponse,
+  ResetChildPasswordError,
+  Options<ResetChildPasswordData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    ResetChildPasswordResponse,
+    ResetChildPasswordError,
+    Options<ResetChildPasswordData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await resetChildPassword({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -15012,6 +15053,64 @@ export const addChildMutation = (
   > = {
     mutationFn: async fnOptions => {
       const { data } = await addChild({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Set up sign-in for my child
+ *
+ * Gives a child who has no login a Sarafrika ID: the email the parent created for the child, and a password the parent chooses. Sarafrika ID also requires a gender and phone number: the child's gender comes from when they were added, and the phone number is the parent's own, from their profile. A confirmation link is emailed to the child's address, and the child can sign in only after following it; until then the status is PENDING_EMAIL_CONFIRMATION. Calling again before confirmation replaces the email and password and sends a new link. Requires an active PARENT or GUARDIAN link with FULL access to the child. 400 for a password the password policy rejects; 409 when the child can already sign in, has a Sarafrika ID of their own, the email belongs to another account, the child has no gender, or the parent has no phone number on their profile.
+ */
+export const setUpChildSignInMutation = (
+  options?: Partial<Options<SetUpChildSignInData>>
+): UseMutationOptions<
+  SetUpChildSignInResponse,
+  SetUpChildSignInError,
+  Options<SetUpChildSignInData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    SetUpChildSignInResponse,
+    SetUpChildSignInError,
+    Options<SetUpChildSignInData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await setUpChildSignIn({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Resend my child's email confirmation link
+ *
+ * Emails the confirmation link to the child's address again. Same access rule as setting up sign-in. 409 unless the child's email is awaiting confirmation.
+ */
+export const resendChildEmailConfirmationMutation = (
+  options?: Partial<Options<ResendChildEmailConfirmationData>>
+): UseMutationOptions<
+  ResendChildEmailConfirmationResponse,
+  ResendChildEmailConfirmationError,
+  Options<ResendChildEmailConfirmationData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    ResendChildEmailConfirmationResponse,
+    ResendChildEmailConfirmationError,
+    Options<ResendChildEmailConfirmationData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await resendChildEmailConfirmation({
         ...options,
         ...fnOptions,
         throwOnError: true,

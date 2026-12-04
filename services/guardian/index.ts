@@ -2,6 +2,11 @@
 
 import { type UseQueryOptions, useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
+import {
+  getMyStudentsOptions,
+  getMyStudentsQueryKey,
+} from '@/services/client/@tanstack/react-query.gen';
+import { STALE_TIMES } from '@/lib/query-client';
 import { fetchClient } from '@/services/api/fetch-client';
 import type { paths } from '@/services/api/schema';
 
@@ -14,8 +19,13 @@ const guardianStudentSchema = z
     student_uuid: z.string(),
     student_name: z.string(),
     relationship: z.string().optional(),
-    status: guardianLinkStatusSchema.optional(),
-    share_scope: guardianShareScopeSchema.optional(),
+    relationship_type: z.string().optional(),
+    gender: z.enum(['MALE', 'FEMALE', 'OTHER', 'PREFER_NOT_TO_SAY']).nullish(),
+    phone_number: z.string().nullish(),
+    sign_in_status: z.enum(['NONE', 'PENDING_EMAIL_CONFIRMATION', 'ACTIVE']).optional(),
+    sign_in_email: z.string().nullable().optional(),
+    status: z.enum(['ACTIVE', 'PENDING', 'REVOKED']).optional(),
+    share_scope: z.enum(['FULL', 'ACADEMICS', 'ATTENDANCE']).optional(),
     avatar_url: z.string().url().optional(),
     grade_level: z.string().optional(),
     last_synced_at: z.string().optional(),
@@ -92,7 +102,6 @@ export type GuardianProgramProgress = z.infer<typeof guardianProgramProgressSche
 export type GuardianComplianceNotice = z.infer<typeof guardianComplianceNoticeSchema>;
 export type GuardianDashboardSnapshot = z.infer<typeof guardianDashboardSchema>;
 
-const GUARDIAN_STUDENTS_PATH = '/api/v1/guardians/me/students' as keyof paths;
 const GUARDIAN_DASHBOARD_PATH = '/api/v1/guardians/students/{studentUuid}/dashboard' as keyof paths;
 
 function normalizeGuardianStudents(payload: unknown): GuardianLinkedStudent[] {
@@ -113,20 +122,6 @@ function normalizeGuardianStudents(payload: unknown): GuardianLinkedStudent[] {
   }
 
   return [];
-}
-
-async function fetchGuardianStudents(): Promise<GuardianLinkedStudent[]> {
-  const response = await fetchClient.GET(GUARDIAN_STUDENTS_PATH);
-
-  if (response.error) {
-    throw new Error(
-      typeof response.error === 'string'
-        ? response.error
-        : 'Unable to load linked students for this guardian.'
-    );
-  }
-
-  return normalizeGuardianStudents(response.data);
 }
 
 async function fetchGuardianDashboard(studentUuid: string): Promise<GuardianDashboardSnapshot> {
@@ -156,7 +151,7 @@ async function fetchGuardianDashboard(studentUuid: string): Promise<GuardianDash
   );
 }
 
-export const guardianStudentsQueryKey = ['guardian', 'students'] as const;
+export const guardianStudentsQueryKey = getMyStudentsQueryKey();
 export const guardianDashboardQueryKey = (studentUuid?: string) =>
   ['guardian', 'dashboard', studentUuid ?? 'unselected'] as const;
 
@@ -164,10 +159,13 @@ export function useGuardianStudents(
   options?: Partial<UseQueryOptions<GuardianLinkedStudent[], Error>>
 ) {
   return useQuery({
-    queryKey: guardianStudentsQueryKey,
-    queryFn: fetchGuardianStudents,
-    staleTime: 1000 * 60,
+    ...getMyStudentsOptions(),
+    staleTime: STALE_TIMES.entity,
     ...options,
+    select: payload => {
+      const students = normalizeGuardianStudents(payload);
+      return options?.select ? options.select(students) : students;
+    },
   });
 }
 

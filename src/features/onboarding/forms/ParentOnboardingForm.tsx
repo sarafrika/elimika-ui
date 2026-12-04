@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label';
 import Spinner from '@/components/ui/spinner';
 import { httpStatusOf } from '@/lib/api-errors';
 import { localDate } from '@/lib/date';
-import { getErrorMessage } from '@/lib/error-utils';
+import { getErrorMessage, getFieldErrorMessage } from '@/lib/error-utils';
 import {
   addChildMutation,
   getCurrentAccountStatusQueryKey,
@@ -23,6 +23,7 @@ import {
 import { useRefreshSessionIdentity } from '@/src/features/auth/use-refresh-session-identity';
 import { routeAfterDomainOnboarding } from '@/src/features/onboarding/lib/after-domain-onboarding';
 import { readAddedChild } from '@/src/features/guardians/child-response';
+import { ChildIdentityFields } from '@/src/features/guardians/ChildIdentityFields';
 import { childSchema } from '@/src/features/guardians/validation';
 import { useUserProfile } from '@/src/features/profile/context/profile-context';
 
@@ -39,12 +40,14 @@ export function ParentOnboardingForm({
   const returnPath = inDashboard ? '/dashboard/parent/add-child' : '/onboarding/parent';
   const [successMessage, setSuccessMessage] = useState('');
   const [error, setError] = useState('');
+  const [genderError, setGenderError] = useState('');
   const [duplicate, setDuplicate] = useState(false);
   const [fields, setFields] = useState({
     first_name: '',
     middle_name: '',
     last_name: '',
     dob: '',
+    gender: '',
     relationship_type: 'PARENT',
   });
   const add = useMutation({
@@ -58,7 +61,6 @@ export function ParentOnboardingForm({
       await Promise.allSettled([
         queryClient.invalidateQueries({ queryKey: getCurrentAccountStatusQueryKey() }),
         queryClient.invalidateQueries({ queryKey: getMyStudentsQueryKey() }),
-        queryClient.invalidateQueries({ queryKey: ['guardian', 'students'] }),
         user?.invalidateQuery?.(),
       ]);
       if (inDashboard) {
@@ -77,6 +79,7 @@ export function ParentOnboardingForm({
     onError: failure => {
       const status = httpStatusOf(failure);
       setDuplicate(status === 409);
+      setGenderError(getFieldErrorMessage(failure, 'gender') ?? '');
       setError(
         status === 409
           ? 'You have already added a child with this name and date of birth. Open Family Hub to view them.'
@@ -95,8 +98,10 @@ export function ParentOnboardingForm({
     event.preventDefault();
     if (add.isPending || duplicate) return;
     setError('');
+    setGenderError('');
     const parsed = childSchema.safeParse(fields);
     if (!parsed.success) {
+      setGenderError(parsed.error.issues.find(issue => issue.path[0] === 'gender')?.message ?? '');
       setError(parsed.error.issues.map(issue => issue.message).join('\n'));
       return;
     }
@@ -133,7 +138,8 @@ export function ParentOnboardingForm({
           <h1 className='text-3xl font-bold'>Add your child</h1>
           <p className='text-muted-foreground mt-2'>
             Create a learner profile for a child aged 5–17. Their learning will be linked to your
-            parent or guardian account.
+            parent or guardian account. You can then set up their email and password from Family
+            Hub. They will need to confirm their email before signing in independently.
           </p>
         </div>
         <form onSubmit={submit} className='space-y-5'>
@@ -161,6 +167,16 @@ export function ParentOnboardingForm({
                 />
               </div>
             ))}
+            <ChildIdentityFields
+              id='new-child'
+              gender={fields.gender}
+              error={genderError}
+              onGenderChange={gender => {
+                setFields(previous => ({ ...previous, gender }));
+                setGenderError('');
+                setError('');
+              }}
+            />
             <div className='space-y-2'>
               <Label htmlFor='child-relationship'>Relationship</Label>
               <select

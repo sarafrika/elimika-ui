@@ -441,7 +441,12 @@ const createCatalogCards = (
 
       showInstructorCta: !isInstructorApplyCard,
 
-      detailsHref: roleScopedDashboardPath(domain, item.kind === "program" ? `/dashboard/programs/${item.id}` : roleScopedDashboardPath(domain, item.href)),
+      detailsHref: roleScopedDashboardPath(
+        domain,
+        item.kind === 'program' && domain !== 'parent'
+          ? `/dashboard/programs/${item.id}`
+          : item.href
+      ),
 
       detailsPrefetchQuery: catalogItemPrefetchQuery(item.kind, item.id),
 

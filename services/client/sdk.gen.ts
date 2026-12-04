@@ -2706,6 +2706,9 @@ import type {
   RescheduleScheduledInstanceData,
   RescheduleScheduledInstanceErrors,
   RescheduleScheduledInstanceResponses,
+  ResendChildEmailConfirmationData,
+  ResendChildEmailConfirmationErrors,
+  ResendChildEmailConfirmationResponses,
   ResendInvitationData,
   ResendInvitationErrors,
   ResendInvitationResponses,
@@ -2727,6 +2730,9 @@ import type {
   ResendWithdrawalCodeData,
   ResendWithdrawalCodeErrors,
   ResendWithdrawalCodeResponses,
+  ResetChildPasswordData,
+  ResetChildPasswordErrors,
+  ResetChildPasswordResponses,
   ResetData,
   ResetErrors,
   ResetResponses,
@@ -2909,6 +2915,9 @@ import type {
   SettleObligationData,
   SettleObligationErrors,
   SettleObligationResponses,
+  SetUpChildSignInData,
+  SetUpChildSignInErrors,
+  SetUpChildSignInResponses,
   SkillsData,
   SkillsErrors,
   SkillsResponses,
@@ -5574,6 +5583,31 @@ export const updateAvailabilitySlot = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
     ],
     url: '/api/v1/instructors/{instructorUuid}/availability/slots/{slotUuid}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Reset my child's password
+ *
+ * Sets a new password on the sign-in the parent set up for the child, whether or not the child has confirmed the email yet, and signs the child out of every session. The child then signs in with the new password. Same access rule as setting up sign-in. 400 for a password the password policy rejects; 409 when the child has no sign-in yet, or has a Sarafrika ID of their own, whose password only they can change.
+ */
+export const resetChildPassword = <ThrowOnError extends boolean = false>(
+  options: Options<ResetChildPasswordData, ThrowOnError>
+) =>
+  (options.client ?? client).put<
+    ResetChildPasswordResponses,
+    ResetChildPasswordErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/guardians/me/students/{studentUuid}/sign-in/password',
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -11563,6 +11597,48 @@ export const addChild = <ThrowOnError extends boolean = false>(
       'Content-Type': 'application/json',
       ...options.headers,
     },
+  });
+
+/**
+ * Set up sign-in for my child
+ *
+ * Gives a child who has no login a Sarafrika ID: the email the parent created for the child, and a password the parent chooses. Sarafrika ID also requires a gender and phone number: the child's gender comes from when they were added, and the phone number is the parent's own, from their profile. A confirmation link is emailed to the child's address, and the child can sign in only after following it; until then the status is PENDING_EMAIL_CONFIRMATION. Calling again before confirmation replaces the email and password and sends a new link. Requires an active PARENT or GUARDIAN link with FULL access to the child. 400 for a password the password policy rejects; 409 when the child can already sign in, has a Sarafrika ID of their own, the email belongs to another account, the child has no gender, or the parent has no phone number on their profile.
+ */
+export const setUpChildSignIn = <ThrowOnError extends boolean = false>(
+  options: Options<SetUpChildSignInData, ThrowOnError>
+) =>
+  (options.client ?? client).post<SetUpChildSignInResponses, SetUpChildSignInErrors, ThrowOnError>({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/guardians/me/students/{studentUuid}/sign-in',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Resend my child's email confirmation link
+ *
+ * Emails the confirmation link to the child's address again. Same access rule as setting up sign-in. 409 unless the child's email is awaiting confirmation.
+ */
+export const resendChildEmailConfirmation = <ThrowOnError extends boolean = false>(
+  options: Options<ResendChildEmailConfirmationData, ThrowOnError>
+) =>
+  (options.client ?? client).post<
+    ResendChildEmailConfirmationResponses,
+    ResendChildEmailConfirmationErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/guardians/me/students/{studentUuid}/sign-in/resend-confirmation',
+    ...options,
   });
 
 /**

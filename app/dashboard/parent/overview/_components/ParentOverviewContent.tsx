@@ -27,10 +27,11 @@ import {
   useGuardianStudents,
 } from '@/services/guardian';
 import { useQueryClient } from '@tanstack/react-query';
-import { getMyStudentsQueryKey } from '@/services/client/@tanstack/react-query.gen';
+import type { GetMyStudentsResponse } from '@/services/client/types.gen';
 import { RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
+import { LinkedChildrenCard } from './LinkedChildrenCard';
 import { GuardianStudentSelector } from './GuardianStudentSelector';
 import { GuardianLearnerSummary } from './GuardianLearnerSummary';
 import {
@@ -153,8 +154,13 @@ export function ParentOverviewContent() {
       queryClient.cancelQueries({ queryKey: guardianStudentsQueryKey }),
       queryClient.cancelQueries({ queryKey: guardianDashboardQueryKey(studentUuid), exact: true }),
     ]);
-    queryClient.setQueryData<GuardianLinkedStudent[]>(guardianStudentsQueryKey, current =>
-      current?.filter(student => student.student_uuid !== studentUuid)
+    queryClient.setQueryData<GetMyStudentsResponse>(guardianStudentsQueryKey, current =>
+      current
+        ? {
+            ...current,
+            data: current.data?.filter(student => student.student_uuid !== studentUuid),
+          }
+        : current
     );
     queryClient.removeQueries({ queryKey: guardianDashboardQueryKey(studentUuid), exact: true });
     setSelectedStudentId(current =>
@@ -165,10 +171,7 @@ export function ParentOverviewContent() {
         : current
     );
     setLiveMessage('Guardian access revoked.');
-    await Promise.allSettled([
-      queryClient.invalidateQueries({ queryKey: guardianStudentsQueryKey }),
-      queryClient.invalidateQueries({ queryKey: getMyStudentsQueryKey() }),
-    ]);
+    await queryClient.invalidateQueries({ queryKey: guardianStudentsQueryKey });
   };
 
   const renderDashboard = (snapshot?: GuardianDashboardSnapshot) => {
@@ -255,7 +258,7 @@ export function ParentOverviewContent() {
     );
   };
 
-  if (isLoadingStudents || (isDashboardLoading && !dashboard && !!activeStudent)) {
+  if (isLoadingStudents) {
     return <ParentDashboardSkeleton />;
   }
 
@@ -332,6 +335,8 @@ export function ParentOverviewContent() {
         </Alert>
       ) : null}
 
+      <LinkedChildrenCard students={students} onSelect={setSelectedStudentId} />
+
       {dashboardError ? (
         <Alert variant='destructive'>
           <AlertTitle>Unable to load this learner</AlertTitle>
@@ -355,7 +360,11 @@ export function ParentOverviewContent() {
 
       {ageRestrictionNotice ? <GuardianEnrollmentNotice notice={ageRestrictionNotice} /> : null}
 
-      {renderDashboard(dashboard)}
+      {isDashboardLoading && !dashboard && activeStudent ? (
+        <ParentDashboardSkeleton />
+      ) : (
+        renderDashboard(dashboard)
+      )}
 
       <div className='sr-only' aria-live='polite'>
         {liveMessage}

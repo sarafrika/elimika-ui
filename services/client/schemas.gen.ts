@@ -5296,6 +5296,13 @@ export const InstructorSchema = {
       example: 12,
       readOnly: true,
     },
+    formatted_location: {
+      type: ['string', 'null'],
+      description:
+        '**[READ-ONLY]** Formatted location coordinates as a string. Returns null if location coordinates are not available.',
+      example: '-1.292100, 36.821900',
+      readOnly: true,
+    },
     is_profile_complete: {
       type: 'boolean',
       description:
@@ -5308,13 +5315,6 @@ export const InstructorSchema = {
       description:
         '**[READ-ONLY]** Indicates if the instructor has both latitude and longitude coordinates configured.',
       example: true,
-      readOnly: true,
-    },
-    formatted_location: {
-      type: ['string', 'null'],
-      description:
-        '**[READ-ONLY]** Formatted location coordinates as a string. Returns null if location coordinates are not available.',
-      example: '-1.292100, 36.821900',
       readOnly: true,
     },
   },
@@ -5606,6 +5606,14 @@ export const InstructorProfessionalMembershipSchema = {
       example: '4 years, 3 months',
       readOnly: true,
     },
+    membership_duration_months: {
+      type: ['integer', 'null'],
+      format: 'int32',
+      description:
+        '**[READ-ONLY]** Duration of membership calculated from start and end dates, in months.',
+      example: 51,
+      readOnly: true,
+    },
     membership_status: {
       $ref: '#/components/schemas/MembershipStatusEnum',
     },
@@ -5644,14 +5652,6 @@ export const InstructorProfessionalMembershipSchema = {
       description:
         '**[READ-ONLY]** Indicates if this membership was started within the last 3 years.',
       example: true,
-      readOnly: true,
-    },
-    membership_duration_months: {
-      type: ['integer', 'null'],
-      format: 'int32',
-      description:
-        '**[READ-ONLY]** Duration of membership calculated from start and end dates, in months.',
-      example: 51,
       readOnly: true,
     },
   },
@@ -6302,12 +6302,6 @@ export const InstructorDocumentSchema = {
       example: false,
       readOnly: true,
     },
-    has_expiry_date: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if the document has an expiry date configured.',
-      example: true,
-      readOnly: true,
-    },
     file_size_formatted: {
       type: 'string',
       description: '**[READ-ONLY]** Human-readable formatted file size.',
@@ -6326,6 +6320,12 @@ export const InstructorDocumentSchema = {
       type: 'boolean',
       description: '**[READ-ONLY]** Indicates if the document is pending verification.',
       example: false,
+      readOnly: true,
+    },
+    has_expiry_date: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if the document has an expiry date configured.',
+      example: true,
       readOnly: true,
     },
   },
@@ -6548,6 +6548,61 @@ export const ApiResponseAvailabilitySlotSchema = {
     },
     data: {
       $ref: '#/components/schemas/AvailabilitySlot',
+    },
+    message: {
+      type: 'string',
+    },
+    error: {},
+  },
+} as const;
+
+export const ChildSignInSchema = {
+  type: 'object',
+  description: "A child's sign-in: whether they can sign in yet, and with which email.",
+  properties: {
+    student_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description: "The child's learner profile",
+    },
+    status: {
+      $ref: '#/components/schemas/StatusEnum7',
+    },
+    email: {
+      type: ['string', 'null'],
+      description: 'The email the child signs in with, lower-cased; null when no sign-in is set up',
+      example: 'wanjiru.kamau@example.com',
+    },
+  },
+} as const;
+
+export const ChildPasswordResetRequestSchema = {
+  type: 'object',
+  description:
+    'A new password a parent or guardian sets for a child whose sign-in they set up. The child then signs in with it.',
+  properties: {
+    password: {
+      type: 'string',
+      format: 'password',
+      description:
+        "**[REQUIRED]** The child's new password. Keycloak's password policy also applies; a password it rejects answers 400.",
+      example: 'N3w-passphrase',
+      maxLength: 128,
+      minLength: 8,
+      writeOnly: true,
+    },
+  },
+  required: ['password'],
+} as const;
+
+export const ApiResponseChildSignInSchema = {
+  type: 'object',
+  properties: {
+    success: {
+      type: 'boolean',
+    },
+    data: {
+      $ref: '#/components/schemas/ChildSignIn',
     },
     message: {
       type: 'string',
@@ -6927,6 +6982,13 @@ export const CourseSchema = {
       example: true,
       readOnly: true,
     },
+    accepts_new_enrollments: {
+      type: 'boolean',
+      description:
+        '**[READ-ONLY]** Indicates if the course is currently accepting new student enrollments.',
+      example: true,
+      readOnly: true,
+    },
     is_draft: {
       type: 'boolean',
       description: '**[READ-ONLY]** Indicates if the course is still in draft mode.',
@@ -6943,13 +7005,6 @@ export const CourseSchema = {
       type: 'boolean',
       description: '**[READ-ONLY]** Indicates if the course is currently under review.',
       example: false,
-      readOnly: true,
-    },
-    accepts_new_enrollments: {
-      type: 'boolean',
-      description:
-        '**[READ-ONLY]** Indicates if the course is currently accepting new student enrollments.',
-      example: true,
       readOnly: true,
     },
     total_duration_display: {
@@ -7427,7 +7482,7 @@ export const CourseTrainingApplicationSchema = {
       readOnly: true,
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum7',
+      $ref: '#/components/schemas/StatusEnum8',
     },
     application_notes: {
       type: ['string', 'null'],
@@ -8799,7 +8854,7 @@ export const CourseAssessmentLineItemRubricEvaluationSchema = {
       format: 'uuid',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum8',
+      $ref: '#/components/schemas/StatusEnum9',
     },
     score: {
       type: 'number',
@@ -9613,12 +9668,6 @@ export const CourseCreatorDocumentDTOSchema = {
       example: false,
       readOnly: true,
     },
-    has_expiry_date: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if the document has an expiry date configured.',
-      example: true,
-      readOnly: true,
-    },
     file_size_formatted: {
       type: 'string',
       description: '**[READ-ONLY]** Human-readable formatted file size.',
@@ -9637,6 +9686,12 @@ export const CourseCreatorDocumentDTOSchema = {
       type: 'boolean',
       description: '**[READ-ONLY]** Indicates if the document is pending verification.',
       example: false,
+      readOnly: true,
+    },
+    has_expiry_date: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if the document has an expiry date configured.',
+      example: true,
       readOnly: true,
     },
   },
@@ -11164,13 +11219,6 @@ export const ClassDefinitionSchema = {
       example: false,
       readOnly: true,
     },
-    capacity_info: {
-      type: 'string',
-      description:
-        '**[READ-ONLY]** Human-readable capacity information including waitlist availability.',
-      example: 'Max 25 participants (waitlist enabled)',
-      readOnly: true,
-    },
     duration_minutes: {
       type: 'integer',
       format: 'int64',
@@ -11183,6 +11231,13 @@ export const ClassDefinitionSchema = {
       type: 'string',
       description: '**[READ-ONLY]** Human-readable formatted duration.',
       example: '1h 30m',
+      readOnly: true,
+    },
+    capacity_info: {
+      type: 'string',
+      description:
+        '**[READ-ONLY]** Human-readable capacity information including waitlist availability.',
+      example: 'Max 25 participants (waitlist enabled)',
       readOnly: true,
     },
   },
@@ -11648,7 +11703,7 @@ export const ClassMarketplaceJobSchema = {
       readOnly: true,
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum9',
+      $ref: '#/components/schemas/StatusEnum10',
     },
     resources: {
       type: 'array',
@@ -13945,7 +14000,7 @@ export const ScheduledInstanceSchema = {
       minimum: 0,
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum10',
+      $ref: '#/components/schemas/StatusEnum11',
     },
     cancellation_reason: {
       type: ['string', 'null'],
@@ -14020,13 +14075,6 @@ export const ScheduledInstanceSchema = {
       example: 90,
       readOnly: true,
     },
-    can_be_ended: {
-      type: 'boolean',
-      description:
-        '**[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.',
-      example: false,
-      readOnly: true,
-    },
     can_be_cancelled: {
       type: 'boolean',
       description: '**[READ-ONLY]** Indicates if the scheduled instance can be cancelled.',
@@ -14037,6 +14085,13 @@ export const ScheduledInstanceSchema = {
       type: 'boolean',
       description: '**[READ-ONLY]** Indicates if the scheduled instance can be explicitly started.',
       example: true,
+      readOnly: true,
+    },
+    can_be_ended: {
+      type: 'boolean',
+      description:
+        '**[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.',
+      example: false,
       readOnly: true,
     },
     duration_formatted: {
@@ -14316,7 +14371,7 @@ export const SessionReportSchema = {
       type: 'string',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum11',
+      $ref: '#/components/schemas/StatusEnum12',
     },
     due_at: {
       type: 'string',
@@ -14503,7 +14558,7 @@ export const StudentGuardianSchema = {
       $ref: '#/components/schemas/RelationshipTypeEnum2',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum12',
+      $ref: '#/components/schemas/StatusEnum13',
     },
     guardian_user_uuid: {
       type: ['string', 'null'],
@@ -14578,7 +14633,7 @@ export const GuardianStudentLinkSchema = {
       $ref: '#/components/schemas/ShareScopeEnum',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum13',
+      $ref: '#/components/schemas/StatusEnum14',
     },
     primary_guardian: {
       type: 'boolean',
@@ -15106,7 +15161,7 @@ export const TrainingRateUpdateSchema = {
       readOnly: true,
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum14',
+      $ref: '#/components/schemas/StatusEnum15',
     },
     application_uuid: {
       type: 'string',
@@ -15774,7 +15829,7 @@ export const CreateSkillsFundTransactionRequestSchema = {
       description: 'Type: Allocation, Disbursement, Adjustment. Defaults to Allocation.',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum15',
+      $ref: '#/components/schemas/StatusEnum16',
     },
     transaction_date: {
       type: 'string',
@@ -15840,7 +15895,7 @@ export const SkillsFundTransactionSchema = {
       description: 'Type: Allocation, Disbursement, Adjustment.',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum15',
+      $ref: '#/components/schemas/StatusEnum16',
     },
     transaction_date: {
       type: ['string', 'null'],
@@ -16542,7 +16597,7 @@ export const OnboardingSchema = {
       example: 'instructor',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum16',
+      $ref: '#/components/schemas/StatusEnum17',
     },
     requested: {
       type: 'boolean',
@@ -16699,7 +16754,7 @@ export const NotificationDTOSchema = {
       $ref: '#/components/schemas/PresentationEnum',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum17',
+      $ref: '#/components/schemas/StatusEnum18',
     },
     title: {
       type: 'string',
@@ -17105,11 +17160,32 @@ export const GuardianChildRequestSchema = {
         "**[REQUIRED]** Child's date of birth. The child must be under 18, and the learner age gate applies.",
       example: '2015-08-21',
     },
+    gender: {
+      $ref: '#/components/schemas/GenderEnum3',
+    },
     relationship_type: {
       $ref: '#/components/schemas/RelationshipTypeEnum3',
     },
   },
-  required: ['dob', 'first_name', 'last_name', 'relationship_type'],
+  required: ['dob', 'first_name', 'gender', 'last_name', 'relationship_type'],
+} as const;
+
+export const ChildSignInRequestSchema = {
+  type: 'object',
+  description:
+    'Sign-in details a parent or guardian sets up for a child they manage. The child then signs in with this email and password.',
+  properties: {
+    email: {
+      type: 'string',
+      format: 'email',
+      description:
+        "**[REQUIRED]** An email address the parent created for the child. It becomes the child's Sarafrika ID and must not belong to another account. Nothing is sent to it.",
+      example: 'wanjiru.kamau@example.com',
+      maxLength: 50,
+      minLength: 0,
+    },
+  },
+  required: ['email'],
 } as const;
 
 export const GuardianStudentLinkRequestSchema = {
@@ -17352,7 +17428,7 @@ export const EnrollmentSchema = {
       example: 'st123456-7890-abcd-ef01-234567890abc',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum18',
+      $ref: '#/components/schemas/StatusEnum19',
     },
     attendance_marked_at: {
       type: ['string', 'null'],
@@ -18940,7 +19016,7 @@ export const ClassMarketplaceJobApplicationSchema = {
       readOnly: true,
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum19',
+      $ref: '#/components/schemas/StatusEnum20',
     },
     job: {
       type: 'null',
@@ -19036,7 +19112,7 @@ export const ClassMarketplaceJobSummarySchema = {
       readOnly: true,
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum9',
+      $ref: '#/components/schemas/StatusEnum10',
     },
     course_uuid: {
       type: ['string', 'null'],
@@ -19266,7 +19342,7 @@ export const BookingResponseSchema = {
       description: 'End time for the session',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum20',
+      $ref: '#/components/schemas/StatusEnum21',
     },
     price_amount: {
       type: 'number',
@@ -19524,7 +19600,7 @@ export const AssignmentSubmissionSchema = {
       example: '2024-04-10T14:30:00Z',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum21',
+      $ref: '#/components/schemas/StatusEnum22',
     },
     score: {
       type: 'number',
@@ -19912,7 +19988,7 @@ export const ProfileVerificationRequestSchema = {
   description: 'Marks a profile item VERIFIED or REJECTED',
   properties: {
     status: {
-      $ref: '#/components/schemas/StatusEnum22',
+      $ref: '#/components/schemas/StatusEnum23',
     },
     notes: {
       type: 'string',
@@ -20496,7 +20572,7 @@ export const WalletVerificationRequestSchema = {
   description: "A platform admin's check of one skills wallet item",
   properties: {
     status: {
-      $ref: '#/components/schemas/StatusEnum22',
+      $ref: '#/components/schemas/StatusEnum23',
     },
     notes: {
       type: 'string',
@@ -21064,7 +21140,7 @@ export const SaleSplitPartySchema = {
       description: "Set for the viewer's own leg and for admins; null for the other party",
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum23',
+      $ref: '#/components/schemas/StatusEnum24',
     },
     gross: {
       type: 'number',
@@ -21927,13 +22003,13 @@ export const ApiResponsePageSessionReportSummarySchema = {
 export const PageSessionReportSummarySchema = {
   type: 'object',
   properties: {
-    totalElements: {
-      type: 'integer',
-      format: 'int64',
-    },
     totalPages: {
       type: 'integer',
       format: 'int32',
+    },
+    totalElements: {
+      type: 'integer',
+      format: 'int64',
     },
     size: {
       type: 'integer',
@@ -21949,12 +22025,6 @@ export const PageSessionReportSummarySchema = {
       type: 'integer',
       format: 'int32',
     },
-    first: {
-      type: 'boolean',
-    },
-    last: {
-      type: 'boolean',
-    },
     numberOfElements: {
       type: 'integer',
       format: 'int32',
@@ -21964,6 +22034,12 @@ export const PageSessionReportSummarySchema = {
     },
     sort: {
       $ref: '#/components/schemas/SortObject',
+    },
+    first: {
+      type: 'boolean',
+    },
+    last: {
+      type: 'boolean',
     },
     empty: {
       type: 'boolean',
@@ -22027,7 +22103,7 @@ export const SessionReportSummarySchema = {
       format: 'date-time',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum11',
+      $ref: '#/components/schemas/StatusEnum12',
     },
     due_at: {
       type: 'string',
@@ -22107,7 +22183,7 @@ export const OrganisationTimetableEntrySchema = {
       readOnly: true,
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum10',
+      $ref: '#/components/schemas/StatusEnum11',
     },
     class_definition_uuid: {
       type: 'string',
@@ -22259,7 +22335,7 @@ export const InstructorTimeHoldSchema = {
       example: 'UTC',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum24',
+      $ref: '#/components/schemas/StatusEnum25',
     },
     class_definition_uuid: {
       type: ['string', 'null'],
@@ -22384,7 +22460,7 @@ export const SessionColumnDTOSchema = {
       type: 'string',
     },
     report_status: {
-      $ref: '#/components/schemas/StatusEnum11',
+      $ref: '#/components/schemas/StatusEnum12',
     },
     overdue: {
       type: 'boolean',
@@ -22562,13 +22638,13 @@ export const PagedDTOBookingResponseSchema = {
 export const PageSchema = {
   type: 'object',
   properties: {
-    totalElements: {
-      type: 'integer',
-      format: 'int64',
-    },
     totalPages: {
       type: 'integer',
       format: 'int32',
+    },
+    totalElements: {
+      type: 'integer',
+      format: 'int64',
     },
     size: {
       type: 'integer',
@@ -22582,12 +22658,6 @@ export const PageSchema = {
       type: 'integer',
       format: 'int32',
     },
-    first: {
-      type: 'boolean',
-    },
-    last: {
-      type: 'boolean',
-    },
     numberOfElements: {
       type: 'integer',
       format: 'int32',
@@ -22597,6 +22667,12 @@ export const PageSchema = {
     },
     sort: {
       $ref: '#/components/schemas/SortObject',
+    },
+    first: {
+      type: 'boolean',
+    },
+    last: {
+      type: 'boolean',
     },
     empty: {
       type: 'boolean',
@@ -22643,7 +22719,7 @@ export const PublicStudentGuardianInvitationSchema = {
       $ref: '#/components/schemas/RelationshipTypeEnum2',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum12',
+      $ref: '#/components/schemas/StatusEnum13',
     },
     actionable: {
       type: 'boolean',
@@ -23901,7 +23977,7 @@ export const StudentQuizReviewSchema = {
       format: 'uuid',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum25',
+      $ref: '#/components/schemas/StatusEnum26',
     },
     score: {
       type: 'number',
@@ -24605,7 +24681,7 @@ export const ProgramEnrollmentSchema = {
       example: '2024-06-30T16:45:00Z',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum26',
+      $ref: '#/components/schemas/StatusEnum27',
     },
     progress_percentage: {
       type: 'number',
@@ -25405,7 +25481,7 @@ export const ResourceBookingSchema = {
       description: 'Organisation owning the resource',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum27',
+      $ref: '#/components/schemas/StatusEnum28',
     },
     quantity: {
       type: 'integer',
@@ -25850,7 +25926,7 @@ export const OnboardingSummarySchema = {
       example: 'course_creator',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum16',
+      $ref: '#/components/schemas/StatusEnum17',
     },
     requires_approval: {
       type: 'boolean',
@@ -26453,7 +26529,7 @@ export const InstructorCalendarEntrySchema = {
         'Flag indicating availability; false represents blocked time or scheduled instances occupying the slot',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum10',
+      $ref: '#/components/schemas/StatusEnum11',
     },
     title: {
       type: 'string',
@@ -26733,7 +26809,7 @@ export const GuardianStudentDashboardDTOSchema = {
       $ref: '#/components/schemas/ShareScopeEnum',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum13',
+      $ref: '#/components/schemas/StatusEnum14',
     },
     course_progress: {
       type: 'array',
@@ -26844,10 +26920,16 @@ export const GuardianStudentSummaryDTOSchema = {
       $ref: '#/components/schemas/ShareScopeEnum',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum13',
+      $ref: '#/components/schemas/StatusEnum14',
     },
     primary_guardian: {
       type: 'boolean',
+    },
+    sign_in_status: {
+      $ref: '#/components/schemas/StatusEnum7',
+    },
+    sign_in_email: {
+      type: 'string',
     },
   },
 } as const;
@@ -28153,7 +28235,7 @@ export const CoursePendingEditSchema = {
       readOnly: true,
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum14',
+      $ref: '#/components/schemas/StatusEnum15',
     },
     course_uuid: {
       type: 'string',
@@ -29610,7 +29692,7 @@ export const CourseEnrollmentSchema = {
       example: '2024-04-30T16:45:00Z',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum26',
+      $ref: '#/components/schemas/StatusEnum27',
     },
     progress_percentage: {
       type: 'number',
@@ -30908,7 +30990,7 @@ export const ClassProgrammeProgressSchema = {
   description: 'Programme marks and skill levels for the learners of one programme class',
   properties: {
     status: {
-      $ref: '#/components/schemas/StatusEnum28',
+      $ref: '#/components/schemas/StatusEnum29',
     },
     class_definition_uuid: {
       type: 'string',
@@ -31450,7 +31532,7 @@ export const JobMatchSchema = {
       readOnly: true,
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum9',
+      $ref: '#/components/schemas/StatusEnum10',
     },
     resources: {
       type: 'array',
@@ -34597,6 +34679,14 @@ export const AvailabilityTypeEnumSchema = {
   example: 'weekly',
 } as const;
 
+export const StatusEnum7Schema = {
+  type: 'string',
+  description:
+    '`PENDING_EMAIL_CONFIRMATION` until the child follows the link emailed to them, then `ACTIVE`. `NONE` when no sign-in is set up.',
+  enum: ['NONE', 'PENDING_EMAIL_CONFIRMATION', 'ACTIVE'],
+  example: 'PENDING_EMAIL_CONFIRMATION',
+} as const;
+
 export const AttendanceStatusEnumSchema = {
   type: 'string',
   description:
@@ -34627,7 +34717,7 @@ export const ProvidedByEnumSchema = {
   example: 'organisation',
 } as const;
 
-export const StatusEnum7Schema = {
+export const StatusEnum8Schema = {
   type: 'string',
   description: '**[READ-ONLY]** Current status of the application.',
   enum: ['pending', 'approved', 'rejected'],
@@ -34672,7 +34762,7 @@ export const AggregationStrategyEnumSchema = {
   example: 'weighted_average',
 } as const;
 
-export const StatusEnum8Schema = {
+export const StatusEnum9Schema = {
   type: 'string',
   description:
     'Send pending to save an incomplete draft that does not count yet; completed (default) submits it.',
@@ -34767,7 +34857,7 @@ export const BookingStatusEnumSchema = {
   readOnly: true,
 } as const;
 
-export const StatusEnum9Schema = {
+export const StatusEnum10Schema = {
   type: 'string',
   enum: ['open', 'awaiting_class', 'filled', 'cancelled', 'expired'],
   readOnly: true,
@@ -34806,14 +34896,14 @@ export const OwnerTypeEnumSchema = {
   enum: ['USER', 'ORGANISATION'],
 } as const;
 
-export const StatusEnum10Schema = {
+export const StatusEnum11Schema = {
   type: 'string',
   description: '**[OPTIONAL]** Current status of the scheduled instance.',
   enum: ['SCHEDULED', 'ONGOING', 'COMPLETED', 'CANCELLED', 'BLOCKED'],
   example: 'SCHEDULED',
 } as const;
 
-export const StatusEnum11Schema = {
+export const StatusEnum12Schema = {
   type: 'string',
   description: 'draft, submitted or locked',
   enum: ['draft', 'submitted', 'locked'],
@@ -34826,7 +34916,7 @@ export const RelationshipTypeEnum2Schema = {
   example: 'PARENT',
 } as const;
 
-export const StatusEnum12Schema = {
+export const StatusEnum13Schema = {
   type: 'string',
   description: 'linked, invited, expired, declined or revoked',
   enum: ['linked', 'invited', 'expired', 'declined', 'revoked'],
@@ -34838,7 +34928,7 @@ export const ShareScopeEnumSchema = {
   enum: ['FULL', 'ACADEMICS', 'ATTENDANCE'],
 } as const;
 
-export const StatusEnum13Schema = {
+export const StatusEnum14Schema = {
   type: 'string',
   enum: ['PENDING', 'ACTIVE', 'REVOKED'],
 } as const;
@@ -34863,7 +34953,7 @@ export const DomainEnumSchema = {
   minLength: 1,
 } as const;
 
-export const StatusEnum14Schema = {
+export const StatusEnum15Schema = {
   type: 'string',
   description: '**[READ-ONLY]** Review status.',
   enum: ['pending', 'approved', 'rejected', 'withdrawn'],
@@ -34877,14 +34967,14 @@ export const ApplicationTypeEnumSchema = {
   readOnly: true,
 } as const;
 
-export const StatusEnum15Schema = {
+export const StatusEnum16Schema = {
   type: 'string',
   description:
     "PENDING, ALLOCATED, APPROVED or DISBURSED. The legacy value 'Completed' is accepted and stored as DISBURSED. Defaults to PENDING.",
   enum: ['PENDING', 'ALLOCATED', 'APPROVED', 'DISBURSED'],
 } as const;
 
-export const StatusEnum16Schema = {
+export const StatusEnum17Schema = {
   type: 'string',
   description: 'not_started | in_progress | submitted | approved | rejected | suspended',
   enum: [
@@ -35005,7 +35095,7 @@ export const PresentationEnumSchema = {
   enum: ['POPUP', 'INBOX'],
 } as const;
 
-export const StatusEnum17Schema = {
+export const StatusEnum18Schema = {
   type: 'string',
   enum: ['UNREAD', 'READ', 'ARCHIVED'],
 } as const;
@@ -35026,7 +35116,7 @@ export const ShareScopeEnum2Schema = {
   pattern: '(?i)FULL|ACADEMICS|ATTENDANCE',
 } as const;
 
-export const StatusEnum18Schema = {
+export const StatusEnum19Schema = {
   type: 'string',
   description: '**[OPTIONAL]** Current enrollment and attendance status.',
   enum: ['ENROLLED', 'WAITLISTED', 'ATTENDED', 'ABSENT', 'CANCELLED'],
@@ -35064,7 +35154,7 @@ export const ReleaseStrategyEnumSchema = {
   example: 'CUSTOM',
 } as const;
 
-export const StatusEnum19Schema = {
+export const StatusEnum20Schema = {
   type: 'string',
   enum: [
     'pending',
@@ -35080,7 +35170,7 @@ export const StatusEnum19Schema = {
   readOnly: true,
 } as const;
 
-export const StatusEnum20Schema = {
+export const StatusEnum21Schema = {
   type: 'string',
   description: 'Current status of the booking',
   enum: [
@@ -35103,7 +35193,7 @@ export const PaymentStatusEnumSchema = {
   pattern: '^(succeeded|failed)$',
 } as const;
 
-export const StatusEnum21Schema = {
+export const StatusEnum22Schema = {
   type: 'string',
   description: '**[REQUIRED]** Current status of the submission in the grading workflow.',
   enum: ['DRAFT', 'SUBMITTED', 'IN_REVIEW', 'GRADED', 'RETURNED'],
@@ -35118,7 +35208,7 @@ export const AssignmentTypeEnumSchema = {
   minLength: 1,
 } as const;
 
-export const StatusEnum22Schema = {
+export const StatusEnum23Schema = {
   type: 'string',
   enum: ['VERIFIED', 'REJECTED'],
 } as const;
@@ -35151,7 +35241,7 @@ export const YourRoleEnumSchema = {
   enum: ['COURSE_CREATOR', 'INSTRUCTOR', 'ORGANISATION'],
 } as const;
 
-export const StatusEnum23Schema = {
+export const StatusEnum24Schema = {
   type: 'string',
   description: 'PAID, or why the leg was not paid: NO_EARNER, NO_SHARE or NOT_SPLIT',
   enum: ['PAID', 'NO_EARNER', 'NO_SHARE', 'NOT_SPLIT'],
@@ -35221,7 +35311,7 @@ export const EnrollmentStatusEnumSchema = {
   readOnly: true,
 } as const;
 
-export const StatusEnum24Schema = {
+export const StatusEnum25Schema = {
   type: 'string',
   description: 'Hold lifecycle state; only FIRM counts as a scheduling clash',
   enum: ['TENTATIVE', 'FIRM', 'CONFIRMED', 'RELEASED'],
@@ -35233,7 +35323,7 @@ export const QuestionTypeEnum2Schema = {
   enum: ['multiple_choice', 'true_false', 'short_answer', 'essay'],
 } as const;
 
-export const StatusEnum25Schema = {
+export const StatusEnum26Schema = {
   type: 'string',
   enum: ['in_progress', 'submitted', 'graded'],
 } as const;
@@ -35257,7 +35347,7 @@ export const EventTypeEnum3Schema = {
   readOnly: true,
 } as const;
 
-export const StatusEnum26Schema = {
+export const StatusEnum27Schema = {
   type: 'string',
   description: "**[REQUIRED]** Current status of the student's enrollment in the program.",
   enum: ['ACTIVE', 'COMPLETED', 'DROPPED', 'SUSPENDED'],
@@ -35271,7 +35361,7 @@ export const EntryTypeEnumSchema = {
   example: 'HOLD',
 } as const;
 
-export const StatusEnum27Schema = {
+export const StatusEnum28Schema = {
   type: 'string',
   description: 'Booking lifecycle state',
   enum: ['HOLD', 'CONFIRMED', 'RELEASED', 'CANCELLED'],
@@ -35346,7 +35436,7 @@ export const ResultStatusEnumSchema = {
   enum: ['IN_PROGRESS', 'PASSED', 'FAILED'],
 } as const;
 
-export const StatusEnum28Schema = {
+export const StatusEnum29Schema = {
   type: 'string',
   description:
     'READY with data; NO_PROGRAMME or PROGRAMME_CHOICE_REQUIRED with empty skills and learners',
@@ -39946,7 +40036,7 @@ export const CourseAssessmentLineItemRubricEvaluationWritableSchema = {
       format: 'uuid',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum8',
+      $ref: '#/components/schemas/StatusEnum9',
     },
     comments: {
       type: 'string',
@@ -42237,7 +42327,7 @@ export const ScheduledInstanceWritableSchema = {
       minimum: 0,
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum10',
+      $ref: '#/components/schemas/StatusEnum11',
     },
     cancellation_reason: {
       type: ['string', 'null'],
@@ -42684,7 +42774,7 @@ export const SkillsFundTransactionWritableSchema = {
       description: 'Type: Allocation, Disbursement, Adjustment.',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum15',
+      $ref: '#/components/schemas/StatusEnum16',
     },
     transaction_date: {
       type: ['string', 'null'],
@@ -42956,6 +43046,34 @@ export const ApiResponseInstructorReviewWritableSchema = {
   },
 } as const;
 
+export const ChildSignInRequestWritableSchema = {
+  type: 'object',
+  description:
+    'Sign-in details a parent or guardian sets up for a child they manage. The child then signs in with this email and password.',
+  properties: {
+    email: {
+      type: 'string',
+      format: 'email',
+      description:
+        "**[REQUIRED]** An email address the parent created for the child. It becomes the child's Sarafrika ID and must not belong to another account. Nothing is sent to it.",
+      example: 'wanjiru.kamau@example.com',
+      maxLength: 50,
+      minLength: 0,
+    },
+    password: {
+      type: 'string',
+      format: 'password',
+      description:
+        "**[REQUIRED]** The child's password. Keycloak's password policy also applies; a password it rejects answers 400.",
+      example: 'S3cure-passphrase',
+      maxLength: 128,
+      minLength: 8,
+      writeOnly: true,
+    },
+  },
+  required: ['email', 'password'],
+} as const;
+
 export const ApiResponseListEnrollmentWritableSchema = {
   type: 'object',
   properties: {
@@ -43004,7 +43122,7 @@ export const EnrollmentWritableSchema = {
       example: 'st123456-7890-abcd-ef01-234567890abc',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum18',
+      $ref: '#/components/schemas/StatusEnum19',
     },
     attendance_marked_at: {
       type: ['string', 'null'],
@@ -43891,7 +44009,7 @@ export const AssignmentSubmissionWritableSchema = {
       example: '2024-04-10T14:30:00Z',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum21',
+      $ref: '#/components/schemas/StatusEnum22',
     },
     score: {
       type: 'number',
@@ -44586,7 +44704,7 @@ export const OrganisationTimetableEntryWritableSchema = {
     "One session of an organisation's class, carrying what a timetable cell shows without further lookups",
   properties: {
     status: {
-      $ref: '#/components/schemas/StatusEnum10',
+      $ref: '#/components/schemas/StatusEnum11',
     },
   },
 } as const;
@@ -44668,7 +44786,7 @@ export const InstructorTimeHoldWritableSchema = {
       example: 'UTC',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum24',
+      $ref: '#/components/schemas/StatusEnum25',
     },
     class_definition_uuid: {
       type: ['string', 'null'],
@@ -45408,7 +45526,7 @@ export const ProgramEnrollmentWritableSchema = {
       example: '2024-06-30T16:45:00Z',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum26',
+      $ref: '#/components/schemas/StatusEnum27',
     },
     progress_percentage: {
       type: 'number',
@@ -45743,7 +45861,7 @@ export const ResourceBookingWritableSchema = {
       description: 'Organisation owning the resource',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum27',
+      $ref: '#/components/schemas/StatusEnum28',
     },
     quantity: {
       type: 'integer',
@@ -47336,7 +47454,7 @@ export const CourseEnrollmentWritableSchema = {
       example: '2024-04-30T16:45:00Z',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum26',
+      $ref: '#/components/schemas/StatusEnum27',
     },
     progress_percentage: {
       type: 'number',

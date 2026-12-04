@@ -1,5 +1,6 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { surfaceTheme } from '@/components/data-display/page-shell';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
@@ -9,6 +10,12 @@ interface CoursesLayoutProps {
 }
 
 export default function CoursesLayout({ children }: CoursesLayoutProps) {
+  const pathname = usePathname();
+
+  if (pathname === '/dashboard/parent/courses') {
+    return <>{children}</>;
+  }
+
   return (
     <div className={cn(surfaceTheme.pageWide, 'space-y-8 py-6 pb-16 md:py-10')}>
       <div>
