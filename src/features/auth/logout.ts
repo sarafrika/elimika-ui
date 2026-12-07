@@ -2,7 +2,7 @@
 
 import type { QueryClient } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
-import { signOut } from 'next-auth/react';
+import { signIn, signOut } from 'next-auth/react';
 import { useCallback } from 'react';
 import { CLIENT_QUERY_CACHE_STORAGE_KEY } from '@/lib/query-client';
 import { appStore } from '@/store/app-store';
@@ -12,6 +12,8 @@ import { clearAllPersistedDashboardDomains } from '@/src/features/dashboard/lib/
 
 type LogoutOptions = {
   callbackUrl?: string;
+  /** Go straight to the sign-in form instead of `callbackUrl`, e.g. to sign in as someone else. */
+  signInAgain?: boolean;
   clearDomain?: () => void;
   clearProfile?: () => void;
 };
@@ -39,10 +41,16 @@ export function useLogout() {
   const queryClient = useQueryClient();
 
   return useCallback(
-    async ({ callbackUrl = '/', clearDomain, clearProfile }: LogoutOptions = {}) => {
+    async ({ callbackUrl = '/', signInAgain, clearDomain, clearProfile }: LogoutOptions = {}) => {
       clearClientAuthCache(queryClient);
       clearDomain?.();
       clearProfile?.();
+      if (signInAgain) {
+        // The signOut event has ended the Keycloak session by now, so Keycloak shows its form.
+        await signOut({ redirect: false });
+        await signIn('keycloak', { redirectTo: `${window.location.origin}/dashboard` });
+        return;
+      }
       await signOut({ callbackUrl });
     },
     [queryClient]
