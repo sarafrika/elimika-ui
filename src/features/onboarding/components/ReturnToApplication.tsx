@@ -8,6 +8,7 @@ import { ArrowLeft, LayoutDashboard } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
+import { SignOutButton } from '@/src/features/auth/SignOutButton';
 import { STALE_TIMES } from '@/lib/query-client';
 import { getCurrentAccountStatusOptions } from '@/services/client/@tanstack/react-query.gen';
 import { useUserProfile } from '@/src/features/profile/context/profile-context';
@@ -19,7 +20,7 @@ import {
 import { awaitingApprovalPath, sameReviewDomain } from '../lib/application-review';
 import { requireApiData } from '../lib/user-onboarding';
 
-/** Keep the pending application reachable throughout onboarding navigation. */
+/** Keep the pending application reachable throughout onboarding navigation, and a way to sign out. */
 export function ReturnToApplication() {
   const user = useUserProfile();
   const pathname = usePathname();
@@ -71,7 +72,6 @@ export function ReturnToApplication() {
     applications[0];
 
   const returnDomain = pathname !== '/onboarding/skills-wallet' ? application?.domain : undefined;
-  if (!returnDomain && !dashboardDomain) return null;
 
   return (
     <div className='bg-background px-4 pt-6'>
@@ -84,14 +84,17 @@ export function ReturnToApplication() {
             </Link>
           </Button>
         ) : null}
-        {dashboardDomain ? (
-          <Button asChild variant='outline' size='sm' className='ml-auto'>
-            <Link href={buildDashboardSwitchPath(dashboardDomain)}>
-              <LayoutDashboard className='size-4' aria-hidden='true' />
-              Go to dashboard
-            </Link>
-          </Button>
-        ) : null}
+        <div className='ml-auto flex flex-wrap items-center gap-3'>
+          {dashboardDomain ? (
+            <Button asChild variant='outline' size='sm'>
+              <Link href={buildDashboardSwitchPath(dashboardDomain)}>
+                <LayoutDashboard className='size-4' aria-hidden='true' />
+                Go to dashboard
+              </Link>
+            </Button>
+          ) : null}
+          <SignOutButton />
+        </div>
       </div>
     </div>
   );
