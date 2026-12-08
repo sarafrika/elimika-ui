@@ -120,9 +120,9 @@ body,
   .toolbar {
     background-color: #f0f4ff;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    position: sticky;
-    top: 0;
-    z-index: 1000;
+    // Keep the editor toolbar in normal flow so mobile keyboard/viewport
+    // adjustments do not scroll the page toward the bio editor on focus.
+    position: static;
     padding: 1rem 1rem 1.5rem; /* added bottom padding for spacing */
     margin-bottom: 1rem; /* adds space below toolbar */
   }
