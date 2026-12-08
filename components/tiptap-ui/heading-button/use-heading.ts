@@ -284,7 +284,7 @@ export function useHeading(config: UseHeadingConfig) {
     {
       enabled: isVisible && canToggleState,
       enableOnContentEditable: !isMobile,
-      enableOnFormTags: true,
+      enableOnFormTags: false,
     }
   );
 

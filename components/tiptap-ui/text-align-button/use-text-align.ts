@@ -205,7 +205,7 @@ export function useTextAlign(config: UseTextAlignConfig) {
     {
       enabled: isVisible && canAlign,
       enableOnContentEditable: !isMobile,
-      enableOnFormTags: true,
+      enableOnFormTags: false,
     }
   );
 

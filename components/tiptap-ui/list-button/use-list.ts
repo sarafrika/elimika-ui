@@ -293,7 +293,7 @@ export function useList(config: UseListConfig) {
     {
       enabled: isVisible && canToggle,
       enableOnContentEditable: !isMobile,
-      enableOnFormTags: true,
+      enableOnFormTags: false,
     }
   );
 

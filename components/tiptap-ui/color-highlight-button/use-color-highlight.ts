@@ -208,7 +208,7 @@ export function useColorHighlight(config: UseColorHighlightConfig) {
     {
       enabled: isVisible && canColorHighlightState,
       enableOnContentEditable: !isMobile,
-      enableOnFormTags: true,
+      enableOnFormTags: false,
     }
   );
 
