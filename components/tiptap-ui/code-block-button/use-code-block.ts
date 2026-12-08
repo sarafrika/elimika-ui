@@ -229,7 +229,7 @@ export function useCodeBlock(config?: UseCodeBlockConfig) {
     {
       enabled: isVisible && canToggleState,
       enableOnContentEditable: !isMobile,
-      enableOnFormTags: true,
+      enableOnFormTags: false,
     }
   );
 
