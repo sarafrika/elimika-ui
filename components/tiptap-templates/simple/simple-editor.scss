@@ -117,7 +117,7 @@ body,
 
 /* 📱 Mobile toolbar style */
 @media screen and (max-width: 768px) {
-  .toolbar {
+  .simple-editor-wrapper .tiptap-toolbar[data-variant='fixed'] {
     background-color: #f0f4ff;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
     // Keep the editor toolbar in normal flow so mobile keyboard/viewport
