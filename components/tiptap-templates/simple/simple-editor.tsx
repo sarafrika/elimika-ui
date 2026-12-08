@@ -20,6 +20,7 @@ import { Button } from '@/components/tiptap-ui-primitive/button';
 import { Toolbar, ToolbarGroup, ToolbarSeparator } from '@/components/tiptap-ui-primitive/toolbar';
 
 // --- Tiptap Node ---
+import '@/components/tiptap-ui-primitive/keyframe-animations.scss';
 import '@/components/tiptap-node/blockquote-node/blockquote-node.scss';
 import '@/components/tiptap-node/code-block-node/code-block-node.scss';
 import '@/components/tiptap-node/heading-node/heading-node.scss';
