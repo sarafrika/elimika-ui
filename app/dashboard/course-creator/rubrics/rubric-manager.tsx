@@ -74,6 +74,8 @@ export const ASSESSMENT_TYPES = [
   'Attendance',
   'Assignment',
   'Homework',
+  'Formative',
+  'Diagnostic',
   'Quiz',
   'Performance',
   'Continuous Assessment',
@@ -1180,37 +1182,53 @@ const RubricManager: React.FC<{ rubricUuid?: string }> = ({ rubricUuid }) => {
                   </Label>
 
                   {key === 'rubric_type' ? (
-                    <Select
-                      value={currentRubric.rubric_type}
-                      onValueChange={value => updateRubricField('rubric_type', value)}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder={placeholder} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {ASSESSMENT_TYPES.map(type => (
-                          <SelectItem key={type} value={type}>
-                            {type}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <>
+                      <Select
+                        value={currentRubric.rubric_type}
+                        onValueChange={value => updateRubricField('rubric_type', value)}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder={placeholder} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {ASSESSMENT_TYPES.map(type => (
+                            <SelectItem key={type} value={type}>
+                              {type}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <input
+                        className='border-input bg-background text-foreground placeholder:text-muted-foreground focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:outline-none'
+                        value={currentRubric.rubric_type}
+                        onChange={e => updateRubricField('rubric_type', e.target.value)}
+                        placeholder='Or type a custom rubric type'
+                      />
+                    </>
                   ) : key === 'rubric_category' ? (
-                    <Select
-                      value={currentRubric.rubric_category}
-                      onValueChange={value => updateRubricField('rubric_category', value)}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder={placeholder} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {ASSESSMENT_CATEGORIES.map(category => (
-                          <SelectItem key={category} value={category}>
-                            {category}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <>
+                      <Select
+                        value={currentRubric.rubric_category}
+                        onValueChange={value => updateRubricField('rubric_category', value)}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder={placeholder} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {ASSESSMENT_CATEGORIES.map(category => (
+                            <SelectItem key={category} value={category}>
+                              {category}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <input
+                        className='border-input bg-background text-foreground placeholder:text-muted-foreground focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:outline-none'
+                        value={currentRubric.rubric_category}
+                        onChange={e => updateRubricField('rubric_category', e.target.value)}
+                        placeholder='Or type a custom rubric category'
+                      />
+                    </>
                   ) : (
                     <input
                       className='border-input bg-background text-foreground placeholder:text-muted-foreground focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:outline-none'

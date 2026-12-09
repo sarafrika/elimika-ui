@@ -30,7 +30,7 @@ import {
   listSkillsOptions,
 } from '@/services/client/@tanstack/react-query.gen';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Info, Pencil, Plus, Trash2 } from 'lucide-react';
 import { type FormEvent, useId, useState } from 'react';
 import {
   REGISTRATION_WALLET_SECTIONS,
@@ -361,7 +361,7 @@ export function RegistrationSkillsWallet({
   };
 
   return (
-    <div className='space-y-4'>
+    <div className='space-y-2 sm:space-y-4'>
       <Button
         type='button'
         variant='link'
@@ -373,12 +373,26 @@ export function RegistrationSkillsWallet({
         {editing ? 'Back to application' : 'Back to interests'}
       </Button>
       <Card className='w-full'>
-        <CardHeader>
+        <CardHeader className='p-4 sm:p-6'>
           <CardTitle>
             <h1>{editing ? 'Edit your skills wallet' : 'Build your skills wallet'}</h1>
           </CardTitle>
         </CardHeader>
-        <CardContent className='space-y-5'>
+
+        <div
+          role='alert'
+          className='border-info/30 border-l-info bg-info/45 flex items-start gap-3 rounded-md border border-l-4 p-3 text-sm sm:p-4'
+        >
+          <Info className='text-info mt-0.5 size-5 shrink-0' aria-hidden='true' />
+          <div className='min-w-0'>
+            <p className='leading-5'>
+              Please upload all your supporting documents under the{' '}
+              <span className='font-semibold'>Credentials Vault</span> tab.
+            </p>
+          </div>
+        </div>
+
+        <CardContent className='space-y-4 p-3 sm:space-y-5 sm:p-6'>
           <p className='text-muted-foreground text-sm leading-6'>
             {editing
               ? 'Update your skills, portfolio work, credentials and other evidence below. Save each entry to update your skills wallet.'
@@ -391,26 +405,33 @@ export function RegistrationSkillsWallet({
               setError('');
             }}
           >
-            <TabsList className='flex h-auto w-full flex-wrap justify-start gap-1'>
-              {REGISTRATION_WALLET_SECTIONS.map((section, index) => (
-                <TabsTrigger
-                  key={section.key}
-                  value={section.key}
-                  className='gap-1.5 text-xs'
-                  disabled={pending}
-                >
-                  {section.label}
-                  {section.key !== 'credentials' && queries[index]?.data?.length ? (
-                    <span className='bg-primary/15 text-primary rounded-full px-1.5 text-xs'>
-                      {queries[index]?.data?.length}
-                    </span>
-                  ) : null}
+            <div className='relative -mx-1'>
+              <TabsList
+                aria-label='Skills wallet sections'
+                className='flex h-auto w-full justify-start gap-1 overflow-x-auto overscroll-x-contain px-1 pb-2 [scrollbar-width:thin]'
+              >
+                {REGISTRATION_WALLET_SECTIONS.map((section, index) => (
+                  <TabsTrigger
+                    key={section.key}
+                    value={section.key}
+                    className='flex-none gap-1.5 text-xs'
+                    disabled={pending}
+                  >
+                    {section.label}
+                    {section.key !== 'credentials' && queries[index]?.data?.length ? (
+                      <span className='bg-primary/15 text-primary rounded-full px-1.5 text-xs'>
+                        {queries[index]?.data?.length}
+                      </span>
+                    ) : null}
+                  </TabsTrigger>
+                ))}
+                <TabsTrigger value='verification' disabled={pending} className='flex-none text-xs'>
+                  Verification
                 </TabsTrigger>
-              ))}
-              <TabsTrigger value='verification' disabled={pending} className='text-xs'>
-                Verification
-              </TabsTrigger>
-            </TabsList>
+              </TabsList>
+              <span aria-hidden='true' className='from-muted pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l to-transparent' />
+            </div>
+
             {REGISTRATION_WALLET_SECTIONS.map((section, index) => {
               const query = queries[index];
               const draft = drafts[section.key];
@@ -421,7 +442,7 @@ export function RegistrationSkillsWallet({
                     value={section.key}
                     forceMount
                     hidden={tab !== section.key}
-                    className='mt-5 space-y-4'
+                    className='mt-4 space-y-4 sm:mt-5'
                   >
                     <RegistrationWalletDocuments
                       active={active && tab === 'credentials'}
@@ -437,7 +458,7 @@ export function RegistrationSkillsWallet({
                   key={section.key}
                   value={section.key}
                   hidden={tab !== section.key}
-                  className='mt-5 space-y-4'
+                  className='mt-4 space-y-4 sm:mt-5'
                 >
                   <p className='text-muted-foreground text-sm'>{section.summary}</p>
                   {query?.isLoading ? (
@@ -459,7 +480,7 @@ export function RegistrationSkillsWallet({
                       {query?.data?.map(item => (
                         <div
                           key={item.uuid}
-                          className='border-border flex flex-wrap items-center justify-between gap-3 rounded-md border p-4'
+                          className='border-border flex flex-wrap items-center justify-between gap-3 rounded-md border p-3 sm:p-4'
                         >
                           <div>
                             <p className='text-foreground text-sm font-semibold'>{item.title}</p>
@@ -507,7 +528,7 @@ export function RegistrationSkillsWallet({
                   {draft ? (
                     <form
                       onSubmit={event => void save(event, section.key)}
-                      className='border-border space-y-4 rounded-md border p-4'
+                      className='border-border space-y-4 rounded-md border p-3 sm:p-4'
                     >
                       <h3 className='text-sm font-semibold'>
                         {editingIds[section.key]

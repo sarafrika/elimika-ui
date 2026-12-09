@@ -37,8 +37,6 @@ import {
   ORGANISATION_CAPABILITIES,
   restoreOrganisationReviewDetails,
 } from '@/src/features/onboarding/lib/organisation-onboarding';
-import { OrganisationApplicationDocuments } from './OrganisationApplicationDocuments';
-import { SavedInterestsSummary } from './SavedInterestsSummary';
 import { plainText } from '@/src/features/onboarding/lib/plain-text';
 import { WALLET_SECTIONS } from '@/src/features/onboarding/lib/registration-steps';
 import { requireApiData } from '@/src/features/onboarding/lib/user-onboarding';
@@ -47,8 +45,10 @@ import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 import { BadgeCheck, BookOpen, Clock3, RefreshCw, ShieldAlert } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { needsInitialOnboarding } from '../lib/initial-onboarding';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { needsInitialOnboarding } from '../lib/initial-onboarding';
+import { OrganisationApplicationDocuments } from './OrganisationApplicationDocuments';
+import { SavedInterestsSummary } from './SavedInterestsSummary';
 
 function SummaryRow({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -86,8 +86,8 @@ export function ApplicationWaitingScreen({
     normalizeStoredUserDomain(
       query.data?.domain_applications?.find(application => application.status === 'PENDING')
         ?.domain ??
-        query.data?.domain_applications?.[0]?.domain ??
-        query.data?.approved_domains?.[0]
+      query.data?.domain_applications?.[0]?.domain ??
+      query.data?.approved_domains?.[0]
     );
   const domainApplication = query.data?.domain_applications?.find(item =>
     sameReviewDomain(item.domain, domain ?? undefined)
@@ -196,13 +196,13 @@ function ApplicationReviewDetails({
       : undefined;
   const documentOptions = organisationUuid
     ? queryOptions({
-        ...getOrganisationDocumentsOptions({ path: { uuid: organisationUuid } }),
-        enabled: !!user?.uuid,
-        staleTime: STALE_TIMES.live,
-        select: response => requireApiData(response),
-        refetchInterval: 60_000,
-        retry: false,
-      })
+      ...getOrganisationDocumentsOptions({ path: { uuid: organisationUuid } }),
+      enabled: !!user?.uuid,
+      staleTime: STALE_TIMES.live,
+      select: response => requireApiData(response),
+      refetchInterval: 60_000,
+      retry: false,
+    })
     : undefined;
   const documentQueries = documentOptions ? [documentOptions] : [];
   const [documents] = useQueries({ queries: documentQueries });
@@ -270,9 +270,9 @@ function ApplicationReviewDetails({
       ? Number(completedSections)
       : counts && walletKeys.some(key => key in counts)
         ? walletKeys.filter(
-            key =>
-              Number(counts[key] ?? (key === 'certifications' ? counts.credentials : 0) ?? 0) > 0
-          ).length
+          key =>
+            Number(counts[key] ?? (key === 'certifications' ? counts.credentials : 0) ?? 0) > 0
+        ).length
         : null;
   const hasWallet = canonicalDomain === 'instructor' || canonicalDomain === 'course_creator';
   const submittedAt = application?.submitted_at ?? onboarding?.submitted_at ?? savedSubmittedAt;
@@ -283,7 +283,7 @@ function ApplicationReviewDetails({
 
   return (
     <Card className='w-full max-w-3xl'>
-      <CardContent className='space-y-8 p-6 sm:p-8'>
+      <CardContent className='space-y-8 p-3 sm:p-8'>
         <div className='flex flex-col items-center py-4 text-center' aria-live='polite'>
           <span
             className={cn(
@@ -300,7 +300,7 @@ function ApplicationReviewDetails({
           <p className='text-muted-foreground mt-4 text-xs font-semibold tracking-wider uppercase'>
             {label} application
           </p>
-          <h1 className='text-foreground mt-2 text-2xl font-bold'>
+          <h1 className='text-foreground mt-2 text-xl sm:text-2xl font-bold'>
             {approved
               ? `Verified — welcome, ${user?.first_name || label.toLowerCase()}`
               : changesRequested

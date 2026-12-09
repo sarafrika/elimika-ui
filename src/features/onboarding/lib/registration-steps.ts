@@ -40,7 +40,7 @@ export const WALLET_SECTIONS: WalletSection[] = [
         type: 'select',
         options: ['Beginner', 'Intermediate', 'Advanced', 'Expert'],
       },
-      { key: 'evidence', label: 'Evidence', placeholder: 'Link or short description' },
+      { key: 'evidence', label: 'Short description', placeholder: 'Link or short description' },
       { key: 'lastAssessed', label: 'Last assessed date', type: 'date' },
     ],
   },

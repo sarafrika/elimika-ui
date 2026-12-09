@@ -181,11 +181,17 @@ export const getNotificationUrlPath = (
       }
       return action_url;
 
+    case 'DOMAIN_APPROVAL_REQUESTED':
+      if (activeDomain === "admin") {
+        return metadata?.domain
+          ? `/dashboard/admin/people?role=${metadata.domain}`
+          : '/dashboard/admin/people';
+      }
     case 'DOMAIN_APPROVAL_GRANTED':
       return normalizeLegacyActionUrl('/dashboard/settings', activeDomain);
+
     // Not yet implemented
     case 'DOMAIN_APPROVAL_DECLINED':
-    case 'DOMAIN_APPROVAL_REQUESTED':
 
     case 'COURSE_ENROLLMENT_WELCOME':
     case 'COURSE_COMPLETION_CERTIFICATE':
