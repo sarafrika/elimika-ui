@@ -222,7 +222,7 @@ export function useBlockquote(config?: UseBlockquoteConfig) {
     {
       enabled: isVisible && canToggle,
       enableOnContentEditable: !isMobile,
-      enableOnFormTags: true,
+      enableOnFormTags: false,
     }
   );
 

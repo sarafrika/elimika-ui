@@ -174,7 +174,7 @@ export function useUndoRedo(config: UseUndoRedoConfig) {
     {
       enabled: isVisible && canExecute,
       enableOnContentEditable: !isMobile,
-      enableOnFormTags: true,
+      enableOnFormTags: false,
     }
   );
 
