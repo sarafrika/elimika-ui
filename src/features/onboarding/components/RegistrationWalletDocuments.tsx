@@ -437,10 +437,14 @@ export function RegistrationWalletDocuments({
                 <SelectTrigger id={`${id}-type`} className='w-full'>
                   <SelectValue placeholder='Select document type' />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className='w-[var(--radix-select-trigger-width)] max-w-[calc(100vw-2rem)]'>
                   {types.data?.map(type =>
                     type.uuid ? (
-                      <SelectItem key={type.uuid} value={type.uuid}>
+                      <SelectItem
+                        key={type.uuid}
+                        value={type.uuid}
+                        className='items-start whitespace-normal'
+                      >
                         {type.description || type.name || 'Document'}
                       </SelectItem>
                     ) : null
@@ -461,10 +465,19 @@ export function RegistrationWalletDocuments({
                 <SelectTrigger id={`${id}-record`} className='w-full'>
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='none'>General credential or other evidence</SelectItem>
+                <SelectContent className='w-[var(--radix-select-trigger-width)] max-w-[calc(100vw-2rem)]'>
+                  <SelectItem
+                    value='none'
+                    className='items-start whitespace-normal'
+                  >
+                    General credential or other evidence
+                  </SelectItem>
                   {records.map(item => (
-                    <SelectItem key={item.value} value={item.value}>
+                    <SelectItem
+                      key={item.value}
+                      value={item.value}
+                      className='items-start whitespace-normal'
+                    >
                       {item.label}
                     </SelectItem>
                   ))}

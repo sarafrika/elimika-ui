@@ -49,6 +49,7 @@ import { resubmitOrganisationApplication } from '@/src/features/onboarding/lib/r
 import { ApplicationSubmissionDate } from '@/src/features/onboarding/components/ApplicationSubmissionDate';
 import { useApplicationDraft } from '@/src/features/onboarding/hooks/use-application-draft';
 import { acceptedProfileUuid } from '@/src/features/onboarding/lib/application-draft';
+import { getValidationMessages } from '@/src/features/onboarding/lib/validation-messages';
 import { routeAfterDomainOnboarding } from '@/src/features/onboarding/lib/after-domain-onboarding';
 import {
   ORGANISATION_CAPABILITIES,
@@ -525,11 +526,33 @@ function OrganisationContinueButton({
         ORGANISATION_CATEGORIES.some(category => category === values.category) &&
         values.is_representative === true
       : Boolean(values.capabilities?.length);
+  const validation = organisationRegistrationSchema.safeParse(values);
+  const messages =
+    step === 1
+      ? [
+          ...(validation.success ? [] : getValidationMessages(validation.error.issues)),
+          ...(!ORGANISATION_CATEGORIES.some(category => category === values.category)
+            ? ['Select an organisation category.']
+            : []),
+          ...(values.is_representative !== true
+            ? ['Confirm that you are authorised to represent this organisation.']
+            : []),
+        ]
+      : values.capabilities?.length
+        ? []
+        : ['Select at least one organisation capability.'];
 
   return (
-    <Button type='button' disabled={disabled || !canContinue} onClick={onContinue}>
-      Continue <ArrowRight className='size-4' />
-    </Button>
+    <div className='space-y-2'>
+      {!disabled && messages.length > 0 && (
+        <ul role='status' aria-live='polite' className='text-destructive list-inside list-disc text-sm'>
+          {messages.map(message => <li key={message}>{message}</li>)}
+        </ul>
+      )}
+      <Button type='button' disabled={disabled || !canContinue} onClick={onContinue}>
+        Continue <ArrowRight className='size-4' />
+      </Button>
+    </div>
   );
 }
 
