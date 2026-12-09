@@ -197,7 +197,7 @@
   --info-foreground: var(--el-neutral-0);
 
   --border: color-mix(in oklch, var(--el-neutral-800) 85%, black);
-  --input: color-mix(in oklch, var(--el-neutral-800) 75%, black);
+  --input: var(--el-neutral-650);
   --ring: var(--el-brand-400);
 
   --chart-1: var(--el-brand-400);

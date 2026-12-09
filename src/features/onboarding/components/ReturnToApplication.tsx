@@ -1,22 +1,23 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { ThemeSwitcher } from '@/components/theme-switcher';
+import { Button } from '@/components/ui/button';
+import { STALE_TIMES } from '@/lib/query-client';
 import type { UserDomain } from '@/lib/types';
 import { getDashboardStorageKey } from '@/lib/utils';
-import { ArrowLeft, LayoutDashboard } from 'lucide-react';
-import Link from 'next/link';
-import { usePathname, useSearchParams } from 'next/navigation';
-import { Button } from '@/components/ui/button';
-import { SignOutButton } from '@/src/features/auth/SignOutButton';
-import { STALE_TIMES } from '@/lib/query-client';
 import { getCurrentAccountStatusOptions } from '@/services/client/@tanstack/react-query.gen';
-import { useUserProfile } from '@/src/features/profile/context/profile-context';
+import { SignOutButton } from '@/src/features/auth/SignOutButton';
 import {
   buildDashboardSwitchPath,
   normalizeStoredUserDomain,
   readPersistedDashboardDomain,
 } from '@/src/features/dashboard/lib/active-domain-storage';
+import { useUserProfile } from '@/src/features/profile/context/profile-context';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowLeft, LayoutDashboard } from 'lucide-react';
+import Link from 'next/link';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { useEffect, useMemo, useState } from 'react';
 import { awaitingApprovalPath, sameReviewDomain } from '../lib/application-review';
 import { requireApiData } from '../lib/user-onboarding';
 
@@ -85,6 +86,7 @@ export function ReturnToApplication() {
           </Button>
         ) : null}
         <div className='ml-auto flex flex-wrap items-center gap-3'>
+          <ThemeSwitcher size='icon' />
           {dashboardDomain ? (
             <Button asChild variant='outline' size='sm'>
               <Link href={buildDashboardSwitchPath(dashboardDomain)}>
@@ -93,6 +95,7 @@ export function ReturnToApplication() {
               </Link>
             </Button>
           ) : null}
+
           <SignOutButton />
         </div>
       </div>
