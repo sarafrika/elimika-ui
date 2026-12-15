@@ -26,13 +26,12 @@ export function programRequirementProvider(value: string | null | undefined): Pr
 }
 
 export function readProgramRequirementText(text: string) {
-  const match =
-    /^Name: ([\s\S]*?)\nType: (\w+)\nQuantity: ([^\n]+)\nUnit: ([^\n]+)(?:\nDescription: ?([\s\S]*))?$/.exec(
-      text
-    );
+  const match = /^Name:\s*([\s\S]*?)\r?\nType:\s*([^\r\n]+)\r?\nQuantity:\s*([^\r\n]+)\r?\nUnit:\s*([^\r\n]+)(?:\r?\nDescription:\s?([\s\S]*))?$/i.exec(
+    text.trim()
+  );
   return {
     name: match?.[1] ?? text,
-    requirement_type: match?.[2] ?? 'material',
+    requirement_type: match?.[2]?.trim().toLowerCase() ?? 'material',
     quantity: match?.[3] ?? '0',
     unit: match?.[4] ?? 'pieces',
     description: match?.[5] ?? '',

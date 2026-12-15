@@ -182,17 +182,63 @@ export const getNotificationUrlPath = (
       return action_url;
 
     case 'DOMAIN_APPROVAL_REQUESTED':
-      if (activeDomain === "admin") {
+      if (activeDomain === 'admin') {
         return metadata?.domain
           ? `/dashboard/admin/people?role=${metadata.domain}`
           : '/dashboard/admin/people';
       }
+      return action_url;
+
     case 'DOMAIN_APPROVAL_GRANTED':
+      if (activeDomain === 'admin') {
+        return metadata?.domain
+          ? `/dashboard/admin/people?role=${metadata.domain}`
+          : '/dashboard/admin/people';
+      }
       return normalizeLegacyActionUrl('/dashboard/settings', activeDomain);
 
-    // Not yet implemented
     case 'DOMAIN_APPROVAL_DECLINED':
+      if (activeDomain === 'admin') {
+        return metadata?.domain
+          ? `/dashboard/admin/people?role=${metadata.domain}`
+          : '/dashboard/admin/people';
+      }
+      return normalizeLegacyActionUrl('/dashboard/overview', activeDomain);
 
+    case 'PROFILE_DOCUMENT_VERIFIED':
+      switch (activeDomain) {
+        case 'student':
+          return `${STUDENT_PATH}/skills-wallet?tab=credentials`;
+        case 'instructor':
+          return `${INSTRUCTOR_PATH}/skills-wallet?tab=credentials`;
+        case 'course_creator':
+          return `${COURSE_CREATOR_PATH}/skills-wallet?tab=credentials`;
+        case 'organisation':
+        case 'organisation_user':
+          return `${ORGANISATION_PATH}/skills-wallet?tab=credentials`;
+        case 'admin':
+          return '/dashboard/admin/people';
+        default:
+          return action_url;
+      }
+
+    case 'WALLET_WITHDRAWAL_FAILED':
+    case 'WALLET_WITHDRAWAL_PAID':
+      switch (activeDomain) {
+        case 'student':
+          return `${STUDENT_PATH}/wallet?tab=withdrawals`;
+        case 'instructor':
+          return `${INSTRUCTOR_PATH}/wallet?tab=withdrawals`;
+        case 'course_creator':
+          return `${COURSE_CREATOR_PATH}/wallet?tab=withdrawals`;
+        case 'organisation':
+        case 'organisation_user':
+          return `${ORGANISATION_PATH}/wallet?tab=withdrawals`;
+        default:
+          return action_url;
+      }
+
+    // Not yet implemented
     case 'COURSE_ENROLLMENT_WELCOME':
     case 'COURSE_COMPLETION_CERTIFICATE':
     case 'LEARNING_MILESTONE_ACHIEVED':
@@ -205,7 +251,6 @@ export const getNotificationUrlPath = (
     case 'PASSWORD_RESET_REQUEST':
     case 'SECURITY_ALERT':
     case 'LEARNING_CERTIFICATE_ISSUED':
-    case 'PROFILE_DOCUMENT_VERIFIED':
     case 'PROFILE_COMPLETION_REMINDER':
     case 'WEEKLY_PROGRESS_SUMMARY':
     case 'LEARNING_STREAK_ACHIEVEMENT':
@@ -245,10 +290,8 @@ export const getNotificationUrlPath = (
     case 'GUARDIAN_LINK_ESTABLISHED':
     case 'ORGANISATION_INVITATION_ACCEPTED':
     case 'ORGANISATION_ANNOUNCEMENT':
-    case 'WALLET_WITHDRAWAL_PAID':
-    case 'WALLET_WITHDRAWAL_FAILED':
     default:
-      return action_url || normalizeLegacyActionUrl('/dashboard/overview', activeDomain);
+      return normalizeLegacyActionUrl('/dashboard/overview', activeDomain);
   }
 };
 
@@ -284,7 +327,7 @@ export function DashboardNotifications({
   });
   const popupCount = countsQuery.data?.popup_count ?? 0;
   const recentQuery = useNotifications(
-    { page: 0, size: 6, domain },
+    { page: 0, size: 10, domain },
     { enabled: open, refetchInterval: open ? 60_000 : false }
   );
   const popupQuery = useNotifications(

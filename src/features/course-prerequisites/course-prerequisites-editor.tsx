@@ -1,9 +1,5 @@
 'use client';
 
-import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ClipboardCheck, ListChecks, Trash2 } from 'lucide-react';
-import { type Ref, type RefObject, useId, useImperativeHandle, useState } from 'react';
-import { toast } from 'sonner';
 import { EntityCombobox, type EntityOption } from '@/components/search/entity-combobox';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -15,21 +11,25 @@ import { Skeleton } from '@/components/ui/skeleton';
 import Spinner from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { isForbidden } from '@/lib/api-errors';
-import { getErrorMessage } from '@/lib/error-utils';
 import type {
   CoursePrerequisiteDraft,
   CoursePrerequisiteType,
   CourseSetupDrafts,
   CourseSetupSectionRef,
 } from '@/lib/course-setup';
+import { getErrorMessage } from '@/lib/error-utils';
 import { STALE_TIMES } from '@/lib/query-client';
 import {
+  getAllCoursesOptions,
   getCoursePrerequisitesOptions,
   getCoursePrerequisitesQueryKey,
-  getPublishedCoursesOptions,
   replaceCoursePrerequisitesMutation,
 } from '@/services/client/@tanstack/react-query.gen';
-import type { CoursePrerequisite, GetPublishedCoursesResponse } from '@/services/client/types.gen';
+import type { ApiResponsePagedDtoCourse, CoursePrerequisite } from '@/services/client/types.gen';
+import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ClipboardCheck, ListChecks, Trash2 } from 'lucide-react';
+import { type Ref, type RefObject, useId, useImperativeHandle, useState } from 'react';
+import { toast } from 'sonner';
 
 type PrerequisiteRow = CoursePrerequisiteDraft;
 
@@ -280,7 +280,6 @@ export function CoursePrerequisitesEditor({
                 ))}
               </ul>
             )}
-
             {usesCourses ? (
               <div className='space-y-1.5'>
                 <Label>Add a prerequisite course</Label>
@@ -296,11 +295,11 @@ export function CoursePrerequisitesEditor({
                     ]);
                   }}
                   queryOptions={q =>
-                    getPublishedCoursesOptions({
+                    getAllCoursesOptions({
                       query: { ...(q ? { q } : {}), pageable: { page: 0, size: 20 } },
                     })
                   }
-                  toOptions={(data: GetPublishedCoursesResponse) =>
+                  toOptions={(data: ApiResponsePagedDtoCourse) =>
                     (data.data?.content ?? [])
                       .filter(course => Boolean(course.uuid && course.name))
                       .map(
@@ -313,9 +312,9 @@ export function CoursePrerequisitesEditor({
                         })
                       )
                   }
-                  placeholder='Search published courses…'
+                  placeholder='Search courses…'
                   searchPlaceholder='Search courses…'
-                  emptyText='No published course matches'
+                  emptyText='No course matches'
                   aria-label='Add a prerequisite course'
                 />
               </div>

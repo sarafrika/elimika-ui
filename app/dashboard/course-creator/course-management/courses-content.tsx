@@ -1122,23 +1122,24 @@ function OfferingRow({
             {statusLabel}
           </span>
 
-          <span
-            className={cn(
-              'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap',
-              item.admin_approved === true
-                ? 'bg-success/15 text-success'
+          {status === "published" &&
+            <span
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap',
+                item.admin_approved === true
+                  ? 'bg-success/15 text-success'
+                  : item.admin_approved === false
+                    ? 'bg-warning/15 text-warning'
+                    : 'bg-muted text-muted-foreground'
+              )}
+            >
+              <span className='size-1.5 rounded-full bg-current' />
+              {item.admin_approved === true
+                ? 'Admin approved'
                 : item.admin_approved === false
-                  ? 'bg-warning/15 text-warning'
-                  : 'bg-muted text-muted-foreground'
-            )}
-          >
-            <span className='size-1.5 rounded-full bg-current' />
-            {item.admin_approved === true
-              ? 'Admin approved'
-              : item.admin_approved === false
-                ? 'Pending admin approval'
-                : 'Unavailable'}
-          </span>
+                  ? 'Pending admin approval'
+                  : 'Unavailable'}
+            </span>}
         </div>
       </TableCell>
       <TableCell className='text-muted-foreground whitespace-nowrap'>

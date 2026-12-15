@@ -32,13 +32,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '../../../../components/ui/button';
 import { Input } from '../../../../components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '../../../../components/ui/select';
 import Spinner from '../../../../components/ui/spinner';
 import {
   addCourseAssessmentMutation,
@@ -54,7 +47,6 @@ import type {
   CourseAssessment,
   CourseAssessmentWritable,
 } from '../../../../services/client/types.gen';
-import { ASSESSMENT_TYPES } from '../rubrics/rubric-manager';
 import { LinkItemsModal } from './assesment-link-items';
 import { AssessmentLinkedTasks } from './assessment-linked-tasks';
 import { CoursePassMarkForm } from './course-pass-mark-form';
@@ -108,7 +100,6 @@ type AssessmentDraft = {
   id: string;
   original?: Assessment;
   title: string;
-  assessment_type: string;
   description: string;
   weight_percentage: number | '';
   per_lesson: boolean;
@@ -118,14 +109,13 @@ type AssessmentDraft = {
   savedWithoutId?: boolean;
 };
 
-type DraftErrors = Partial<Record<'title' | 'assessment_type' | 'weight_percentage', string>>;
+type DraftErrors = Partial<Record<'title' | 'weight_percentage', string>>;
 
 function newAssessmentDraft(assessment?: Assessment): AssessmentDraft {
   return {
     id: assessment?.uuid ?? crypto.randomUUID(),
     original: assessment,
     title: assessment?.title ?? '',
-    assessment_type: assessment?.assessment_type ?? '',
     description: assessment?.description ?? '',
     weight_percentage: assessment?.weight_percentage ?? '',
     per_lesson: assessment ? assessment.per_lesson === true : true,
@@ -176,10 +166,10 @@ function AssessmentBatchEditor({
   const savedWeight = editing
     ? 0
     : assessments.reduce(
-        (sum, assessment) =>
-          sum + (draftUuids.has(assessment.uuid) ? 0 : assessment.weight_percentage),
-        0
-      );
+      (sum, assessment) =>
+        sum + (draftUuids.has(assessment.uuid) ? 0 : assessment.weight_percentage),
+      0
+    );
   const totalWeight = Number(
     (
       savedWeight +
@@ -211,7 +201,6 @@ function AssessmentBatchEditor({
     for (const draft of drafts) {
       const rowErrors: DraftErrors = {};
       if (!draft.title.trim()) rowErrors.title = 'Title is required.';
-      if (!draft.assessment_type) rowErrors.assessment_type = 'Select an assessment type.';
       if (
         draft.weight_percentage === '' ||
         !Number.isFinite(draft.weight_percentage) ||
@@ -267,7 +256,7 @@ function AssessmentBatchEditor({
         const body: CourseAssessmentWritable = {
           course_uuid: courseUuid,
           title: draft.title.trim(),
-          assessment_type: draft.assessment_type,
+          assessment_type: 'GENERAL',
           description: draft.description.trim(),
           weight_percentage: Number(draft.weight_percentage),
           is_required: draft.original?.is_required ?? true,
@@ -290,13 +279,13 @@ function AssessmentBatchEditor({
         try {
           const result = draft.original
             ? await updateMut.mutateAsync({
-                path: { courseUuid, assessmentUuid: draft.original.uuid },
-                body,
-              })
+              path: { courseUuid, assessmentUuid: draft.original.uuid },
+              body,
+            })
             : await createMut.mutateAsync({
-                path: { courseUuid },
-                body,
-              });
+              path: { courseUuid },
+              body,
+            });
           if (result.error || result.success === false)
             throw new Error(getErrorMessage(result, 'Failed to save assessment.'));
           changed = true;
@@ -307,10 +296,10 @@ function AssessmentBatchEditor({
             current.map(item =>
               item.id === draft.id
                 ? {
-                    ...item,
-                    original: uuid ? { ...body, ...result.data, uuid } : undefined,
-                    savedWithoutId: !uuid,
-                  }
+                  ...item,
+                  original: uuid ? { ...body, ...result.data, uuid } : undefined,
+                  savedWithoutId: !uuid,
+                }
                 : item
             )
           );
@@ -390,44 +379,11 @@ function AssessmentBatchEditor({
                           {rowErrors.title}
                         </p>
                       )}
-                      <details open={!draft.assessment_type || Boolean(rowErrors?.assessment_type)}>
+                      <details open>
                         <summary className='text-muted-foreground cursor-pointer text-xs'>
                           Component details
                         </summary>
                         <div className='space-y-3 pt-3'>
-                          <Select
-                            value={draft.assessment_type}
-                            disabled={rowDisabled}
-                            onValueChange={value =>
-                              patchDraft(draft.id, { assessment_type: value })
-                            }
-                          >
-                            <SelectTrigger
-                              className='w-full'
-                              aria-label={`Assessment ${index + 1} type`}
-                              aria-invalid={Boolean(rowErrors?.assessment_type)}
-                            >
-                              <SelectValue placeholder='Select type' />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {draft.assessment_type &&
-                                !ASSESSMENT_TYPES.includes(draft.assessment_type) && (
-                                  <SelectItem value={draft.assessment_type}>
-                                    {draft.assessment_type}
-                                  </SelectItem>
-                                )}
-                              {ASSESSMENT_TYPES.map(type => (
-                                <SelectItem key={type} value={type}>
-                                  {type}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          {rowErrors?.assessment_type && (
-                            <p role='alert' className='text-destructive text-xs'>
-                              {rowErrors.assessment_type}
-                            </p>
-                          )}
                           <Textarea
                             rows={2}
                             value={draft.description}

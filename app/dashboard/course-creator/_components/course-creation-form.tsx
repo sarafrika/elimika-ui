@@ -1,8 +1,8 @@
 // @ts-nocheck -- pre-existing @hey-api generated-client type drift (see memory: elimika-ui-typecheck)
 'use client';
 
-import { SimpleEditor } from '@/components/tiptap-templates/simple/simple-editor-lazy';
 import { SectionError } from '@/components/data/async-section';
+import { SimpleEditor } from '@/components/tiptap-templates/simple/simple-editor-lazy';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -340,11 +340,25 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
     });
 
     useEffect(() => {
-      setExistingRequirements([
+      if (!targetCourseUuid || !trainingRequirements || !educationRequirements) return;
+      const loadedRequirements = [
         ...(trainingRequirements?.data?.content ?? []),
         ...(educationRequirements ?? []),
-      ]);
-    }, [trainingRequirements, educationRequirements]);
+      ];
+      setExistingRequirements(previous => {
+        const loadedIds = new Set(loadedRequirements.map(requirement => requirement.uuid));
+        // The education API can briefly return stale/empty data after a save. Keep locally
+        // confirmed education rows until that endpoint includes them in its refreshed result.
+        const recentlySavedEducation = previous.filter(
+          requirement =>
+            requirement.requirement_type === 'education' &&
+            requirement.course_uuid === targetCourseUuid &&
+            requirement.uuid &&
+            !loadedIds.has(requirement.uuid)
+        );
+        return [...loadedRequirements, ...recentlySavedEducation];
+      });
+    }, [targetCourseUuid, trainingRequirements, educationRequirements, setExistingRequirements]);
 
     const queryClient = useQueryClient();
     const instructor = useInstructor();
@@ -761,7 +775,7 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
                             {difficultyLevels.flatMap(level =>
                               level.uuid ? (
                                 <SelectItem key={level.uuid} value={level.uuid}>
-                                  {level.display_name || level.name}
+                                  {level.name}
                                 </SelectItem>
                               ) : (
                                 []
@@ -1029,15 +1043,7 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
                     <FormItem className='grid gap-1.5 sm:col-span-2'>
                       <CardTitle className='text-base'>Course description</CardTitle>
                       <FormControl>
-                        {/<[a-z][\s\S]*>/i.test(field.value ?? '') ? (
-                          <SimpleEditor value={field.value} onChange={field.onChange} />
-                        ) : (
-                          <Textarea
-                            rows={3}
-                            placeholder='A short summary shown in the catalogue.'
-                            {...field}
-                          />
-                        )}
+                        <SimpleEditor value={field.value} onChange={field.onChange} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

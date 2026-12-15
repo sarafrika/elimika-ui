@@ -14,6 +14,7 @@ import {
 import Spinner from '@/components/ui/spinner';
 import type { CourseSetupSectionRef } from '@/lib/course-setup';
 import { getErrorMessage } from '@/lib/error-utils';
+import type { GetCourseRequirementsResponse } from '@/services/client/types.gen';
 import {
   getCourseRequirementsQueryKey,
   getCourseTrainingRequirementsQueryKey,
@@ -123,6 +124,23 @@ export function TrainingRequirementsSection({
         path: { courseUuid },
         query: { pageable: {} },
       }),
+    });
+  };
+
+  const removeEducationFromCache = (courseUuid: string, requirementUuid: string) => {
+    const queryKey = getCourseRequirementsQueryKey({
+      path: { courseUuid },
+      query: { pageable: {} },
+    });
+    qc.setQueryData<GetCourseRequirementsResponse>(queryKey, response => {
+      if (!response?.data?.content) return response;
+      return {
+        ...response,
+        data: {
+          ...response.data,
+          content: response.data.content.filter(row => row.uuid !== requirementUuid),
+        },
+      };
     });
   };
 
@@ -303,7 +321,11 @@ export function TrainingRequirementsSection({
     try {
       await deleteRequirementMut.mutateAsync({ courseUuid: targetCourseUuid, requirement: req });
       setExistingRequirements(prev => prev.filter(row => row.uuid !== req.uuid));
-      invalidateRequirements(targetCourseUuid);
+      if (req.storage === 'participation') {
+        removeEducationFromCache(targetCourseUuid, req.uuid);
+      } else {
+        invalidateRequirements(targetCourseUuid);
+      }
       if (editingReqId === req.uuid) cancelEdit();
     } catch (error) {
       toast.error(getErrorMessage(error, 'Failed to delete requirement.'));
@@ -319,14 +341,22 @@ export function TrainingRequirementsSection({
     return [{ id: activeProvider, label: '', education: false, rows: draftsByProvider[activeProvider] }];
   }, [activeProvider, draftsByProvider]);
 
-  const grouped = useMemo(
-    () =>
-      PROVIDERS.map(provider => ({
-        ...provider,
-        rows: existingRequirements.filter(row => row.provided_by === provider.value),
-      })).filter(group => group.rows.length > 0),
-    [existingRequirements]
-  );
+  const grouped = useMemo(() => {
+    const trainingGroups = PROVIDERS.map(provider => ({
+      ...provider,
+      rows: existingRequirements.filter(
+        row => row.provided_by === provider.value && row.requirement_type !== 'education'
+      ),
+    })).filter(group => group.rows.length > 0);
+    const educationRows = existingRequirements.filter(row => row.requirement_type === 'education');
+
+    return educationRows.length > 0
+      ? [
+        ...trainingGroups,
+        { value: 'education', label: 'Educational Qualifications', rows: educationRows },
+      ]
+      : trainingGroups;
+  }, [existingRequirements]);
 
   return (
     <div className='space-y-6'>
@@ -371,21 +401,7 @@ export function TrainingRequirementsSection({
 
           {draftGroups.map(group => (
             <section key={group.id} className='border-border space-y-3 border-t py-4'>
-              <div className='flex flex-wrap items-center justify-between gap-3 px-4'>
-                {group.label && (
-                  <h4 className='text-foreground text-base font-semibold'>{group.label}</h4>
-                )}
-                <Button
-                  type='button'
-                  variant='outline'
-                  size='sm'
-                  disabled={!!savingProvider}
-                  onClick={() => addDraftRow(activeProvider, group.education)}
-                >
-                  <Plus className='h-3.5 w-3.5' />
-                  {group.education ? 'Add new educational requirement' : 'Add requirement'}
-                </Button>
-              </div>
+
               {group.rows.length === 0 ? (
                 <EmptyState
                   variant='compact'
@@ -451,6 +467,22 @@ export function TrainingRequirementsSection({
                   </table>
                 </div>
               )}
+
+              <div className='flex flex-wrap items-center justify-between gap-3 px-4'>
+                {group.label && (
+                  <h4 className='text-foreground text-base font-semibold'>{group.label}</h4>
+                )}
+                <Button
+                  type='button'
+                  variant='outline'
+                  size='sm'
+                  disabled={!!savingProvider}
+                  onClick={() => addDraftRow(activeProvider, group.education)}
+                >
+                  <Plus className='h-3.5 w-3.5' />
+                  {group.education ? 'Add new educational requirement' : 'Add requirement'}
+                </Button>
+              </div>
             </section>
           ))}
 
@@ -495,7 +527,6 @@ export function TrainingRequirementsSection({
           </div>
         </div>
       )}
-
       <div className='flex'>
         {grouped.length > 0 && (
           <div className='space-y-6'>
