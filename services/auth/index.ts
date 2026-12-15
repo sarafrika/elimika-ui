@@ -277,9 +277,9 @@ const config: NextAuthConfig = {
         };
       }
 
-      // Include decoded token information in session
+      // Role and organisation claims only. The session is also served to the browser by
+      // /api/auth/session, so spreading the whole token leaked the refresh token there.
       session.decoded = {
-        ...token,
         realm_access: token.realm_access,
         resource_access: token.resource_access,
         organisation: token.organisation,
