@@ -287,11 +287,11 @@ export type JsonNode = {
   object?: boolean;
   float?: boolean;
   container?: boolean;
+  valueNode?: boolean;
+  missingNode?: boolean;
   nodeType?: NodeTypeEnum;
   string?: boolean;
   integralNumber?: boolean;
-  missingNode?: boolean;
-  valueNode?: boolean;
   pojo?: boolean;
   floatingPointNumber?: boolean;
   short?: boolean;
@@ -2547,10 +2547,6 @@ export type Instructor = {
    */
   readonly review_count?: bigint | null;
   /**
-   * **[READ-ONLY]** Formatted location coordinates as a string. Returns null if location coordinates are not available.
-   */
-  readonly formatted_location?: string | null;
-  /**
    * **[READ-ONLY]** Indicates if the instructor profile is considered complete. Requires bio and professional headline.
    */
   readonly is_profile_complete?: boolean;
@@ -2558,6 +2554,10 @@ export type Instructor = {
    * **[READ-ONLY]** Indicates if the instructor has both latitude and longitude coordinates configured.
    */
   readonly has_location_coordinates?: boolean;
+  /**
+   * **[READ-ONLY]** Formatted location coordinates as a string. Returns null if location coordinates are not available.
+   */
+  readonly formatted_location?: string | null;
 };
 
 /**
@@ -2699,10 +2699,6 @@ export type InstructorProfessionalMembership = {
    * **[READ-ONLY]** Human-readable formatted duration of membership.
    */
   readonly formatted_duration?: string | null;
-  /**
-   * **[READ-ONLY]** Duration of membership calculated from start and end dates, in months.
-   */
-  readonly membership_duration_months?: number | null;
   membership_status?: MembershipStatusEnum;
   /**
    * **[READ-ONLY]** Formatted membership period showing start and end dates.
@@ -2725,6 +2721,10 @@ export type InstructorProfessionalMembership = {
    * **[READ-ONLY]** Indicates if this membership was started within the last 3 years.
    */
   readonly is_recent_membership?: boolean;
+  /**
+   * **[READ-ONLY]** Duration of membership calculated from start and end dates, in months.
+   */
+  readonly membership_duration_months?: number | null;
 };
 
 export type ApiResponseInstructorProfessionalMembership = {
@@ -3368,10 +3368,6 @@ export type Course = {
    */
   readonly is_published?: boolean;
   /**
-   * **[READ-ONLY]** Indicates if the course is currently accepting new student enrollments.
-   */
-  readonly accepts_new_enrollments?: boolean;
-  /**
    * **[READ-ONLY]** Indicates if the course is still in draft mode.
    */
   readonly is_draft?: boolean;
@@ -3383,6 +3379,10 @@ export type Course = {
    * **[READ-ONLY]** Indicates if the course is currently under review.
    */
   readonly is_in_review?: boolean;
+  /**
+   * **[READ-ONLY]** Indicates if the course is currently accepting new student enrollments.
+   */
+  readonly accepts_new_enrollments?: boolean;
   /**
    * **[READ-ONLY]** Human-readable format of total course duration.
    */
@@ -6807,18 +6807,6 @@ export type ScheduledInstance = {
    */
   readonly duration_minutes?: bigint;
   /**
-   * **[READ-ONLY]** Indicates if the scheduled instance can be cancelled.
-   */
-  readonly can_be_cancelled?: boolean;
-  /**
-   * **[READ-ONLY]** Indicates if the scheduled instance can be explicitly started.
-   */
-  readonly can_be_started?: boolean;
-  /**
-   * **[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.
-   */
-  readonly can_be_ended?: boolean;
-  /**
    * **[READ-ONLY]** Human-readable formatted duration.
    */
   readonly duration_formatted?: string;
@@ -6830,6 +6818,18 @@ export type ScheduledInstance = {
    * **[READ-ONLY]** Indicates if the scheduled instance is currently active (ongoing).
    */
   readonly is_currently_active?: boolean;
+  /**
+   * **[READ-ONLY]** Indicates if the scheduled instance can be cancelled.
+   */
+  readonly can_be_cancelled?: boolean;
+  /**
+   * **[READ-ONLY]** Indicates if the scheduled instance can be explicitly started.
+   */
+  readonly can_be_started?: boolean;
+  /**
+   * **[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.
+   */
+  readonly can_be_ended?: boolean;
 };
 
 export type AggregatesDto = {
@@ -8710,10 +8710,6 @@ export type Enrollment = {
    */
   readonly is_active?: boolean;
   /**
-   * **[READ-ONLY]** Indicates if the enrollment can be cancelled.
-   */
-  readonly can_be_cancelled?: boolean;
-  /**
    * **[READ-ONLY]** Indicates if the student attended the class.
    */
   readonly did_attend?: boolean;
@@ -8725,6 +8721,10 @@ export type Enrollment = {
    * **[READ-ONLY]** Human-readable description of the enrollment status.
    */
   readonly status_description?: string;
+  /**
+   * **[READ-ONLY]** Indicates if the enrollment can be cancelled.
+   */
+  readonly can_be_cancelled?: boolean;
 };
 
 /**
@@ -8755,6 +8755,20 @@ export type ApiResponse = {
   data?: unknown;
   message?: string;
   error?: unknown;
+};
+
+/**
+ * Name and code for a copy of an existing course
+ */
+export type CourseDuplicateRequest = {
+  /**
+   * **[OPTIONAL]** The copy's name. Defaults to "Copy of <source name>".
+   */
+  name?: string;
+  /**
+   * **[OPTIONAL]** The copy's course code; must be unique. Defaults to none, because course codes are unique and the source's code is taken.
+   */
+  course_code?: string;
 };
 
 /**
@@ -38945,6 +38959,52 @@ export type UploadCourseIntroVideoResponses = {
 
 export type UploadCourseIntroVideoResponse =
   UploadCourseIntroVideoResponses[keyof UploadCourseIntroVideoResponses];
+
+export type DuplicateCourseData = {
+  body?: CourseDuplicateRequest;
+  path: {
+    /**
+     * UUID of the course to copy
+     */
+    uuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{uuid}/duplicate';
+};
+
+export type DuplicateCourseErrors = {
+  /**
+   * Invalid name or course code
+   */
+  400: ApiResponseCourse;
+  /**
+   * Not the owner of the source course
+   */
+  403: ApiResponseCourse;
+  /**
+   * Source course not found
+   */
+  404: unknown;
+  /**
+   * Course code already in use
+   */
+  409: ApiResponseCourse;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type DuplicateCourseError = DuplicateCourseErrors[keyof DuplicateCourseErrors];
+
+export type DuplicateCourseResponses = {
+  /**
+   * Course duplicated
+   */
+  201: Course;
+};
+
+export type DuplicateCourseResponse = DuplicateCourseResponses[keyof DuplicateCourseResponses];
 
 export type UploadCourseBannerData = {
   body?: {

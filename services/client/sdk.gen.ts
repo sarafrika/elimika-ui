@@ -135,6 +135,7 @@ import {
   declineBookingResponseTransformer,
   depositResponseTransformer,
   documentsResponseTransformer,
+  duplicateCourseResponseTransformer,
   educationResponseTransformer,
   endScheduledInstanceResponseTransformer,
   enrollStudentResponseTransformer,
@@ -1362,6 +1363,9 @@ import type {
   DownloadReceiptErrors,
   DownloadReceiptResponses,
   DownloadResponses,
+  DuplicateCourseData,
+  DuplicateCourseErrors,
+  DuplicateCourseResponses,
   EducationData,
   EducationErrors,
   EducationResponses,
@@ -12060,6 +12064,46 @@ export const uploadCourseIntroVideo = <ThrowOnError extends boolean = false>(
     ...options,
     headers: {
       'Content-Type': null,
+      ...options.headers,
+    },
+  });
+
+/**
+ * Duplicate a course
+ *
+ * Creates a new **draft** course from one of the caller's existing courses, so a creator
+ * can start from it instead of re-entering lessons and assessments.
+ *
+ * **Copied:** course details, categories, lessons (as unpublished drafts) with their
+ * text and link content, quizzes, assignments and practice activities, the assessment
+ * structure and line items, requirements, training requirements, prerequisites and
+ * skill tags. Rubrics are shared and referenced, not copied.
+ *
+ * **Not copied:** media and uploaded files (thumbnail, banner, intro video, uploaded
+ * lesson files, assignment attachments) — upload them again on the copy; enrollments
+ * and learner data; classes and class-specific quizzes, assignments and line items;
+ * approval status; version history; and lessons that were removed from the source course.
+ *
+ * The copy is `draft`, inactive and unapproved, and goes through the normal publish and
+ * approval flow. Its name defaults to "Copy of <source name>" and it has no course code
+ * unless one is given, because course codes are unique.
+ *
+ * **Authorization:** Only the owner of the source course.
+ *
+ */
+export const duplicateCourse = <ThrowOnError extends boolean = false>(
+  options: Options<DuplicateCourseData, ThrowOnError>
+) =>
+  (options.client ?? client).post<DuplicateCourseResponses, DuplicateCourseErrors, ThrowOnError>({
+    responseTransformer: duplicateCourseResponseTransformer,
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{uuid}/duplicate',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
       ...options.headers,
     },
   });

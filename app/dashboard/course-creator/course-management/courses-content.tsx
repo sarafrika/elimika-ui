@@ -73,6 +73,7 @@ import {
   searchTrainingProgramsQueryKey,
 } from '@/services/client/@tanstack/react-query.gen';
 import { isAuthenticatedMediaUrl, toAuthenticatedMediaUrl } from '@/src/lib/media-url';
+import { DuplicateCourseButton } from '@/src/features/course-record/DuplicateCourseButton';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { format, isValid } from 'date-fns';
 import {
@@ -708,6 +709,7 @@ export default function CourseCreatorCoursesContent() {
                     <OfferingRow
                       key={`${offering.type}-${offering.item.uuid ?? titleOf(offering)}`}
                       offering={offering}
+                      creatorUuid={creatorUuid}
                       revenueShares={
                         offering.type === 'courses'
                           ? courseRevenueShares(offering.item)
@@ -957,6 +959,7 @@ function OfferingCount({ count }: { count?: OfferingCountState }) {
 
 function OfferingRow({
   offering,
+  creatorUuid,
   revenueShares,
   revenueSharesPending,
   onRetryRevenueShares,
@@ -964,6 +967,7 @@ function OfferingRow({
   onDelete,
 }: {
   offering: Offering;
+  creatorUuid?: string;
   revenueShares?: ProgramRevenueShares;
   revenueSharesPending: boolean;
   onRetryRevenueShares: () => void;
@@ -1183,6 +1187,14 @@ function OfferingRow({
                       Edit
                     </Link>
                   </DropdownMenuItem>
+                  {offering.type === 'courses' && (
+                    <DuplicateCourseButton
+                      courseUuid={item.uuid}
+                      courseName={title}
+                      creatorUuid={creatorUuid}
+                      menuItem
+                    />
+                  )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     className='text-destructive focus:text-destructive'

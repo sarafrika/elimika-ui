@@ -56,6 +56,8 @@ export interface CourseHeroProps extends CourseBlockAsyncProps {
    * through `toAuthenticatedMediaUrl`. The hero band itself does not draw it.
    */
   imageUrl?: string;
+  /** Intro video opened from the record thumbnail. */
+  introVideoUrl?: string | null;
 
   className?: string;
 }

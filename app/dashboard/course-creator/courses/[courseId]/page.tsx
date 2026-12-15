@@ -20,6 +20,7 @@ import { useBreadcrumb } from '@/context/breadcrumb-provider';
 import { cn } from '@/lib/utils';
 import { CourseRecordPage } from '@/src/features/course-record';
 import { CourseRecordRouteActions } from '@/src/features/dashboard/courses/components/CourseRecordRouteActions';
+import { DuplicateCourseButton } from '@/src/features/course-record/DuplicateCourseButton';
 
 const CATALOGUE_HREF = '/dashboard/course-creator/courses';
 
@@ -49,6 +50,9 @@ export default function CourseCreatorCatalogueCourseRecordRoute() {
         classesHref={`${CATALOGUE_HREF}/available-classes/${courseUuid}`}
         instructorsHref={`${CATALOGUE_HREF}/instructor?courseId=${courseUuid}`}
       />
+      <div className='flex justify-end'>
+        <DuplicateCourseButton courseUuid={courseUuid} courseName='Course' />
+      </div>
       <CourseRecordPage courseUuid={courseUuid} backHref={CATALOGUE_HREF} />
     </div>
   );
