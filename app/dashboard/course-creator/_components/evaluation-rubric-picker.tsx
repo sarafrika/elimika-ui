@@ -18,8 +18,12 @@ import { nextEvaluationPage } from './course-evaluation-utils';
 
 export type SavedEvaluationRubric = AssessmentRubric & { uuid: string };
 
+/** A fixed list to pick from instead of the creator's whole rubric library. */
+export type RubricChoice = { uuid: string; title: string; competencies?: string[] };
+
 type Props = {
   creatorUuid?: string;
+  choices?: readonly RubricChoice[];
   value?: string | null;
   title?: string;
   label: string;
@@ -32,6 +36,7 @@ type Props = {
 
 export function EvaluationRubricPicker({
   creatorUuid,
+  choices,
   value,
   title,
   label,
@@ -50,7 +55,7 @@ export function EvaluationRubricPicker({
             type='button'
             variant='outline'
             className='min-w-0 flex-1 justify-between font-normal'
-            disabled={disabled || !creatorUuid}
+            disabled={disabled || (!choices && !creatorUuid)}
             aria-label={label}
           >
             <span className='truncate'>{value ? title || 'Selected rubric' : emptyLabel}</span>
@@ -58,7 +63,17 @@ export function EvaluationRubricPicker({
           </Button>
         </PopoverTrigger>
         <PopoverContent align='start' className='w-80 max-w-[calc(100vw-2rem)] p-3'>
-          {open && creatorUuid && (
+          {open && choices && (
+            <FixedRubricChoices
+              choices={choices}
+              value={value}
+              onSelect={choice => {
+                onChange(choice ? ({ uuid: choice.uuid, title: choice.title } as SavedEvaluationRubric) : null);
+                setOpen(false);
+              }}
+            />
+          )}
+          {open && !choices && creatorUuid && (
             <RubricChoices
               creatorUuid={creatorUuid}
               value={value}
@@ -86,15 +101,69 @@ export function EvaluationRubricPicker({
   );
 }
 
-function RubricChoices({
+function FixedRubricChoices({
+  choices,
+  value,
+  onSelect,
+}: {
+  choices: readonly RubricChoice[];
+  value?: string | null;
+  onSelect: (choice: RubricChoice | null) => void;
+}) {
+  return (
+    <div className='space-y-2'>
+      <Button
+        type='button'
+        variant='ghost'
+        className='w-full justify-start'
+        onClick={() => onSelect(null)}
+      >
+        No rubric / use fallback
+      </Button>
+      {choices.length === 0 ? (
+        <p className='text-muted-foreground px-2 py-4 text-sm'>
+          No rubrics are linked to the course’s learning outcomes yet.
+        </p>
+      ) : (
+        <div className='max-h-64 overflow-y-auto'>
+          {choices.map(choice => (
+            <Button
+              key={choice.uuid}
+              type='button'
+              variant='ghost'
+              className='h-auto w-full justify-between py-2 text-left font-normal'
+              onClick={() => onSelect(choice)}
+            >
+              <span className='min-w-0'>
+                <span className='block whitespace-normal'>{choice.title}</span>
+                {choice.competencies?.length ? (
+                  <span className='text-muted-foreground block text-xs'>
+                    {choice.competencies.join(', ')}
+                  </span>
+                ) : null}
+              </span>
+              {value === choice.uuid && <Check className='size-4 shrink-0' />}
+            </Button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function RubricChoices({
   creatorUuid,
   value,
+  selectedUuids,
   label,
+  allowNone = true,
   onSelect,
 }: {
   creatorUuid: string;
   value?: string | null;
+  selectedUuids?: readonly string[];
   label: string;
+  allowNone?: boolean;
   onSelect: (rubric: SavedEvaluationRubric | null) => void;
 }) {
   const search = useSearchQuery();
@@ -139,14 +208,16 @@ function RubricChoices({
         aria-label={`Search rubrics for ${label}`}
         placeholder='Search rubrics…'
       />
-      <Button
-        type='button'
-        variant='ghost'
-        className='w-full justify-start'
-        onClick={() => onSelect(null)}
-      >
-        No rubric / use fallback
-      </Button>
+      {allowNone && (
+        <Button
+          type='button'
+          variant='ghost'
+          className='w-full justify-start'
+          onClick={() => onSelect(null)}
+        >
+          No rubric / use fallback
+        </Button>
+      )}
       {query.isLoading ? (
         <Skeleton className='h-24 w-full' />
       ) : failed ? (
@@ -175,7 +246,9 @@ function RubricChoices({
                 <span className='block whitespace-normal'>{rubric.title}</span>
                 <span className='text-muted-foreground block text-xs'>{rubric.rubric_type}</span>
               </span>
-              {value === rubric.uuid && <Check className='size-4 shrink-0' />}
+              {(value === rubric.uuid || selectedUuids?.includes(rubric.uuid)) && (
+                <Check className='size-4 shrink-0' />
+              )}
             </Button>
           ))}
         </div>

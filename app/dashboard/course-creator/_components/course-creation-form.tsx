@@ -39,6 +39,7 @@ import { useOptionalCourseCreator } from '@/context/course-creator-context';
 import { useInstructor } from '@/context/instructor-context';
 import { useDifficultyLevels } from '@/hooks/use-difficultyLevels';
 import { type CourseSetupDrafts, type CourseSetupSectionRef, getCreatedCourse } from '@/lib/course-setup';
+import { CourseOutcomesEditor } from '@/src/features/course-outcomes/course-outcomes-editor';
 import { getErrorMessage, getFieldErrorMessage } from '@/lib/error-utils';
 import { createCategory } from '@/services/client';
 import {
@@ -80,7 +81,6 @@ import {
   courseCreationSchema,
   emptyRequirement,
 } from './course-creation-types';
-import { CourseLearningOutcomes } from './course-learning-outcomes';
 import {
   createEmptyDraftsByProvider,
   type DraftsByProvider,
@@ -134,13 +134,21 @@ export type CourseFormRef = {
 };
 
 // ── Saving overlay ────────────────────────────────────────────────────────────
-type SaveStage = 'course' | 'requirements' | 'prerequisites' | 'skills' | 'redirecting' | null;
+type SaveStage =
+  | 'course'
+  | 'outcomes'
+  | 'requirements'
+  | 'prerequisites'
+  | 'skills'
+  | 'redirecting'
+  | null;
 
 function SavingOverlay({ stage, isUpdate }: { stage: SaveStage; isUpdate: boolean }) {
   if (!stage) return null;
 
   const steps: { key: SaveStage; label: string }[] = [
     { key: 'course', label: isUpdate ? 'Saving your course…' : 'Creating your course…' },
+    { key: 'outcomes', label: 'Saving learning outcomes…' },
     { key: 'requirements', label: 'Saving training requirements…' },
     { key: 'prerequisites', label: 'Saving prerequisite courses…' },
     { key: 'skills', label: 'Saving skill tags…' },
@@ -229,6 +237,7 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
     const requirementsSaveRef = useRef<CourseSetupSectionRef>(null);
     const prerequisitesSaveRef = useRef<CourseSetupSectionRef>(null);
     const skillsSaveRef = useRef<CourseSetupSectionRef>(null);
+    const outcomesSaveRef = useRef<CourseSetupSectionRef>(null);
     const savingRef = useRef(false);
 
     // Controls whether the inline requirement form is visible
@@ -479,6 +488,7 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
     const savePendingSections = async (uuid: string) => {
       const failures: string[] = [];
       for (const section of [
+        { stage: 'outcomes', ref: outcomesSaveRef },
         { stage: 'requirements', ref: requirementsSaveRef },
         { stage: 'prerequisites', ref: prerequisitesSaveRef },
         { stage: 'skills', ref: skillsSaveRef },
@@ -521,6 +531,12 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
 
       if (Math.abs(totalShare - 100) > 0.01) {
         toast.error('Creator and instructor shares must add up to 100%.');
+        return;
+      }
+
+      const outcomesProblem = outcomesSaveRef.current?.validate?.();
+      if (outcomesProblem) {
+        toast.error(outcomesProblem);
         return;
       }
 
@@ -1078,11 +1094,16 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
                 control={form.control}
                 name='objectives'
                 render={({ field, fieldState }) => (
-                  <CourseLearningOutcomes
-                    value={field.value}
-                    onChange={field.onChange}
+                  <CourseOutcomesEditor
+                    courseUuid={targetCourseUuid}
+                    creatorUuid={authorUuid}
+                    objectives={field.value}
+                    onObjectivesChange={field.onChange}
                     onBlur={field.onBlur}
                     error={fieldState.error?.message}
+                    saveRef={outcomesSaveRef}
+                    draftsRef={setupDraftRef}
+                    isSaving={Boolean(saveStage)}
                   />
                 )}
               />

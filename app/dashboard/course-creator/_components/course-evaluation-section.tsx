@@ -50,6 +50,7 @@ import { useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { EvaluationRubricPicker } from './evaluation-rubric-picker';
 import { EvaluationRubricPreview } from './evaluation-rubric-preview';
+import { useOutcomeRubrics } from './outcome-rubrics-picker';
 
 type Props = {
   courseUuid: string;
@@ -62,6 +63,12 @@ type Props = {
 
 type SavedAssessment = CourseAssessment & { uuid: string };
 const cellKey = (lessonUuid: string, assessmentUuid: string) => `${lessonUuid}:${assessmentUuid}`;
+
+/** A component's rubrics in marking order; older responses only carry `rubric_uuid`. */
+function componentRubrics(component: Pick<CourseAssessment, 'rubric_uuid' | 'rubric_uuids'>): string[] {
+  if (component.rubric_uuids?.length) return component.rubric_uuids;
+  return component.rubric_uuid ? [component.rubric_uuid] : [];
+}
 
 export function CourseEvaluationSection(props: Props) {
   if (!props.courseUuid)
@@ -126,7 +133,7 @@ function SavedCourseEvaluationSection({
   const rubricIds = useMemo(() => {
     const ids = new Set<string>();
     assessments.forEach(component => {
-      if (component.rubric_uuid) ids.add(component.rubric_uuid);
+      componentRubrics(component).forEach(rubricUuid => ids.add(rubricUuid));
       lessons.forEach(lesson => {
         const rubricUuid = cells.get(cellKey(lesson.uuid, component.uuid))?.rubric_uuid;
         if (rubricUuid) ids.add(rubricUuid);
@@ -156,6 +163,7 @@ function SavedCourseEvaluationSection({
     chosenTitles.forEach((title, uuid) => titles.set(uuid, title));
     return titles;
   }, [titlesQuery.data, titlesFailed, chosenTitles]);
+  const outcomeRubrics = useOutcomeRubrics(courseUuid);
   const [previewUuid, setPreviewUuid] = useState<string | null>(null);
   const [viewRubricUuid, setViewRubricUuid] = useState('');
   const [savingKey, setSavingKey] = useState<string | null>(null);
@@ -284,16 +292,17 @@ function SavedCourseEvaluationSection({
                           <p className='text-muted-foreground text-xs'>
                             {component.weight_percentage}%
                           </p>
-                          {component.rubric_uuid && (
+                          {componentRubrics(component).map(rubricUuid => (
                             <Button
+                              key={rubricUuid}
                               type='button'
                               variant='link'
-                              className='h-auto p-0 text-xs'
-                              onClick={() => setPreviewUuid(component.rubric_uuid ?? null)}
+                              className='block h-auto p-0 text-xs'
+                              onClick={() => setPreviewUuid(rubricUuid)}
                             >
-                              {rubricTitles.get(component.rubric_uuid) || 'View component rubric'}
+                              {rubricTitles.get(rubricUuid) || 'View component rubric'}
                             </Button>
-                          )}
+                          ))}
                         </TableHead>
                       ))}
                     </TableRow>
@@ -337,13 +346,14 @@ function SavedCourseEvaluationSection({
                               </div>
                               <EvaluationRubricPicker
                                 creatorUuid={courseCreatorUuid}
+                                choices={outcomeRubrics.options}
                                 value={enabled ? cell?.rubric_uuid : undefined}
                                 title={rubricTitles.get(cell?.rubric_uuid ?? '')}
                                 label={label}
                                 emptyLabel={
                                   enabled
-                                    ? component.rubric_uuid
-                                      ? 'Use component rubric'
+                                    ? componentRubrics(component).length
+                                      ? 'Use component rubrics'
                                       : 'No rubric'
                                     : 'None'
                                 }

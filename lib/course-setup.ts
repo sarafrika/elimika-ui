@@ -19,13 +19,31 @@ export type CoursePrerequisiteDraft = {
   isMandatory: boolean;
 };
 
+/** A learning outcome staged in the course editor; `uuid` is set once it has been saved. */
+export type CourseOutcomeDraft = {
+  key: string;
+  uuid?: string;
+  description: string;
+  skill: { uuid: string; name: string } | null;
+  rubrics: { uuid: string; title: string }[];
+};
+
 export type CourseSetupDrafts = {
   skills: CourseSkillDraft[] | null;
   prerequisites: CoursePrerequisiteDraft[] | null;
+  outcomes: CourseOutcomeDraft[] | null;
 };
+
+export const emptyCourseSetupDrafts = (): CourseSetupDrafts => ({
+  skills: null,
+  prerequisites: null,
+  outcomes: null,
+});
 
 export type CourseSetupSectionRef = {
   savePending: (courseUuid: string) => Promise<void>;
+  /** A message when the section's staged changes cannot be saved yet; checked before the course saves. */
+  validate?: () => string | null;
 };
 
 export function getCreatedCourse(response: Course | ApiResponseCourse): Course {

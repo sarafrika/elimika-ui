@@ -280,6 +280,7 @@ import {
   getLessonsForCoursesResponseTransformer,
   getLineItemRevisionsResponseTransformer,
   getLineItemRubricEvaluationResponseTransformer,
+  getLineItemRubricEvaluationsResponseTransformer,
   getLineItemsResponseTransformer,
   getMediaContentTypesResponseTransformer,
   getMineResponseTransformer,
@@ -671,6 +672,7 @@ import {
   uploadProgramThumbnailResponseTransformer,
   uploadSubmissionAttachmentResponseTransformer,
   upsertLineItemRubricEvaluationResponseTransformer,
+  upsertLineItemRubricEvaluationsResponseTransformer,
   upsertLineItemScoreResponseTransformer,
   verifyCourseCreatorDocumentResponseTransformer,
   verifyCourseCreatorResponseTransformer,
@@ -1663,6 +1665,9 @@ import type {
   GetCourseEvaluationPlanData,
   GetCourseEvaluationPlanErrors,
   GetCourseEvaluationPlanResponses,
+  GetCourseLearningOutcomesData,
+  GetCourseLearningOutcomesErrors,
+  GetCourseLearningOutcomesResponses,
   GetCourseLessonData,
   GetCourseLessonErrors,
   GetCourseLessonResponses,
@@ -1869,6 +1874,9 @@ import type {
   GetLineItemRubricEvaluationData,
   GetLineItemRubricEvaluationErrors,
   GetLineItemRubricEvaluationResponses,
+  GetLineItemRubricEvaluationsData,
+  GetLineItemRubricEvaluationsErrors,
+  GetLineItemRubricEvaluationsResponses,
   GetLineItemsData,
   GetLineItemsErrors,
   GetLineItemsResponses,
@@ -2668,6 +2676,9 @@ import type {
   ReorderScoringLevelsData,
   ReorderScoringLevelsErrors,
   ReorderScoringLevelsResponses,
+  ReplaceCourseLearningOutcomesData,
+  ReplaceCourseLearningOutcomesErrors,
+  ReplaceCourseLearningOutcomesResponses,
   ReplaceCoursePrerequisitesData,
   ReplaceCoursePrerequisitesErrors,
   ReplaceCoursePrerequisitesResponses,
@@ -3303,6 +3314,9 @@ import type {
   UpsertLineItemRubricEvaluationData,
   UpsertLineItemRubricEvaluationErrors,
   UpsertLineItemRubricEvaluationResponses,
+  UpsertLineItemRubricEvaluationsData,
+  UpsertLineItemRubricEvaluationsErrors,
+  UpsertLineItemRubricEvaluationsResponses,
   UpsertLineItemScoreData,
   UpsertLineItemScoreErrors,
   UpsertLineItemScoreResponses,
@@ -5838,6 +5852,69 @@ export const replaceCoursePrerequisites = <ThrowOnError extends boolean = false>
   });
 
 /**
+ * List a course's learning outcomes
+ *
+ * In display order. Readable by anyone who can read the course; a course the caller may not read
+ * answers 404. Anonymous visitors may read the outcomes of a public course (published, active,
+ * admin-approved).
+ *
+ * On a live course with a pending edit this returns the live list. The author reads the proposed
+ * list from the draft course (`draft_course_uuid` on the pending edit).
+ *
+ */
+export const getCourseLearningOutcomes = <ThrowOnError extends boolean = false>(
+  options: Options<GetCourseLearningOutcomesData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    GetCourseLearningOutcomesResponses,
+    GetCourseLearningOutcomesErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{uuid}/learning-outcomes',
+    ...options,
+  });
+
+/**
+ * Replace a course's learning outcomes
+ *
+ * Replaces the whole ordered list; an empty list clears it. Course owner only.
+ *
+ * Every outcome needs a description and a competency (`skill_uuid`, from GET /api/v1/skills). An
+ * unknown skill, a newly linked retired skill, an unknown rubric or a rubric listed twice on one
+ * outcome answers 400. Pass an outcome's `uuid` to keep its identifier.
+ *
+ * The course's `objectives` text is rewritten from the list. The rubrics linked here are the only
+ * ones an assessment component or line item of the course may newly attach.
+ *
+ * On a live, approved course the change lands on the course's draft and goes through review like
+ * any other edit; the response is then the draft's list, and `course_uuid` is the draft.
+ *
+ */
+export const replaceCourseLearningOutcomes = <ThrowOnError extends boolean = false>(
+  options: Options<ReplaceCourseLearningOutcomesData, ThrowOnError>
+) =>
+  (options.client ?? client).put<
+    ReplaceCourseLearningOutcomesResponses,
+    ReplaceCourseLearningOutcomesErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{uuid}/learning-outcomes',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
  * Delete training delivery requirement
  *
  * Removes a training delivery requirement from a course.
@@ -6479,7 +6556,7 @@ export const upsertLineItemScore = <ThrowOnError extends boolean = false>(
 /**
  * Get line item rubric evaluation
  *
- * Returns the rubric evaluation for a learner against a rubric-backed gradebook line item.
+ * Returns the learner's evaluation against one of the line item's rubrics: the one named by rubric_uuid, else the first.
  */
 export const getLineItemRubricEvaluation = <ThrowOnError extends boolean = false>(
   options: Options<GetLineItemRubricEvaluationData, ThrowOnError>
@@ -6501,7 +6578,7 @@ export const getLineItemRubricEvaluation = <ThrowOnError extends boolean = false
 /**
  * Upsert line item rubric evaluation
  *
- * Completes or updates the rubric evaluation for a learner against a rubric-backed gradebook line item.
+ * Completes or updates the learner's evaluation against one of the line item's rubrics. Set rubric_uuid when the line item has more than one rubric. The line item is graded once every rubric is completed.
  */
 export const upsertLineItemRubricEvaluation = <ThrowOnError extends boolean = false>(
   options: Options<UpsertLineItemRubricEvaluationData, ThrowOnError>
@@ -6517,6 +6594,54 @@ export const upsertLineItemRubricEvaluation = <ThrowOnError extends boolean = fa
       { scheme: 'bearer', type: 'http' },
     ],
     url: '/api/v1/courses/{courseUuid}/assessments/{assessmentUuid}/line-items/{lineItemUuid}/rubric-evaluations/{enrollmentUuid}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Get line item rubric evaluations
+ *
+ * Returns the learner's evaluation against every rubric on the line item, in marking order, with the combined score once all are completed (sum of points over sum of maximums).
+ */
+export const getLineItemRubricEvaluations = <ThrowOnError extends boolean = false>(
+  options: Options<GetLineItemRubricEvaluationsData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    GetLineItemRubricEvaluationsResponses,
+    GetLineItemRubricEvaluationsErrors,
+    ThrowOnError
+  >({
+    responseTransformer: getLineItemRubricEvaluationsResponseTransformer,
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/assessments/{assessmentUuid}/line-items/{lineItemUuid}/rubric-evaluation-sets/{enrollmentUuid}',
+    ...options,
+  });
+
+/**
+ * Upsert line item rubric evaluations
+ *
+ * Saves the learner's evaluations against several of the line item's rubrics in one go; each names its rubric_uuid and may be a draft (status pending). The line item is graded once every rubric is completed.
+ */
+export const upsertLineItemRubricEvaluations = <ThrowOnError extends boolean = false>(
+  options: Options<UpsertLineItemRubricEvaluationsData, ThrowOnError>
+) =>
+  (options.client ?? client).put<
+    UpsertLineItemRubricEvaluationsResponses,
+    UpsertLineItemRubricEvaluationsErrors,
+    ThrowOnError
+  >({
+    responseTransformer: upsertLineItemRubricEvaluationsResponseTransformer,
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/assessments/{assessmentUuid}/line-items/{lineItemUuid}/rubric-evaluation-sets/{enrollmentUuid}',
     ...options,
     headers: {
       'Content-Type': 'application/json',

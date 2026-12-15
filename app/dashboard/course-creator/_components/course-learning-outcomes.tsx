@@ -6,33 +6,9 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Plus, Target, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { readOutcomeLines, writeOutcomeLines } from '@/src/features/course-outcomes/outcome-text';
 
 type Outcome = { id: number; text: string };
-
-function readOutcomes(value: string): string[] {
-  if (!/<[a-z][\s\S]*>/i.test(value)) return value.split('\n').filter(Boolean);
-
-  const document = new DOMParser().parseFromString(value, 'text/html');
-  document.querySelectorAll('br').forEach(element => element.replaceWith('\n'));
-  document.querySelectorAll('li, p, div, h1, h2, h3, h4, h5, h6').forEach(element => {
-    element.append('\n');
-  });
-  return (document.body.textContent ?? '')
-    .split('\n')
-    .map(text => text.trim())
-    .filter(Boolean);
-}
-
-function writeOutcomes(outcomes: Outcome[]): string {
-  const items = outcomes.filter(outcome => outcome.text.trim());
-  if (!items.length) return '';
-  return `<ul>${items
-    .map(({ text }) => {
-      const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      return `<li>${escaped}</li>`;
-    })
-    .join('')}</ul>`;
-}
 
 export function CourseLearningOutcomes({
   value,
@@ -54,12 +30,12 @@ export function CourseLearningOutcomes({
   useEffect(() => {
     if (value === lastValue.current) return;
     lastValue.current = value;
-    setOutcomes(readOutcomes(value).map(text => ({ id: nextId.current++, text })));
+    setOutcomes(readOutcomeLines(value).map(text => ({ id: nextId.current++, text })));
   }, [value]);
 
   const update = (next: Outcome[]) => {
     setOutcomes(next);
-    const serialized = writeOutcomes(next);
+    const serialized = writeOutcomeLines(next.map(outcome => outcome.text));
     lastValue.current = serialized;
     onChange(serialized);
   };

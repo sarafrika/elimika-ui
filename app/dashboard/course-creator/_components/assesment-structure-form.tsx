@@ -50,8 +50,8 @@ import type {
 import { LinkItemsModal } from './assesment-link-items';
 import { AssessmentLinkedTasks } from './assessment-linked-tasks';
 import { CoursePassMarkForm } from './course-pass-mark-form';
-import { EvaluationRubricPicker } from './evaluation-rubric-picker';
 import { EvaluationRubricPreview } from './evaluation-rubric-preview';
+import { OutcomeRubricsPicker } from './outcome-rubrics-picker';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -103,13 +103,21 @@ type AssessmentDraft = {
   description: string;
   weight_percentage: number | '';
   per_lesson: boolean;
-  rubric_uuid: string | null;
-  rubricTitle?: string;
+  rubric_uuids: string[];
   sync_class_attendance: boolean;
   savedWithoutId?: boolean;
 };
 
 type DraftErrors = Partial<Record<'title' | 'weight_percentage', string>>;
+
+/** A component's rubrics in marking order; older responses only carry `rubric_uuid`. */
+function componentRubrics(assessment?: Assessment): string[] {
+  if (assessment?.rubric_uuids?.length) return [...assessment.rubric_uuids];
+  return assessment?.rubric_uuid ? [assessment.rubric_uuid] : [];
+}
+
+const sameRubrics = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((uuid, index) => uuid === b[index]);
 
 function newAssessmentDraft(assessment?: Assessment): AssessmentDraft {
   return {
@@ -119,14 +127,13 @@ function newAssessmentDraft(assessment?: Assessment): AssessmentDraft {
     description: assessment?.description ?? '',
     weight_percentage: assessment?.weight_percentage ?? '',
     per_lesson: assessment ? assessment.per_lesson === true : true,
-    rubric_uuid: assessment?.rubric_uuid ?? null,
+    rubric_uuids: componentRubrics(assessment),
     sync_class_attendance: assessment?.sync_class_attendance ?? false,
   };
 }
 
 function AssessmentBatchEditor({
   courseUuid,
-  createdBy,
   assessments,
   editing,
   onCancel,
@@ -261,7 +268,7 @@ function AssessmentBatchEditor({
           weight_percentage: Number(draft.weight_percentage),
           is_required: draft.original?.is_required ?? true,
           aggregation_strategy: draft.original?.aggregation_strategy,
-          rubric_uuid: draft.rubric_uuid,
+          rubric_uuids: draft.rubric_uuids,
           sync_class_attendance: draft.sync_class_attendance,
           per_lesson: draft.per_lesson,
         };
@@ -272,7 +279,7 @@ function AssessmentBatchEditor({
           body.description === (draft.original.description ?? '') &&
           body.weight_percentage === draft.original.weight_percentage &&
           body.per_lesson === (draft.original.per_lesson ?? false) &&
-          body.rubric_uuid === (draft.original.rubric_uuid ?? null) &&
+          sameRubrics(draft.rubric_uuids, componentRubrics(draft.original)) &&
           body.sync_class_attendance === (draft.original.sync_class_attendance ?? false)
         )
           continue;
@@ -442,20 +449,15 @@ function AssessmentBatchEditor({
                     </td>
                     <UnavailableCell />
                     <td className='min-w-64 space-y-3 px-3 py-4'>
-                      <EvaluationRubricPicker
-                        creatorUuid={createdBy}
-                        value={draft.rubric_uuid}
-                        title={draft.rubricTitle ?? rubricTitles.get(draft.rubric_uuid ?? '')}
-                        label={`Scoring rubric for assessment ${index + 1}`}
-                        emptyLabel='None / select rubric'
+                      <OutcomeRubricsPicker
+                        courseUuid={courseUuid}
+                        value={draft.rubric_uuids}
+                        titles={rubricTitles}
+                        label={`Scoring rubrics for assessment ${index + 1}`}
+                        emptyLabel='None / select rubrics'
                         disabled={rowDisabled}
                         onPreview={onPreview}
-                        onChange={rubric =>
-                          patchDraft(draft.id, {
-                            rubric_uuid: rubric?.uuid ?? null,
-                            rubricTitle: rubric?.title,
-                          })
-                        }
+                        onChange={rubricUuids => patchDraft(draft.id, { rubric_uuids: rubricUuids })}
                       />
                     </td>
                     <td className='px-3 py-4'>
@@ -677,7 +679,7 @@ export const CourseAssessmentStructure = ({
   const rubricIds = useMemo(
     () =>
       [
-        ...new Set(assessments.flatMap(item => (item.rubric_uuid ? [item.rubric_uuid] : []))),
+        ...new Set(assessments.flatMap(componentRubrics)),
       ].sort(),
     [assessments]
   );
@@ -851,15 +853,21 @@ export const CourseAssessmentStructure = ({
                         <td className='px-3 py-4 font-medium'>{a.weight_percentage}%</td>
                         <UnavailableCell />
                         <td className='min-w-56 px-3 py-4'>
-                          {a.rubric_uuid ? (
-                            <Button
-                              type='button'
-                              variant='link'
-                              className='h-auto max-w-72 p-0 text-left whitespace-normal'
-                              onClick={() => setPreviewUuid(a.rubric_uuid ?? null)}
-                            >
-                              {rubricTitles.get(a.rubric_uuid) || 'View selected rubric'}
-                            </Button>
+                          {componentRubrics(a).length ? (
+                            <ol className='space-y-1'>
+                              {componentRubrics(a).map(rubricUuid => (
+                                <li key={rubricUuid}>
+                                  <Button
+                                    type='button'
+                                    variant='link'
+                                    className='h-auto max-w-72 p-0 text-left whitespace-normal'
+                                    onClick={() => setPreviewUuid(rubricUuid)}
+                                  >
+                                    {rubricTitles.get(rubricUuid) || 'View selected rubric'}
+                                  </Button>
+                                </li>
+                              ))}
+                            </ol>
                           ) : !a.sync_class_attendance ? (
                             <span className='text-muted-foreground'>None</span>
                           ) : null}

@@ -273,6 +273,7 @@ import type {
   GetLessonsForCoursesResponse,
   GetLineItemRevisionsResponse,
   GetLineItemRubricEvaluationResponse,
+  GetLineItemRubricEvaluationsResponse,
   GetLineItemsResponse,
   GetMediaContentTypesResponse,
   GetMineResponse,
@@ -664,6 +665,7 @@ import type {
   UploadProgramThumbnailResponse,
   UploadSubmissionAttachmentResponse,
   UpsertLineItemRubricEvaluationResponse,
+  UpsertLineItemRubricEvaluationsResponse,
   UpsertLineItemScoreResponse,
   VerifyCourseCreatorDocumentResponse,
   VerifyCourseCreatorResponse,
@@ -2340,6 +2342,36 @@ export const upsertLineItemRubricEvaluationResponseTransformer = async (
   data: any
 ): Promise<UpsertLineItemRubricEvaluationResponse> => {
   data = apiResponseCourseAssessmentLineItemRubricEvaluationSchemaResponseTransformer(data);
+  return data;
+};
+
+const courseAssessmentLineItemRubricEvaluationSetSchemaResponseTransformer = (data: any) => {
+  data.evaluations = data.evaluations.map((item: any) =>
+    courseAssessmentLineItemRubricEvaluationSchemaResponseTransformer(item)
+  );
+  return data;
+};
+
+const apiResponseCourseAssessmentLineItemRubricEvaluationSetSchemaResponseTransformer = (
+  data: any
+) => {
+  if (data.data) {
+    data.data = courseAssessmentLineItemRubricEvaluationSetSchemaResponseTransformer(data.data);
+  }
+  return data;
+};
+
+export const getLineItemRubricEvaluationsResponseTransformer = async (
+  data: any
+): Promise<GetLineItemRubricEvaluationsResponse> => {
+  data = apiResponseCourseAssessmentLineItemRubricEvaluationSetSchemaResponseTransformer(data);
+  return data;
+};
+
+export const upsertLineItemRubricEvaluationsResponseTransformer = async (
+  data: any
+): Promise<UpsertLineItemRubricEvaluationsResponse> => {
+  data = apiResponseCourseAssessmentLineItemRubricEvaluationSetSchemaResponseTransformer(data);
   return data;
 };
 
@@ -7630,6 +7662,13 @@ export const getStudentScheduleResponseTransformer = async (
   return data;
 };
 
+const pageableObjectSchemaResponseTransformer = (data: any) => {
+  if (data.offset) {
+    data.offset = BigInt(data.offset.toString());
+  }
+  return data;
+};
+
 const sessionReportSummarySchemaResponseTransformer = (data: any) => {
   if (data.session_start) {
     data.session_start = new Date(data.session_start);
@@ -7649,24 +7688,17 @@ const sessionReportSummarySchemaResponseTransformer = (data: any) => {
   return data;
 };
 
-const pageableObjectSchemaResponseTransformer = (data: any) => {
-  if (data.offset) {
-    data.offset = BigInt(data.offset.toString());
-  }
-  return data;
-};
-
 const pageSessionReportSummarySchemaResponseTransformer = (data: any) => {
   if (data.totalElements) {
     data.totalElements = BigInt(data.totalElements.toString());
+  }
+  if (data.pageable) {
+    data.pageable = pageableObjectSchemaResponseTransformer(data.pageable);
   }
   if (data.content) {
     data.content = data.content.map((item: any) =>
       sessionReportSummarySchemaResponseTransformer(item)
     );
-  }
-  if (data.pageable) {
-    data.pageable = pageableObjectSchemaResponseTransformer(data.pageable);
   }
   return data;
 };

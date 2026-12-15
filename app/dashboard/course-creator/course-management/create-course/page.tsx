@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import Spinner from '@/components/ui/spinner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCourseCreator } from '@/context/course-creator-context';
-import type { CourseSetupDrafts } from '@/lib/course-setup';
+import { type CourseSetupDrafts, emptyCourseSetupDrafts } from '@/lib/course-setup';
 import {
     deleteAssignmentMutation,
     deleteQuizMutation,
@@ -233,7 +233,7 @@ export default function CreateCoursePage() {
     const [isSavingSection, setIsSavingSection] = useState(false);
     const [finishedPricingCourseId, setFinishedPricingCourseId] = useState<string | null>(null);
     const courseDetailsDraftRef = useRef<CourseCreationFormValues | undefined>(undefined);
-    const courseSetupDraftRef = useRef<CourseSetupDrafts>({ skills: null, prerequisites: null });
+    const courseSetupDraftRef = useRef<CourseSetupDrafts>(emptyCourseSetupDrafts());
     const [requirementDrafts, setRequirementDrafts] = useState(createEmptyDraftsByProvider());
     const [activeRequirementProvider, setActiveRequirementProvider] =
         useState<Provider | null>(null);
