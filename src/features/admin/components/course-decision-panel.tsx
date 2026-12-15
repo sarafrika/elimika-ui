@@ -102,6 +102,11 @@ export function CourseDecisionPanel({
     },
     onError: error => {
       const status = statusOf(error);
+      const message = getErrorMessage(error, `Could not update ${courseName}`);
+      if (status === 409 && /prerequisite/i.test(message)) {
+        toast.error(message);
+        return;
+      }
       if (status === 400) {
         toast.error('The decision was rejected as incomplete — pick an action and try again');
         return;
@@ -110,7 +115,7 @@ export function CourseDecisionPanel({
         toast.error('That course no longer exists');
         return;
       }
-      toast.error(getErrorMessage(error, `Could not update ${courseName}`));
+      toast.error(message);
     },
   });
 

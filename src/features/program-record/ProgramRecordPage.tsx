@@ -563,6 +563,7 @@ export function ProgramRecordPage({
           level: program?.program_type ?? undefined,
           loading: programQ.isLoading,
           imageUrl: program?.thumbnail_url ?? undefined,
+          introVideoUrl: program?.intro_video_url,
           error: programQ.error ?? undefined,
           onRetry: () => void programQ.refetch(),
         }}

@@ -741,6 +741,7 @@ export function CourseRecordPage({
           duration,
           level,
           imageUrl: toAuthenticatedMediaUrl(course?.thumbnail_url) ?? undefined,
+          introVideoUrl: course?.intro_video_url,
           ...asyncProps(record.course),
         }}
         kpiBand={kpiBand}

@@ -128,6 +128,7 @@ import type {
   DeclineBookingResponse,
   DepositResponse,
   DocumentsResponse,
+  DuplicateCourseResponse,
   EducationResponse,
   EndScheduledInstanceResponse,
   EnrollStudentResponse,
@@ -5416,6 +5417,13 @@ export const publishCourseResponseTransformer = async (
 export const uploadCourseIntroVideoResponseTransformer = async (
   data: any
 ): Promise<UploadCourseIntroVideoResponse> => {
+  data = courseSchemaResponseTransformer(data);
+  return data;
+};
+
+export const duplicateCourseResponseTransformer = async (
+  data: any
+): Promise<DuplicateCourseResponse> => {
   data = courseSchemaResponseTransformer(data);
   return data;
 };

@@ -237,6 +237,7 @@ import {
   documents,
   download,
   downloadReceipt,
+  duplicateCourse,
   education,
   endScheduledInstance,
   enrollStudent,
@@ -1543,6 +1544,9 @@ import type {
   DownloadReceiptError,
   DownloadReceiptResponse,
   DownloadResponse,
+  DuplicateCourseData,
+  DuplicateCourseError,
+  DuplicateCourseResponse,
   EducationData,
   EducationError,
   EducationResponse,
@@ -15662,6 +15666,53 @@ export const uploadCourseIntroVideoMutation = (
   > = {
     mutationFn: async fnOptions => {
       const { data } = await uploadCourseIntroVideo({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Duplicate a course
+ *
+ * Creates a new **draft** course from one of the caller's existing courses, so a creator
+ * can start from it instead of re-entering lessons and assessments.
+ *
+ * **Copied:** course details, categories, lessons (as unpublished drafts) with their
+ * text and link content, quizzes, assignments and practice activities, the assessment
+ * structure and line items, requirements, training requirements, prerequisites and
+ * skill tags. Rubrics are shared and referenced, not copied.
+ *
+ * **Not copied:** media and uploaded files (thumbnail, banner, intro video, uploaded
+ * lesson files, assignment attachments) — upload them again on the copy; enrollments
+ * and learner data; classes and class-specific quizzes, assignments and line items;
+ * approval status; version history; and lessons that were removed from the source course.
+ *
+ * The copy is `draft`, inactive and unapproved, and goes through the normal publish and
+ * approval flow. Its name defaults to "Copy of <source name>" and it has no course code
+ * unless one is given, because course codes are unique.
+ *
+ * **Authorization:** Only the owner of the source course.
+ *
+ */
+export const duplicateCourseMutation = (
+  options?: Partial<Options<DuplicateCourseData>>
+): UseMutationOptions<
+  DuplicateCourseResponse,
+  DuplicateCourseError,
+  Options<DuplicateCourseData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    DuplicateCourseResponse,
+    DuplicateCourseError,
+    Options<DuplicateCourseData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await duplicateCourse({
         ...options,
         ...fnOptions,
         throwOnError: true,

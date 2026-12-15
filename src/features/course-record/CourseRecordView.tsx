@@ -6,6 +6,7 @@ import {
   Download,
   GraduationCap,
   Layers,
+  Play,
   type LucideIcon,
   Share2,
   Star,
@@ -26,6 +27,7 @@ import {
 import { AsyncSection } from '@/components/data/async-section';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { VideoPreviewModal } from '@/components/ui/video-preview-modal';
 import { cn } from '@/lib/utils';
 
 import { toAuthenticatedMediaUrl } from '../../lib/media-url';
@@ -280,7 +282,13 @@ export function CourseRecordView({
             ) : null
           }
           facts={facts}
-          media={<HeaderMedia imageUrl={hero.imageUrl} />}
+          media={
+            <HeaderMedia
+              imageUrl={hero.imageUrl}
+              introVideoUrl={hero.introVideoUrl}
+              title={hero.title}
+            />
+          }
           aside={
             <div className='bg-muted/40 flex h-full flex-col gap-3 rounded-[14px] border p-[18px]'>
               <span className={surfaceTheme.sectionLabel}>Your access</span>
@@ -383,22 +391,52 @@ function Chip({
   );
 }
 
-function HeaderMedia({ imageUrl }: { imageUrl?: string }) {
+function HeaderMedia({
+  imageUrl,
+  introVideoUrl,
+  title,
+}: {
+  imageUrl?: string;
+  introVideoUrl?: string | null;
+  title?: string;
+}) {
   const [failed, setFailed] = useState(false);
+  const [videoOpen, setVideoOpen] = useState(false);
   const src = failed ? undefined : imageUrl;
   return (
-    <div className='from-primary/15 via-primary/5 to-muted relative flex h-[140px] items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br md:h-full md:min-h-[160px]'>
-      {src ? (
-        <img
-          src={toAuthenticatedMediaUrl(src) as string}
-          alt=''
-          onError={() => setFailed(true)}
-          className='absolute inset-0 size-full object-cover'
+    <>
+      <div className='from-primary/15 via-primary/5 to-muted relative flex h-[140px] items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br md:h-full md:min-h-[160px]'>
+        {src ? (
+          <img
+            src={toAuthenticatedMediaUrl(src) as string}
+            alt=''
+            onError={() => setFailed(true)}
+            className='absolute inset-0 size-full object-cover'
+          />
+        ) : (
+          <BookOpen className='text-primary/60 size-10' aria-hidden />
+        )}
+        {introVideoUrl ? (
+          <button
+            type='button'
+            aria-label={`Play ${title ?? 'record'} introduction video`}
+            onClick={() => setVideoOpen(true)}
+            className='absolute z-10 inline-flex size-14 items-center justify-center rounded-full border border-white/75 bg-black/35 text-white shadow-lg backdrop-blur-sm transition hover:scale-105 hover:bg-black/55 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none'
+          >
+            <Play className='ml-1 size-6 fill-current' aria-hidden />
+          </button>
+        ) : null}
+      </div>
+      {introVideoUrl ? (
+        <VideoPreviewModal
+          open={videoOpen}
+          onOpenChange={setVideoOpen}
+          title={title}
+          description={`Introduction video for ${title ?? 'this record'}.`}
+          videoUrl={introVideoUrl}
         />
-      ) : (
-        <BookOpen className='text-primary/60 size-10' aria-hidden />
-      )}
-    </div>
+      ) : null}
+    </>
   );
 }
 

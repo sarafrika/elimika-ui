@@ -3839,6 +3839,27 @@ export const zApiResponse = z.object({
 });
 
 /**
+ * Name and code for a copy of an existing course
+ */
+export const zCourseDuplicateRequest = z
+  .object({
+    name: z
+      .string()
+      .min(0)
+      .max(255)
+      .describe('**[OPTIONAL]** The copy\'s name. Defaults to "Copy of <source name>".')
+      .optional(),
+    course_code: z
+      .string()
+      .regex(/^[A-Za-z0-9][A-Za-z0-9-]{1,29}$/)
+      .describe(
+        "**[OPTIONAL]** The copy's course code; must be unique. Defaults to none, because course codes are unique and the source's code is taken."
+      )
+      .optional(),
+  })
+  .describe('Name and code for a copy of an existing course');
+
+/**
  * Payload for approving or rejecting a course training application
  */
 export const zCourseTrainingApplicationDecisionRequest = z
@@ -10465,11 +10486,11 @@ export const zJsonNode = z.object({
   object: z.boolean().optional(),
   float: z.boolean().optional(),
   container: z.boolean().optional(),
+  valueNode: z.boolean().optional(),
+  missingNode: z.boolean().optional(),
   nodeType: zNodeTypeEnum.optional(),
   string: z.boolean().optional(),
   integralNumber: z.boolean().optional(),
-  missingNode: z.boolean().optional(),
-  valueNode: z.boolean().optional(),
   pojo: z.boolean().optional(),
   floatingPointNumber: z.boolean().optional(),
   short: z.boolean().optional(),
@@ -13030,7 +13051,6 @@ export const zInstructor = z
       })
       .readonly()
       .nullish(),
-    formatted_location: z.string().readonly().nullish(),
     is_profile_complete: z
       .boolean()
       .describe(
@@ -13045,6 +13065,7 @@ export const zInstructor = z
       )
       .readonly()
       .optional(),
+    formatted_location: z.string().readonly().nullish(),
   })
   .describe('Instructor profile including location data for educational service delivery');
 
@@ -13270,13 +13291,6 @@ export const zInstructorProfessionalMembership = z
       .readonly()
       .optional(),
     formatted_duration: z.string().readonly().nullish(),
-    membership_duration_months: z
-      .number()
-      .int()
-      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
-      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
-      .readonly()
-      .nullish(),
     membership_status: zMembershipStatusEnum.optional(),
     membership_period: z.string().readonly().nullish(),
     is_long_standing_member: z
@@ -13296,6 +13310,13 @@ export const zInstructorProfessionalMembership = z
       .describe('**[READ-ONLY]** Indicates if this membership was started within the last 3 years.')
       .readonly()
       .optional(),
+    membership_duration_months: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .readonly()
+      .nullish(),
   })
   .describe(
     'Professional membership record for instructors including associations, industry bodies, and certification organizations'
@@ -14352,13 +14373,6 @@ export const zCourse = z
       .describe('**[READ-ONLY]** Indicates if the course is published and discoverable.')
       .readonly()
       .optional(),
-    accepts_new_enrollments: z
-      .boolean()
-      .describe(
-        '**[READ-ONLY]** Indicates if the course is currently accepting new student enrollments.'
-      )
-      .readonly()
-      .optional(),
     is_draft: z
       .boolean()
       .describe('**[READ-ONLY]** Indicates if the course is still in draft mode.')
@@ -14372,6 +14386,13 @@ export const zCourse = z
     is_in_review: z
       .boolean()
       .describe('**[READ-ONLY]** Indicates if the course is currently under review.')
+      .readonly()
+      .optional(),
+    accepts_new_enrollments: z
+      .boolean()
+      .describe(
+        '**[READ-ONLY]** Indicates if the course is currently accepting new student enrollments.'
+      )
       .readonly()
       .optional(),
     total_duration_display: z
@@ -16725,21 +16746,6 @@ export const zScheduledInstance = z
       .describe('**[READ-ONLY]** Duration of the scheduled instance in minutes.')
       .readonly()
       .optional(),
-    can_be_cancelled: z
-      .boolean()
-      .describe('**[READ-ONLY]** Indicates if the scheduled instance can be cancelled.')
-      .readonly()
-      .optional(),
-    can_be_started: z
-      .boolean()
-      .describe('**[READ-ONLY]** Indicates if the scheduled instance can be explicitly started.')
-      .readonly()
-      .optional(),
-    can_be_ended: z
-      .boolean()
-      .describe('**[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.')
-      .readonly()
-      .optional(),
     duration_formatted: z
       .string()
       .describe('**[READ-ONLY]** Human-readable formatted duration.')
@@ -16755,6 +16761,21 @@ export const zScheduledInstance = z
       .describe(
         '**[READ-ONLY]** Indicates if the scheduled instance is currently active (ongoing).'
       )
+      .readonly()
+      .optional(),
+    can_be_cancelled: z
+      .boolean()
+      .describe('**[READ-ONLY]** Indicates if the scheduled instance can be cancelled.')
+      .readonly()
+      .optional(),
+    can_be_started: z
+      .boolean()
+      .describe('**[READ-ONLY]** Indicates if the scheduled instance can be explicitly started.')
+      .readonly()
+      .optional(),
+    can_be_ended: z
+      .boolean()
+      .describe('**[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.')
       .readonly()
       .optional(),
   })
@@ -17856,11 +17877,6 @@ export const zEnrollment = z
       .describe('**[READ-ONLY]** Indicates if the enrollment is still active (not cancelled).')
       .readonly()
       .optional(),
-    can_be_cancelled: z
-      .boolean()
-      .describe('**[READ-ONLY]** Indicates if the enrollment can be cancelled.')
-      .readonly()
-      .optional(),
     did_attend: z
       .boolean()
       .describe('**[READ-ONLY]** Indicates if the student attended the class.')
@@ -17874,6 +17890,11 @@ export const zEnrollment = z
     status_description: z
       .string()
       .describe('**[READ-ONLY]** Human-readable description of the enrollment status.')
+      .readonly()
+      .optional(),
+    can_be_cancelled: z
+      .boolean()
+      .describe('**[READ-ONLY]** Indicates if the enrollment can be cancelled.')
       .readonly()
       .optional(),
   })
@@ -31301,6 +31322,17 @@ export const zUploadCourseIntroVideoPath = z.object({
  * Introduction video uploaded successfully
  */
 export const zUploadCourseIntroVideoResponse = zCourse;
+
+export const zDuplicateCourseBody = zCourseDuplicateRequest;
+
+export const zDuplicateCoursePath = z.object({
+  uuid: z.string().uuid().describe('UUID of the course to copy'),
+});
+
+/**
+ * Course duplicated
+ */
+export const zDuplicateCourseResponse = zCourse;
 
 export const zUploadCourseBannerBody = z.object({
   banner: z
