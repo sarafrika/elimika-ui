@@ -329,10 +329,63 @@ const CourseBrandingForm = forwardRef<CourseFormRef, CourseFormProps>(
       });
     };
 
+    // Save also uploads any file the creator picked but did not upload with its own button;
+    // otherwise the staged preview looked saved while nothing reached the server.
+    const uploadPendingMedia = async (): Promise<boolean> => {
+      if (!editingCourseId) return true;
+      const path = { uuid: editingCourseId };
+      const uploads = [
+        pendingThumbnail.file && {
+          key: 'thumbnail' as const,
+          run: (file: File) => courseThumbnailMutation.mutateAsync({ body: { thumbnail: file }, path }),
+          file: pendingThumbnail.file,
+          setPreview: setThumbnailPreview,
+          clear: clearPendingThumbnail,
+        },
+        pendingBanner.file && {
+          key: 'banner' as const,
+          run: (file: File) => courseBannerMutation.mutateAsync({ body: { banner: file }, path }),
+          file: pendingBanner.file,
+          setPreview: setBannerPreview,
+          clear: clearPendingBanner,
+        },
+        pendingVideo.file && {
+          key: 'intro_video' as const,
+          run: (file: File) =>
+            courseIntroVideoMutation.mutateAsync({ body: { intro_video: file }, path }),
+          file: pendingVideo.file,
+          setPreview: setVideoPreview,
+          clear: clearPendingVideo,
+        },
+      ].filter(upload => !!upload);
+
+      for (const upload of uploads) {
+        try {
+          const data = await upload.run(upload.file);
+          const result = asRecord(data);
+          if (result?.error || result?.success === false) {
+            toast.error(getErrorMessage(data, 'Upload failed.'));
+            return false;
+          }
+          // @ts-ignore
+          const uploadedUrl = getUploadedUrl(data?.data, `${upload.key}_url`);
+          if (uploadedUrl) upload.setPreview(uploadedUrl);
+          upload.clear();
+        } catch (error) {
+          toast.error(
+            httpStatusOf(error) === 413 ? 'File too large.' : getErrorMessage(error, 'Upload failed.')
+          );
+          return false;
+        }
+      }
+      return true;
+    };
+
     const updateCourse = useMutation(updateCourseMutation());
 
-    const onSubmit = (data: BrandingFormValues) => {
+    const onSubmit = async (data: BrandingFormValues) => {
       if (!editingCourseId) return;
+      if (!(await uploadPendingMedia())) return false;
 
       return new Promise<boolean>(resolve => {
         const editBody: CourseUpdatePayload = {
@@ -341,6 +394,11 @@ const CourseBrandingForm = forwardRef<CourseFormRef, CourseFormProps>(
           // is published. This previously demoted a live course to draft just for a theme
           // colour change.
           ...initialValues,
+          // Media is saved by its own upload endpoints. Sending the possibly stale URLs from
+          // initialValues ('' when there was none) would overwrite a just-uploaded file.
+          thumbnail_url: undefined,
+          banner_url: undefined,
+          intro_video_url: undefined,
           welcome_message: data?.welcome_message,
           theme_color: data?.theme_color,
         };
