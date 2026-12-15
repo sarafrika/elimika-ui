@@ -316,6 +316,9 @@ export const CoursePricingForm = forwardRef<CourseFormRef, CourseFormProps>(
             course_creator_uuid: authorUuid,
             status: 'draft',
             ...initialValues,
+            // The code is optional: initialValues holds '' for a course without one, which the
+            // API rejects, so send the code only when the course has one.
+            course_code: initialValues?.course_code || undefined,
             is_free: data?.is_free,
             currency: data?.currency,
             price: data.price,
