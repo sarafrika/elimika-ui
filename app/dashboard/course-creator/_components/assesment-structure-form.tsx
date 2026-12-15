@@ -355,7 +355,7 @@ function AssessmentBatchEditor({
           />
         )}
         <div className='overflow-x-auto rounded-md border'>
-          <table className='w-full min-w-[1360px] text-sm'>
+          <table className='w-full min-w-340 text-sm'>
             <caption className='sr-only'>Course assessment components</caption>
             <StructureHeader />
             <tbody className='divide-y'>
@@ -614,7 +614,7 @@ function DeleteConfirmModal({
                 handleDelete();
               }}
               disabled={deleteMut.isPending}
-              className='min-w-[100px]'
+              className='min-w-25'
             >
               {deleteMut.isPending ? (
                 <>
@@ -835,7 +835,7 @@ export const CourseAssessmentStructure = ({
               }
             >
               <div className='overflow-x-auto'>
-                <table className='w-full min-w-[1360px] text-sm'>
+                <table className='w-full min-w-340 text-sm'>
                   <caption className='sr-only'>Course assessment components</caption>
                   <StructureHeader />
                   <tbody className='divide-y'>

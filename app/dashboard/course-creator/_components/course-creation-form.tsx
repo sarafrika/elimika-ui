@@ -34,7 +34,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import Spinner from '@/components/ui/spinner';
-import { Textarea } from '@/components/ui/textarea';
 import { useOptionalCourseCreator } from '@/context/course-creator-context';
 import { useInstructor } from '@/context/instructor-context';
 import { useDifficultyLevels } from '@/hooks/use-difficultyLevels';
@@ -896,7 +895,7 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
                             </Button>
                           </DialogTrigger>
 
-                          <DialogContent className='w-full sm:max-w-[420px]'>
+                          <DialogContent className='w-full sm:max-w-105'>
                             <DialogHeader>
                               <DialogTitle>Add new subject</DialogTitle>
                               <DialogDescription>
@@ -942,7 +941,7 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
                             <DialogFooter>
                               <Button
                                 type='button'
-                                className='min-w-[75px]'
+                                className='min-w-18.75'
                                 onClick={() => {
                                   if (!newSubjectParentUuid) {
                                     toast.error('Select a parent category first.');
@@ -1013,7 +1012,7 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
                               key={uuid}
                               className='bg-muted/50 border-border/70 inline-flex max-w-full items-center gap-2 rounded-md border py-1 pr-1 pl-2.5'
                             >
-                              <span className='text-foreground max-w-[240px] truncate text-xs font-medium'>
+                              <span className='text-foreground max-w-60 truncate text-xs font-medium'>
                                 {cat.name}
                               </span>
 

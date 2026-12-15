@@ -247,7 +247,9 @@ function buildPublicFileEntryResponse(request: NextRequest, entry: PublicFileEnt
   if (entry.contentType) headers.set('content-type', entry.contentType);
   if (entry.contentDisposition) headers.set('content-disposition', entry.contentDisposition);
   headers.set('content-length', String(entry.body.byteLength));
-  return new NextResponse(entry.body.byteLength > 0 ? entry.body : null, {
+  const body = entry.body.byteLength > 0 ? new ArrayBuffer(entry.body.byteLength) : null;
+  if (body) new Uint8Array(body).set(entry.body);
+  return new NextResponse(body, {
     status: entry.status,
     headers,
   });

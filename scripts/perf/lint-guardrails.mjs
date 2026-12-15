@@ -32,24 +32,27 @@ try {
 }
 
 const lineOf = d => {
+  if (d.location?.start?.line !== undefined) return d.location.start.line;
   const offset = d.location?.span?.[0];
   const source = d.location?.sourceCode;
   if (offset === undefined || !source) return 1;
   return Buffer.from(source).subarray(0, offset).toString().split('\n').length;
 };
-const where = d => `${d.location?.path?.file ?? '?'}:${lineOf(d)}`;
+const fileOf = d => typeof d.location?.path === 'string' ? d.location.path : d.location?.path?.file ?? '?';
+const where = d => `${fileOf(d)}:${lineOf(d)}`;
 
 const counts = {};
 const byRuleFile = {};
 const otherErrors = [];
 const otherWarnings = [];
 for (const d of report.diagnostics ?? []) {
-  const rule = d.category === 'plugin' ? ruleByMessage.get(d.description) : undefined;
+  const diagnosticMessage = d.description ?? d.message;
+  const rule = d.category === 'plugin' ? ruleByMessage.get(diagnosticMessage) : undefined;
   if (!rule) {
     (d.severity === 'error' || d.severity === 'fatal' ? otherErrors : otherWarnings).push(d);
     continue;
   }
-  const file = d.location?.path?.file ?? '?';
+  const file = fileOf(d);
   counts[rule] ??= {};
   counts[rule][file] = (counts[rule][file] ?? 0) + 1;
   byRuleFile[`${rule}\u0000${file}`] ??= [];
@@ -84,13 +87,13 @@ for (const [rule, files] of Object.entries(counts)) {
     const allowed = allowlist[rule]?.[file] ?? 0;
     if (count > allowed) {
       failures.push(`${rule}: ${file} has ${count} (allowed ${allowed})`);
-      for (const d of byRuleFile[`${rule}\u0000${file}`]) failures.push(`    ${where(d)}  ${d.description}`);
+      for (const d of byRuleFile[`${rule}\u0000${file}`]) failures.push(`    ${where(d)}  ${d.description ?? d.message}`);
     }
   }
 }
 
-for (const d of otherWarnings) console.warn(`⚠ ${where(d)}  ${d.category}: ${d.description}`);
-for (const d of otherErrors) console.error(`✖ ${where(d)}  ${d.category}: ${d.description}`);
+for (const d of otherWarnings) console.warn(`⚠ ${where(d)}  ${d.category}: ${d.description ?? d.message}`);
+for (const d of otherErrors) console.error(`✖ ${where(d)}  ${d.category}: ${d.description ?? d.message}`);
 
 const ruleNames = [...new Set([...ruleByMessage.values()])].sort();
 let reducible = false;
