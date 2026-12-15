@@ -11,10 +11,10 @@ declare module 'next-auth' {
     user: User & {
       /** The user's unique identifier */
       id: string;
-      /** The api access token. */
-      accessToken: string;
-      /** The OpenID Connect ID token */
-      id_token: string;
+      /** The API access token. Server-side `auth()` only; stripped before the browser sees it. */
+      accessToken?: string;
+      /** The OpenID Connect ID token. Server-side `auth()` only; stripped before the browser sees it. */
+      id_token?: string;
     } & DefaultSession['user'];
     /** Decoded JWT token containing user claims */
     decoded: JWT & {
