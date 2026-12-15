@@ -2,7 +2,7 @@
 
 import type { QueryClient } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
-import { signIn, signOut } from 'next-auth/react';
+import { getSession, signIn, signOut } from 'next-auth/react';
 import { useCallback } from 'react';
 import { CLIENT_QUERY_CACHE_STORAGE_KEY } from '@/lib/query-client';
 import { appStore } from '@/store/app-store';
@@ -37,21 +37,34 @@ function clearClientAuthCache(queryClient: QueryClient) {
   }
 }
 
+const MAX_SIGN_OUT_ATTEMPTS = 3;
+
+// The auth middleware re-issues the session cookie on every /api/proxy response, so a
+// request still in flight when sign-out clears the cookie writes it back and the user stays
+// signed in. Abort queries first, then confirm the session is really gone.
+async function signOutCompletely() {
+  for (let attempt = 0; attempt < MAX_SIGN_OUT_ATTEMPTS; attempt++) {
+    await signOut({ redirect: false });
+    if (!(await getSession())) return;
+  }
+}
+
 export function useLogout() {
   const queryClient = useQueryClient();
 
   return useCallback(
     async ({ callbackUrl = '/', signInAgain, clearDomain, clearProfile }: LogoutOptions = {}) => {
+      await queryClient.cancelQueries();
       clearClientAuthCache(queryClient);
       clearDomain?.();
       clearProfile?.();
+      await signOutCompletely();
       if (signInAgain) {
         // The signOut event has ended the Keycloak session by now, so Keycloak shows its form.
-        await signOut({ redirect: false });
         await signIn('keycloak', { redirectTo: `${window.location.origin}/dashboard` });
         return;
       }
-      await signOut({ callbackUrl });
+      window.location.assign(callbackUrl);
     },
     [queryClient]
   );
