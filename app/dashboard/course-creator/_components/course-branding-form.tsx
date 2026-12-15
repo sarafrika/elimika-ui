@@ -394,6 +394,9 @@ const CourseBrandingForm = forwardRef<CourseFormRef, CourseFormProps>(
           // is published. This previously demoted a live course to draft just for a theme
           // colour change.
           ...initialValues,
+          // The code is optional: initialValues holds '' for a course without one, which the
+          // API rejects, so send the code only when the course has one.
+          course_code: initialValues?.course_code || undefined,
           // Media is saved by its own upload endpoints. Sending the possibly stale URLs from
           // initialValues ('' when there was none) would overwrite a just-uploaded file.
           thumbnail_url: undefined,
