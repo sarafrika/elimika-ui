@@ -306,6 +306,10 @@ export function CoursePrerequisitesEditor({
                         (course): EntityOption => ({
                           value: course.uuid ?? '',
                           label: course.name ?? '',
+                          // The API refuses to approve this course until its prerequisites are approved.
+                          description: course.admin_approved
+                            ? undefined
+                            : 'Not yet approved: it must be approved before this course can be',
                           disabled:
                             course.uuid === courseUuid ||
                             current.some(row => row.courseUuid === course.uuid),
