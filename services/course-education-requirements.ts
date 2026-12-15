@@ -77,7 +77,7 @@ export function courseEducationRequirementsOptions(courseUuid?: string) {
     select: response =>
       (response.data?.content ?? [])
         .filter(row =>
-          row.requirement_type === 'INSTRUCTOR' &&
+          row.requirement_type?.toUpperCase() === 'INSTRUCTOR' &&
           readProgramRequirementText(row.requirement_text).requirement_type === 'education'
         )
         .map(row => educationRecord(row, courseUuid ?? '')),

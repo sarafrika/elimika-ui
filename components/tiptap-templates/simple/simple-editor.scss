@@ -53,6 +53,28 @@ body,
 
 /* 🔲 Wrapper: whole editor including toolbar and editor content */
 .simple-editor-wrapper {
+  --tt-selection-color: color-mix(in srgb, var(--accent) 28%, transparent);
+  --tt-bg-color: var(--card);
+  --tt-bg-color-contrast: var(--border);
+  --tt-color-highlight-gray: color-mix(in srgb, var(--muted-foreground) 22%, transparent);
+  --tt-color-highlight-gray-contrast: var(--muted-foreground);
+  --tt-color-highlight-brown: color-mix(in srgb, var(--foreground) 20%, transparent);
+  --tt-color-highlight-brown-contrast: var(--foreground);
+  --tt-color-highlight-orange: color-mix(in srgb, var(--warning) 26%, transparent);
+  --tt-color-highlight-orange-contrast: var(--warning);
+  --tt-color-highlight-yellow: color-mix(in srgb, var(--warning) 20%, transparent);
+  --tt-color-highlight-yellow-contrast: var(--warning);
+  --tt-color-highlight-green: color-mix(in srgb, var(--success) 22%, transparent);
+  --tt-color-highlight-green-contrast: var(--success);
+  --tt-color-highlight-blue: color-mix(in srgb, var(--primary) 20%, transparent);
+  --tt-color-highlight-blue-contrast: var(--primary);
+  --tt-color-highlight-purple: color-mix(in srgb, var(--accent) 25%, transparent);
+  --tt-color-highlight-purple-contrast: var(--accent);
+  --tt-color-highlight-pink: color-mix(in srgb, var(--accent) 30%, transparent);
+  --tt-color-highlight-pink-contrast: var(--accent);
+  --tt-color-highlight-red: color-mix(in srgb, var(--destructive) 20%, transparent);
+  --tt-color-highlight-red-contrast: var(--destructive);
+
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -82,6 +104,37 @@ body,
   padding: 1.5rem 1.5rem 20vh;
   border: none; /* removed inner border */
   // background-color: white;
+}
+
+.simple-editor-content .tiptap.ProseMirror.simple-editor table {
+  border-collapse: collapse;
+  margin: 1rem 0;
+  table-layout: fixed;
+  width: 100%;
+}
+
+.simple-editor-content .tiptap.ProseMirror.simple-editor th,
+.simple-editor-content .tiptap.ProseMirror.simple-editor td {
+  border: 1px solid var(--border);
+  min-width: 1em;
+  padding: 0.5rem 0.75rem;
+  position: relative;
+  vertical-align: top;
+}
+
+.simple-editor-content .tiptap.ProseMirror.simple-editor th {
+  background: var(--muted);
+  font-weight: 600;
+  text-align: left;
+}
+
+.simple-editor-content .tiptap.ProseMirror.simple-editor .selectedCell::after {
+  background-color: var(--tt-selection-color);
+  content: '';
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+  z-index: 1;
 }
 
 @media screen and (max-width: 490px) {
@@ -150,22 +203,7 @@ body,
 }
 
 /* Selection highlights */
-::selection {
-  background-color: #b3d4fc;
-  color: black;
-}
-
-::-moz-selection {
-  background-color: #b3d4fc;
-  color: black;
-}
-
-.tiptap.ProseMirror.simple-editor ::selection {
-  background-color: #b3d4fc;
-  color: black;
-}
-
-body.dark ::selection {
-  background-color: #4a90e2;
-  color: white;
+.simple-editor-content .tiptap.ProseMirror.simple-editor ::selection {
+  background-color: var(--tt-selection-color);
+  color: var(--foreground);
 }

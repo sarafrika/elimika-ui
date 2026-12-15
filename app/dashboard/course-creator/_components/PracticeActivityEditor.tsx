@@ -2,17 +2,13 @@
 
 import { CourseStatus as PracticeActivityStatus } from '@/lib/course-status';
 
-import { useEffect, useRef, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Trash2 } from 'lucide-react';
-import { z } from 'zod';
+import { SimpleEditor } from '@/components/tiptap-templates/simple/simple-editor-lazy';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import Spinner from '@/components/ui/spinner';
-import { Textarea } from '@/components/ui/textarea';
 import { asRecord, getErrorMessage } from '@/lib/error-utils';
 import {
   createPracticeActivityMutation,
@@ -24,6 +20,10 @@ import {
   ActivityTypeEnum,
   type LessonPracticeActivity,
 } from '@/services/client/types.gen';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { z } from 'zod';
 
 const draftSchema = z.object({
   uuid: z.string().optional(),
@@ -169,9 +169,9 @@ export function PracticeActivityEditor({
     try {
       const response = draft.uuid
         ? await update.mutateAsync({
-            body,
-            path: { courseUuid, lessonUuid, activityUuid: draft.uuid },
-          })
+          body,
+          path: { courseUuid, lessonUuid, activityUuid: draft.uuid },
+        })
         : await create.mutateAsync({ body, path: { courseUuid, lessonUuid } });
       const uuid = savedUuid(response, draft.uuid, kind);
       const savedDraft = {
@@ -257,14 +257,12 @@ export function PracticeActivityEditor({
       </div>
       <div className='space-y-2'>
         <Label htmlFor={`${id}-instructions`}>Instructions</Label>
-        <Textarea
-          id={`${id}-instructions`}
-          rows={3}
+        <SimpleEditor
           value={draft.instructions}
-          disabled={pending}
-          aria-label={`Activity ${index + 1} instructions`}
-          placeholder='What learners do, and how they get feedback.'
-          onChange={event => patch({ instructions: event.target.value })}
+          isEditable={!pending}
+          ariaLabel={`Activity ${index + 1} instructions`}
+          editorId={`${id}-instructions`}
+          onChange={instructions => patch({ instructions })}
         />
       </div>
       {pending ? (
