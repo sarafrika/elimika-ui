@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -105,6 +106,17 @@ function SavedCourseGradingForm({
       ),
     [plan?.lessons]
   );
+  // Lessons are graded only once switched on here; "Grade per lesson" alone grades nothing.
+  const ungradedLessons = useMemo(
+    () =>
+      lessons.filter(lesson =>
+        components.some(component => {
+          const cell = lesson.cells?.[component.index];
+          return !cell || cell.active === false;
+        })
+      ).length,
+    [lessons, components]
+  );
   const [draft, setDraft] = useState<CellDraft | null>(null);
   const [previewUuid, setPreviewUuid] = useState<string | null>(null);
   const update = useMutation(updateCourseEvaluationPlanMutation());
@@ -188,72 +200,93 @@ function SavedCourseGradingForm({
           </p>
         </CardHeader>
         <CardContent>
-          {components.length === 0 || lessons.length === 0 ? (
+          {components.length === 0 ? (
             <EmptyState
               variant='compact'
-              title='No lesson grading cells yet'
-              description='Add lessons and per-lesson assessment components to configure grading.'
+              title='No per-lesson components yet'
+              description='Tick “Grade per lesson” on an assessment component above to grade lessons with it.'
+            />
+          ) : lessons.length === 0 ? (
+            <EmptyState
+              variant='compact'
+              title='Lessons appear here once the course is published'
+              description='Lessons stay in draft until you publish. Then come back here and switch on each lesson you want graded: until you do, instructors cannot score it.'
             />
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Lesson</TableHead>
-                  {components.map(component => (
-                    <TableHead key={component.assessment_uuid} className='min-w-48'>
-                      <span className='block'>{component.title || 'Untitled component'}</span>
-                      <span className='text-muted-foreground text-xs'>
-                        {component.weight_percentage ?? 0}%
-                      </span>
-                    </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {lessons.map(lesson => (
-                  <TableRow key={lesson.lesson_uuid}>
-                    <TableCell className='min-w-48 font-medium'>
-                      {lesson.lesson_number != null && (
-                        <span className='text-muted-foreground mr-2'>{lesson.lesson_number}.</span>
-                      )}
-                      {lesson.title || 'Untitled lesson'}
-                    </TableCell>
-                    {components.map(component => {
-                      const cell = lesson.cells?.[component.index] ?? undefined;
-                      const enabled = Boolean(cell && cell.active !== false);
-                      return (
-                        <TableCell key={component.assessment_uuid}>
-                          <Button
-                            type='button'
-                            variant={enabled ? 'outline' : 'ghost'}
-                            className='w-full'
-                            disabled={update.isPending}
-                            aria-label={`Edit ${lesson.title || 'lesson'} — ${component.title || 'assessment'}`}
-                            onClick={() => {
-                              setPreviewUuid(null);
-                              setDraft({
-                                lessonUuid: lesson.lesson_uuid,
-                                lessonTitle: lesson.title || 'Untitled lesson',
-                                component,
-                                original: cell,
-                                enabled,
-                                rubricUuid: cell?.rubric_uuid ?? '',
-                              });
-                            }}
-                          >
-                            {enabled
-                              ? cell?.rubric_uuid || component.rubric_uuid
-                                ? 'Rubric assigned'
-                                : 'Included'
-                              : 'None'}
-                          </Button>
-                        </TableCell>
-                      );
-                    })}
+            <>
+              {ungradedLessons > 0 && (
+                <Alert className='mb-4'>
+                  <AlertTitle>
+                    {ungradedLessons === 1
+                      ? '1 lesson is not graded yet'
+                      : `${ungradedLessons} lessons are not graded yet`}
+                  </AlertTitle>
+                  <AlertDescription>
+                    “Grade per lesson” does not switch lessons on. Click “None” for each lesson and
+                    tick “Include this lesson”, or instructors will not be able to score it.
+                  </AlertDescription>
+                </Alert>
+              )}
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Lesson</TableHead>
+                    {components.map(component => (
+                      <TableHead key={component.assessment_uuid} className='min-w-48'>
+                        <span className='block'>{component.title || 'Untitled component'}</span>
+                        <span className='text-muted-foreground text-xs'>
+                          {component.weight_percentage ?? 0}%
+                        </span>
+                      </TableHead>
+                    ))}
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {lessons.map(lesson => (
+                    <TableRow key={lesson.lesson_uuid}>
+                      <TableCell className='min-w-48 font-medium'>
+                        {lesson.lesson_number != null && (
+                          <span className='text-muted-foreground mr-2'>{lesson.lesson_number}.</span>
+                        )}
+                        {lesson.title || 'Untitled lesson'}
+                      </TableCell>
+                      {components.map(component => {
+                        const cell = lesson.cells?.[component.index] ?? undefined;
+                        const enabled = Boolean(cell && cell.active !== false);
+                        return (
+                          <TableCell key={component.assessment_uuid}>
+                            <Button
+                              type='button'
+                              variant={enabled ? 'outline' : 'ghost'}
+                              className='w-full'
+                              disabled={update.isPending}
+                              aria-label={`Edit ${lesson.title || 'lesson'} — ${component.title || 'assessment'}`}
+                              onClick={() => {
+                                setPreviewUuid(null);
+                                setDraft({
+                                  lessonUuid: lesson.lesson_uuid,
+                                  lessonTitle: lesson.title || 'Untitled lesson',
+                                  component,
+                                  original: cell,
+                                  enabled,
+                                  rubricUuid: cell?.rubric_uuid ?? '',
+                                });
+                              }}
+                            >
+                              {enabled
+                                ? cell?.rubric_uuid || component.rubric_uuid
+                                  ? 'Rubric assigned'
+                                  : 'Included'
+                                : 'None'}
+                            </Button>
+                          </TableCell>
+                        );
+                      })}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </>
           )}
         </CardContent>
       </Card>

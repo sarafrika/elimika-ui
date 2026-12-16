@@ -117,7 +117,10 @@ function LessonScoring({
   }
   if (!cell) {
     return (
-      <EmptyState title='This lesson has no rubric score set up in the course’s evaluation plan' />
+      <EmptyState
+        title='This lesson has no rubric score set up in the course’s evaluation plan'
+        description='Ask the course creator to switch this lesson on in the course’s grading plan (Assessment Structure). You can score it once they do.'
+      />
     );
   }
   return (
