@@ -280,6 +280,7 @@ import {
   getLessonsForCoursesResponseTransformer,
   getLineItemRevisionsResponseTransformer,
   getLineItemRubricEvaluationResponseTransformer,
+  getLineItemRubricEvaluationsResponseTransformer,
   getLineItemsResponseTransformer,
   getMediaContentTypesResponseTransformer,
   getMineResponseTransformer,
@@ -450,10 +451,10 @@ import {
   listRulesResponseTransformer,
   listSalesResponseTransformer,
   listSentResponseTransformer,
-  listSkills1ResponseTransformer,
   listSkillsResponseTransformer,
   listSourcesResponseTransformer,
   listStatementsResponseTransformer,
+  listTaxonomySkillsResponseTransformer,
   listTeamsResponseTransformer,
   listTrainingApplicationsResponseTransformer,
   listTrainingRateUpdatesResponseTransformer,
@@ -671,6 +672,7 @@ import {
   uploadProgramThumbnailResponseTransformer,
   uploadSubmissionAttachmentResponseTransformer,
   upsertLineItemRubricEvaluationResponseTransformer,
+  upsertLineItemRubricEvaluationsResponseTransformer,
   upsertLineItemScoreResponseTransformer,
   verifyCourseCreatorDocumentResponseTransformer,
   verifyCourseCreatorResponseTransformer,
@@ -1663,6 +1665,9 @@ import type {
   GetCourseEvaluationPlanData,
   GetCourseEvaluationPlanErrors,
   GetCourseEvaluationPlanResponses,
+  GetCourseLearningOutcomesData,
+  GetCourseLearningOutcomesErrors,
+  GetCourseLearningOutcomesResponses,
   GetCourseLessonData,
   GetCourseLessonErrors,
   GetCourseLessonResponses,
@@ -1869,6 +1874,9 @@ import type {
   GetLineItemRubricEvaluationData,
   GetLineItemRubricEvaluationErrors,
   GetLineItemRubricEvaluationResponses,
+  GetLineItemRubricEvaluationsData,
+  GetLineItemRubricEvaluationsErrors,
+  GetLineItemRubricEvaluationsResponses,
   GetLineItemsData,
   GetLineItemsErrors,
   GetLineItemsResponses,
@@ -2488,9 +2496,6 @@ import type {
   ListSkillLevelsData,
   ListSkillLevelsErrors,
   ListSkillLevelsResponses,
-  ListSkills1Data,
-  ListSkills1Errors,
-  ListSkills1Responses,
   ListSkillsData,
   ListSkillsErrors,
   ListSkillsResponses,
@@ -2503,6 +2508,9 @@ import type {
   ListStudentProgramReportsData,
   ListStudentProgramReportsErrors,
   ListStudentProgramReportsResponses,
+  ListTaxonomySkillsData,
+  ListTaxonomySkillsErrors,
+  ListTaxonomySkillsResponses,
   ListTeamsData,
   ListTeamsErrors,
   ListTeamsResponses,
@@ -2602,6 +2610,9 @@ import type {
   RecordSessionData,
   RecordSessionErrors,
   RecordSessionResponses,
+  RefreshCourseFeaturesLocalData,
+  RefreshCourseFeaturesLocalErrors,
+  RefreshCourseFeaturesLocalResponses,
   RegisterAndAcceptData,
   RegisterAndAcceptErrors,
   RegisterAndAcceptResponses,
@@ -2668,6 +2679,9 @@ import type {
   ReorderScoringLevelsData,
   ReorderScoringLevelsErrors,
   ReorderScoringLevelsResponses,
+  ReplaceCourseLearningOutcomesData,
+  ReplaceCourseLearningOutcomesErrors,
+  ReplaceCourseLearningOutcomesResponses,
   ReplaceCoursePrerequisitesData,
   ReplaceCoursePrerequisitesErrors,
   ReplaceCoursePrerequisitesResponses,
@@ -3303,6 +3317,9 @@ import type {
   UpsertLineItemRubricEvaluationData,
   UpsertLineItemRubricEvaluationErrors,
   UpsertLineItemRubricEvaluationResponses,
+  UpsertLineItemRubricEvaluationsData,
+  UpsertLineItemRubricEvaluationsErrors,
+  UpsertLineItemRubricEvaluationsResponses,
   UpsertLineItemScoreData,
   UpsertLineItemScoreErrors,
   UpsertLineItemScoreResponses,
@@ -5838,6 +5855,71 @@ export const replaceCoursePrerequisites = <ThrowOnError extends boolean = false>
   });
 
 /**
+ * List a course's learning outcomes
+ *
+ * In display order. Readable by anyone who can read the course; a course the caller may not read
+ * answers 404. Anonymous visitors may read the outcomes of a public course (published, active,
+ * admin-approved).
+ *
+ * On a live course with a pending edit this returns the live list. The author reads the proposed
+ * list from the draft course (`draft_course_uuid` on the pending edit).
+ *
+ */
+export const getCourseLearningOutcomes = <ThrowOnError extends boolean = false>(
+  options: Options<GetCourseLearningOutcomesData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    GetCourseLearningOutcomesResponses,
+    GetCourseLearningOutcomesErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{uuid}/learning-outcomes',
+    ...options,
+  });
+
+/**
+ * Replace a course's learning outcomes
+ *
+ * Replaces the whole ordered list; an empty list clears it. Course owner only.
+ *
+ * Every outcome needs a description and at least one competency (`skill_uuid`, from
+ * GET /api/v1/skills), each with the rubrics that evidence it. An unknown skill, a newly linked
+ * retired skill, a skill repeated on one outcome, an unknown rubric or a rubric listed twice on one
+ * competency answers 400. Pass an outcome's or competency's `uuid` to keep its identifier.
+ *
+ * The course's `objectives` text is rewritten from the list. The rubrics linked here, across all
+ * outcomes, are the course's master rubric: the only ones an assessment component or line item of
+ * the course may newly attach.
+ *
+ * On a live, approved course the change lands on the course's draft and goes through review like
+ * any other edit; the response is then the draft's list, and `course_uuid` is the draft.
+ *
+ */
+export const replaceCourseLearningOutcomes = <ThrowOnError extends boolean = false>(
+  options: Options<ReplaceCourseLearningOutcomesData, ThrowOnError>
+) =>
+  (options.client ?? client).put<
+    ReplaceCourseLearningOutcomesResponses,
+    ReplaceCourseLearningOutcomesErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{uuid}/learning-outcomes',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
  * Delete training delivery requirement
  *
  * Removes a training delivery requirement from a course.
@@ -6479,7 +6561,7 @@ export const upsertLineItemScore = <ThrowOnError extends boolean = false>(
 /**
  * Get line item rubric evaluation
  *
- * Returns the rubric evaluation for a learner against a rubric-backed gradebook line item.
+ * Returns the learner's evaluation against one of the line item's rubrics: the one named by rubric_uuid, else the first.
  */
 export const getLineItemRubricEvaluation = <ThrowOnError extends boolean = false>(
   options: Options<GetLineItemRubricEvaluationData, ThrowOnError>
@@ -6501,7 +6583,7 @@ export const getLineItemRubricEvaluation = <ThrowOnError extends boolean = false
 /**
  * Upsert line item rubric evaluation
  *
- * Completes or updates the rubric evaluation for a learner against a rubric-backed gradebook line item.
+ * Completes or updates the learner's evaluation against one of the line item's rubrics. Set rubric_uuid when the line item has more than one rubric. The line item is graded once every rubric is completed.
  */
 export const upsertLineItemRubricEvaluation = <ThrowOnError extends boolean = false>(
   options: Options<UpsertLineItemRubricEvaluationData, ThrowOnError>
@@ -6517,6 +6599,54 @@ export const upsertLineItemRubricEvaluation = <ThrowOnError extends boolean = fa
       { scheme: 'bearer', type: 'http' },
     ],
     url: '/api/v1/courses/{courseUuid}/assessments/{assessmentUuid}/line-items/{lineItemUuid}/rubric-evaluations/{enrollmentUuid}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Get line item rubric evaluations
+ *
+ * Returns the learner's evaluation against every rubric on the line item, in marking order, with the combined score once all are completed (sum of points over sum of maximums).
+ */
+export const getLineItemRubricEvaluations = <ThrowOnError extends boolean = false>(
+  options: Options<GetLineItemRubricEvaluationsData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    GetLineItemRubricEvaluationsResponses,
+    GetLineItemRubricEvaluationsErrors,
+    ThrowOnError
+  >({
+    responseTransformer: getLineItemRubricEvaluationsResponseTransformer,
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/assessments/{assessmentUuid}/line-items/{lineItemUuid}/rubric-evaluation-sets/{enrollmentUuid}',
+    ...options,
+  });
+
+/**
+ * Upsert line item rubric evaluations
+ *
+ * Saves the learner's evaluations against several of the line item's rubrics in one go; each names its rubric_uuid and may be a draft (status pending). The line item is graded once every rubric is completed.
+ */
+export const upsertLineItemRubricEvaluations = <ThrowOnError extends boolean = false>(
+  options: Options<UpsertLineItemRubricEvaluationsData, ThrowOnError>
+) =>
+  (options.client ?? client).put<
+    UpsertLineItemRubricEvaluationsResponses,
+    UpsertLineItemRubricEvaluationsErrors,
+    ThrowOnError
+  >({
+    responseTransformer: upsertLineItemRubricEvaluationsResponseTransformer,
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/assessments/{assessmentUuid}/line-items/{lineItemUuid}/rubric-evaluation-sets/{enrollmentUuid}',
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -15153,6 +15283,27 @@ export const syncDocument = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Refresh course feature tables now (local profile only)
+ *
+ * Platform admin. Rewrites course_learning_stats and course_co_enrolments, exactly as the nightly CourseFeatureRefreshJob does. Exists only when the `local` profile is active.
+ */
+export const refreshCourseFeaturesLocal = <ThrowOnError extends boolean = false>(
+  options?: Options<RefreshCourseFeaturesLocalData, ThrowOnError>
+) =>
+  (options?.client ?? client).post<
+    RefreshCourseFeaturesLocalResponses,
+    RefreshCourseFeaturesLocalErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/admin/recommendations/features/refresh',
+    ...options,
+  });
+
+/**
  * Moderate training program approval
  */
 export const moderateProgram = <ThrowOnError extends boolean = false>(
@@ -16695,11 +16846,15 @@ export const getMine = <ThrowOnError extends boolean = false>(
  *
  * Active skills only, for tag pickers. q matches names, slugs and aliases in memory over the small curated list: an exact match first, then names starting with q, then any containing it. Without q, skills are in name order. limit is 1-500 (default 50).
  */
-export const listSkills1 = <ThrowOnError extends boolean = false>(
-  options?: Options<ListSkills1Data, ThrowOnError>
+export const listTaxonomySkills = <ThrowOnError extends boolean = false>(
+  options?: Options<ListTaxonomySkillsData, ThrowOnError>
 ) =>
-  (options?.client ?? client).get<ListSkills1Responses, ListSkills1Errors, ThrowOnError>({
-    responseTransformer: listSkills1ResponseTransformer,
+  (options?.client ?? client).get<
+    ListTaxonomySkillsResponses,
+    ListTaxonomySkillsErrors,
+    ThrowOnError
+  >({
+    responseTransformer: listTaxonomySkillsResponseTransformer,
     security: [
       { scheme: 'bearer', type: 'http' },
       { scheme: 'bearer', type: 'http' },

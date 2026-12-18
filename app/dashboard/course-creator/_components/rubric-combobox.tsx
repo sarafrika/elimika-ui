@@ -1,10 +1,9 @@
 'use client';
 
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Check, Globe } from 'lucide-react';
-import { type EntityOption, EntityCombobox } from '@/components/search/entity-combobox';
+import { useQuery } from '@tanstack/react-query';
+import { Check } from 'lucide-react';
+import { EntityCombobox, type EntityOption } from '@/components/search/entity-combobox';
 import { CommandGroup, CommandItem } from '@/components/ui/command';
-import { extractPage } from '@/lib/api-helpers';
 import { STALE_TIMES } from '@/lib/query-client';
 import { withQ } from '@/lib/search/params';
 import { cn } from '@/lib/utils';
@@ -12,7 +11,6 @@ import type { AssessmentRubric } from '@/services/client';
 import {
   getAssessmentRubricByUuidOptions,
   searchAssessmentRubricsOptions,
-  searchPublicRubricsOptions,
 } from '@/services/client/@tanstack/react-query.gen';
 
 const PAGE = { page: 0, size: 20 };
@@ -34,8 +32,8 @@ function rubricOptions(rubrics: readonly AssessmentRubric[] | undefined): Entity
 
 /**
  * A rubric picker for course creators: their own rubrics searched through `q` on
- * `/rubrics/search`, plus a "Public rubrics" group from discovery search, since a creator may
- * use their own rubrics or public ones. Nothing is loaded until the picker opens.
+ * `/rubrics/search`. Rubrics are private to their author, so nothing else is offered.
+ * Nothing is loaded until the picker opens.
  */
 export function RubricCombobox({
   creatorUuid,
@@ -59,7 +57,7 @@ export function RubricCombobox({
   className?: string;
   'aria-label'?: string;
 }) {
-  // The selected rubric may be on another page, or someone else's public rubric.
+  // The selected rubric may be on another page of results.
   const selectedQuery = useQuery({
     ...getAssessmentRubricByUuidOptions({ path: { uuid: value ?? '' } }),
     enabled: Boolean(value),
@@ -101,55 +99,8 @@ export function RubricCombobox({
               </CommandItem>
             </CommandGroup>
           ) : null}
-          <PublicRubricsGroup q={q} creatorUuid={creatorUuid} value={value} onSelect={select} />
         </>
       )}
     />
-  );
-}
-
-/** Public rubrics by other creators, searched with the same term. */
-function PublicRubricsGroup({
-  q,
-  creatorUuid,
-  value,
-  onSelect,
-}: {
-  q: string | undefined;
-  creatorUuid: string | undefined;
-  value: string | null | undefined;
-  onSelect: (value: string, option: EntityOption | undefined) => void;
-}) {
-  const query = useQuery({
-    ...searchPublicRubricsOptions({ query: { ...(q ? { q } : {}), pageable: PAGE } }),
-    placeholderData: keepPreviousData,
-    staleTime: STALE_TIMES.entity,
-  });
-  const options = rubricOptions(
-    extractPage<AssessmentRubric>(query.data).items.filter(
-      rubric => rubric.course_creator_uuid !== creatorUuid
-    )
-  );
-  if (options.length === 0) return null;
-
-  return (
-    <CommandGroup heading='Public rubrics'>
-      {options.map(option => (
-        <CommandItem
-          key={option.value}
-          value={`public:${option.value}`}
-          onSelect={() => onSelect(option.value, option)}
-        >
-          <Check className={cn('size-4', option.value === value ? 'opacity-100' : 'opacity-0')} />
-          <Globe aria-hidden className='text-muted-foreground size-3.5' />
-          <div className='min-w-0'>
-            <p className='truncate'>{option.label}</p>
-            {option.description ? (
-              <p className='text-muted-foreground truncate text-xs'>{option.description}</p>
-            ) : null}
-          </div>
-        </CommandItem>
-      ))}
-    </CommandGroup>
   );
 }

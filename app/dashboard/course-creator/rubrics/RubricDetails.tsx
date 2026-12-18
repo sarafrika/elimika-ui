@@ -1,6 +1,6 @@
 'use client';
 
-import { Edit2, Globe, LockIcon, Trash2 } from 'lucide-react';
+import { Edit2, Trash2 } from 'lucide-react';
 import { useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -62,18 +62,6 @@ export function RubricDetails({
                   <span className='text-foreground font-medium'>{rubric.rubric_category}</span>
                 </span>
               )}
-              <span className='flex items-center gap-1'>
-                {rubric.is_public ? (
-                  <>
-                    <Globe size={12} /> <span className='text-foreground font-medium'>Public</span>
-                  </>
-                ) : (
-                  <>
-                    <LockIcon size={12} />{' '}
-                    <span className='text-foreground font-medium'>Private</span>
-                  </>
-                )}
-              </span>
               {rubric.total_weight != null && (
                 <span>
                   Weight: <span className='text-foreground font-medium'>{rubric.total_weight}</span>

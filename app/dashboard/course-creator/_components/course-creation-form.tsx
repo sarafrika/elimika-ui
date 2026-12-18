@@ -1,6 +1,24 @@
 // @ts-nocheck -- pre-existing @hey-api generated-client type drift (see memory: elimika-ui-typecheck)
 'use client';
 
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CheckCircle2, Loader2, Plus, XIcon } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import {
+  type Dispatch,
+  forwardRef,
+  type ReactNode,
+  type RefObject,
+  type SetStateAction,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { toast } from 'sonner';
 import { SectionError } from '@/components/data/async-section';
 import { SimpleEditor } from '@/components/tiptap-templates/simple/simple-editor-lazy';
 import { Button } from '@/components/ui/button';
@@ -51,36 +69,18 @@ import {
 } from '@/services/client/@tanstack/react-query.gen';
 import type { Course } from '@/services/client/types.gen';
 import {
-  courseEducationRequirementsOptions,
   type CourseRequirementRecord,
+  courseEducationRequirementsOptions,
 } from '@/services/course-education-requirements';
 import { allCourseTrainingRequirementsOptions } from '@/services/course-training-requirements';
+import { CourseOutcomesEditor } from '@/src/features/course-outcomes/course-outcomes-editor';
 import { CoursePrerequisitesEditor } from '@/src/features/course-prerequisites/course-prerequisites-editor';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Loader2, Plus, XIcon } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import {
-  type Dispatch,
-  forwardRef,
-  type ReactNode,
-  type RefObject,
-  type SetStateAction,
-  useEffect,
-  useImperativeHandle,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import { useForm, useWatch } from 'react-hook-form';
-import { toast } from 'sonner';
 import { useOptionalStepper } from '../course-management/create-course/stepper';
 import {
   type CourseCreationFormValues,
   courseCreationSchema,
   emptyRequirement,
 } from './course-creation-types';
-import { CourseLearningOutcomes } from './course-learning-outcomes';
 import {
   createEmptyDraftsByProvider,
   type DraftsByProvider,
@@ -112,8 +112,12 @@ export const FormSection = ({ title, description, children }: FormSectionProps) 
   </section>
 );
 
+/** Which part of the form a builder step shows; 'all' is the whole form on one page. */
+export type CourseFormSection = 'all' | 'details' | 'outcomes' | 'competencies';
+
 type CourseFormProps = {
   showSubmitButton?: boolean;
+  section?: CourseFormSection;
   initialValues?: Partial<CourseCreationFormValues>;
   detailsDraftRef?: RefObject<CourseCreationFormValues | undefined>;
   setupDraftRef?: RefObject<CourseSetupDrafts>;
@@ -134,13 +138,21 @@ export type CourseFormRef = {
 };
 
 // ── Saving overlay ────────────────────────────────────────────────────────────
-type SaveStage = 'course' | 'requirements' | 'prerequisites' | 'skills' | 'redirecting' | null;
+type SaveStage =
+  | 'course'
+  | 'outcomes'
+  | 'requirements'
+  | 'prerequisites'
+  | 'skills'
+  | 'redirecting'
+  | null;
 
 function SavingOverlay({ stage, isUpdate }: { stage: SaveStage; isUpdate: boolean }) {
   if (!stage) return null;
 
   const steps: { key: SaveStage; label: string }[] = [
     { key: 'course', label: isUpdate ? 'Saving your course…' : 'Creating your course…' },
+    { key: 'outcomes', label: 'Saving learning outcomes…' },
     { key: 'requirements', label: 'Saving training requirements…' },
     { key: 'prerequisites', label: 'Saving prerequisite courses…' },
     { key: 'skills', label: 'Saving skill tags…' },
@@ -203,6 +215,7 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
   function CourseCreationForm(
     {
       showSubmitButton,
+      section = 'all',
       initialValues,
       detailsDraftRef,
       setupDraftRef,
@@ -229,6 +242,7 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
     const requirementsSaveRef = useRef<CourseSetupSectionRef>(null);
     const prerequisitesSaveRef = useRef<CourseSetupSectionRef>(null);
     const skillsSaveRef = useRef<CourseSetupSectionRef>(null);
+    const outcomesSaveRef = useRef<CourseSetupSectionRef>(null);
     const savingRef = useRef(false);
 
     // Controls whether the inline requirement form is visible
@@ -479,6 +493,7 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
     const savePendingSections = async (uuid: string) => {
       const failures: string[] = [];
       for (const section of [
+        { stage: 'outcomes', ref: outcomesSaveRef },
         { stage: 'requirements', ref: requirementsSaveRef },
         { stage: 'prerequisites', ref: prerequisitesSaveRef },
         { stage: 'skills', ref: skillsSaveRef },
@@ -521,6 +536,12 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
 
       if (Math.abs(totalShare - 100) > 0.01) {
         toast.error('Creator and instructor shares must add up to 100%.');
+        return;
+      }
+
+      const outcomesProblem = outcomesSaveRef.current?.validate?.();
+      if (outcomesProblem) {
+        toast.error(outcomesProblem);
         return;
       }
 
@@ -697,6 +718,8 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
     }, [isFree, form]);
 
     const isSaving = !!saveStage;
+    const showDetails = section === 'all' || section === 'details';
+    const showOutcomes = section !== 'details';
 
     return (
       <>
@@ -707,6 +730,7 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
             onSubmit={form.handleSubmit(onSubmit, onError)}
             className='m-0 flex flex-col gap-6 pt-2'
           >
+            {showDetails && (
             <section className='space-y-4'>
               <CardHeader>
                 <CardTitle className='text-base'>Course details</CardTitle>
@@ -1072,22 +1096,33 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
                 /> */}
               </CardContent>
             </section>
+            )}
 
+            {showOutcomes && (
             <section className='px-6'>
               <FormField
                 control={form.control}
                 name='objectives'
                 render={({ field, fieldState }) => (
-                  <CourseLearningOutcomes
-                    value={field.value}
-                    onChange={field.onChange}
+                  <CourseOutcomesEditor
+                    courseUuid={targetCourseUuid}
+                    creatorUuid={authorUuid}
+                    objectives={field.value}
+                    onObjectivesChange={field.onChange}
                     onBlur={field.onBlur}
                     error={fieldState.error?.message}
+                    saveRef={outcomesSaveRef}
+                    draftsRef={setupDraftRef}
+                    isSaving={Boolean(saveStage)}
+                    mode={section === 'all' ? 'all' : section}
                   />
                 )}
               />
             </section>
+            )}
 
+            {showDetails && (
+            <>
             <section className='grid gap-6 px-6'>
               {/* <CourseSkillsEditor
                 courseUuid={targetCourseUuid}
@@ -1187,6 +1222,8 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
                 </CardContent>
               </Card>
             </section>
+            </>
+            )}
 
             {showSubmitButton && (
               <div className='xxs:flex-col flex flex-col justify-center gap-4 sm:flex-row sm:justify-end'>

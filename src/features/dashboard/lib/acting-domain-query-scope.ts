@@ -19,7 +19,7 @@ const DOMAIN_AGNOSTIC_OPERATION_IDS = new Set<string>([
   'getSummary',
   'getSummary1',
   'listSkills',
-  'listSkills1',
+  'listTaxonomySkills',
   'listPortfolio',
   'listMemberships',
   'listExperience',

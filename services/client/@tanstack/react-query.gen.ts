@@ -338,6 +338,7 @@ import {
   getCourseEnrollments,
   getCourseEnrollmentsForStudent,
   getCourseEvaluationPlan,
+  getCourseLearningOutcomes,
   getCourseLesson,
   getCourseLessons,
   getCourseMedia,
@@ -406,6 +407,7 @@ import {
   getLessonsForCourses,
   getLineItemRevisions,
   getLineItemRubricEvaluation,
+  getLineItemRubricEvaluations,
   getLineItems,
   getMarketplaceJobRequiredSkills,
   getMatrixStatistics,
@@ -613,10 +615,10 @@ import {
   listSent,
   listSkillLevels,
   listSkills,
-  listSkills1,
   listSources,
   listStatements,
   listStudentProgramReports,
+  listTaxonomySkills,
   listTeams,
   listTestableEmails,
   listTiers,
@@ -651,6 +653,7 @@ import {
   recordAttendance,
   recordDiscoveryEvent,
   recordSession,
+  refreshCourseFeaturesLocal,
   register,
   registerAndAccept,
   rejectAdminWithdrawal,
@@ -673,6 +676,7 @@ import {
   reorderPracticeActivities,
   reorderQuizQuestions,
   reorderScoringLevels,
+  replaceCourseLearningOutcomes,
   replaceCoursePrerequisites,
   replaceCourseSkills,
   replaceGradeBands,
@@ -885,6 +889,7 @@ import {
   uploadProgramThumbnail,
   uploadSubmissionAttachment,
   upsertLineItemRubricEvaluation,
+  upsertLineItemRubricEvaluations,
   upsertLineItemScore,
   validateMatrix,
   validateMatrix1,
@@ -1844,6 +1849,9 @@ import type {
   GetCourseEvaluationPlanData,
   GetCourseEvaluationPlanError,
   GetCourseEvaluationPlanResponse,
+  GetCourseLearningOutcomesData,
+  GetCourseLearningOutcomesError,
+  GetCourseLearningOutcomesResponse,
   GetCourseLessonData,
   GetCourseLessonError,
   GetCourseLessonResponse,
@@ -2050,6 +2058,9 @@ import type {
   GetLineItemRubricEvaluationData,
   GetLineItemRubricEvaluationError,
   GetLineItemRubricEvaluationResponse,
+  GetLineItemRubricEvaluationsData,
+  GetLineItemRubricEvaluationsError,
+  GetLineItemRubricEvaluationsResponse,
   GetLineItemsData,
   GetLineItemsError,
   GetLineItemsResponse,
@@ -2669,9 +2680,6 @@ import type {
   ListSkillLevelsData,
   ListSkillLevelsError,
   ListSkillLevelsResponse,
-  ListSkills1Data,
-  ListSkills1Error,
-  ListSkills1Response,
   ListSkillsData,
   ListSkillsError,
   ListSkillsResponse,
@@ -2684,6 +2692,9 @@ import type {
   ListStudentProgramReportsData,
   ListStudentProgramReportsError,
   ListStudentProgramReportsResponse,
+  ListTaxonomySkillsData,
+  ListTaxonomySkillsError,
+  ListTaxonomySkillsResponse,
   ListTeamsData,
   ListTeamsError,
   ListTeamsResponse,
@@ -2782,6 +2793,9 @@ import type {
   RecordSessionData,
   RecordSessionError,
   RecordSessionResponse,
+  RefreshCourseFeaturesLocalData,
+  RefreshCourseFeaturesLocalError,
+  RefreshCourseFeaturesLocalResponse,
   RegisterAndAcceptData,
   RegisterAndAcceptError,
   RegisterAndAcceptResponse,
@@ -2848,6 +2862,9 @@ import type {
   ReorderScoringLevelsData,
   ReorderScoringLevelsError,
   ReorderScoringLevelsResponse,
+  ReplaceCourseLearningOutcomesData,
+  ReplaceCourseLearningOutcomesError,
+  ReplaceCourseLearningOutcomesResponse,
   ReplaceCoursePrerequisitesData,
   ReplaceCoursePrerequisitesError,
   ReplaceCoursePrerequisitesResponse,
@@ -3483,6 +3500,9 @@ import type {
   UpsertLineItemRubricEvaluationData,
   UpsertLineItemRubricEvaluationError,
   UpsertLineItemRubricEvaluationResponse,
+  UpsertLineItemRubricEvaluationsData,
+  UpsertLineItemRubricEvaluationsError,
+  UpsertLineItemRubricEvaluationsResponse,
   UpsertLineItemScoreData,
   UpsertLineItemScoreError,
   UpsertLineItemScoreResponse,
@@ -6657,6 +6677,82 @@ export const replaceCoursePrerequisitesMutation = (
   return mutationOptions;
 };
 
+export const getCourseLearningOutcomesQueryKey = (
+  options: Options<GetCourseLearningOutcomesData>
+) => createQueryKey('getCourseLearningOutcomes', options);
+
+/**
+ * List a course's learning outcomes
+ *
+ * In display order. Readable by anyone who can read the course; a course the caller may not read
+ * answers 404. Anonymous visitors may read the outcomes of a public course (published, active,
+ * admin-approved).
+ *
+ * On a live course with a pending edit this returns the live list. The author reads the proposed
+ * list from the draft course (`draft_course_uuid` on the pending edit).
+ *
+ */
+export const getCourseLearningOutcomesOptions = (options: Options<GetCourseLearningOutcomesData>) =>
+  queryOptions<
+    GetCourseLearningOutcomesResponse,
+    GetCourseLearningOutcomesError,
+    GetCourseLearningOutcomesResponse,
+    ReturnType<typeof getCourseLearningOutcomesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getCourseLearningOutcomes({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getCourseLearningOutcomesQueryKey(options),
+  });
+
+/**
+ * Replace a course's learning outcomes
+ *
+ * Replaces the whole ordered list; an empty list clears it. Course owner only.
+ *
+ * Every outcome needs a description and at least one competency (`skill_uuid`, from
+ * GET /api/v1/skills), each with the rubrics that evidence it. An unknown skill, a newly linked
+ * retired skill, a skill repeated on one outcome, an unknown rubric or a rubric listed twice on one
+ * competency answers 400. Pass an outcome's or competency's `uuid` to keep its identifier.
+ *
+ * The course's `objectives` text is rewritten from the list. The rubrics linked here, across all
+ * outcomes, are the course's master rubric: the only ones an assessment component or line item of
+ * the course may newly attach.
+ *
+ * On a live, approved course the change lands on the course's draft and goes through review like
+ * any other edit; the response is then the draft's list, and `course_uuid` is the draft.
+ *
+ */
+export const replaceCourseLearningOutcomesMutation = (
+  options?: Partial<Options<ReplaceCourseLearningOutcomesData>>
+): UseMutationOptions<
+  ReplaceCourseLearningOutcomesResponse,
+  ReplaceCourseLearningOutcomesError,
+  Options<ReplaceCourseLearningOutcomesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    ReplaceCourseLearningOutcomesResponse,
+    ReplaceCourseLearningOutcomesError,
+    Options<ReplaceCourseLearningOutcomesData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await replaceCourseLearningOutcomes({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 /**
  * Delete training delivery requirement
  *
@@ -7448,7 +7544,7 @@ export const getLineItemRubricEvaluationQueryKey = (
 /**
  * Get line item rubric evaluation
  *
- * Returns the rubric evaluation for a learner against a rubric-backed gradebook line item.
+ * Returns the learner's evaluation against one of the line item's rubrics: the one named by rubric_uuid, else the first.
  */
 export const getLineItemRubricEvaluationOptions = (
   options: Options<GetLineItemRubricEvaluationData>
@@ -7474,7 +7570,7 @@ export const getLineItemRubricEvaluationOptions = (
 /**
  * Upsert line item rubric evaluation
  *
- * Completes or updates the rubric evaluation for a learner against a rubric-backed gradebook line item.
+ * Completes or updates the learner's evaluation against one of the line item's rubrics. Set rubric_uuid when the line item has more than one rubric. The line item is graded once every rubric is completed.
  */
 export const upsertLineItemRubricEvaluationMutation = (
   options?: Partial<Options<UpsertLineItemRubricEvaluationData>>
@@ -7490,6 +7586,65 @@ export const upsertLineItemRubricEvaluationMutation = (
   > = {
     mutationFn: async fnOptions => {
       const { data } = await upsertLineItemRubricEvaluation({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getLineItemRubricEvaluationsQueryKey = (
+  options: Options<GetLineItemRubricEvaluationsData>
+) => createQueryKey('getLineItemRubricEvaluations', options);
+
+/**
+ * Get line item rubric evaluations
+ *
+ * Returns the learner's evaluation against every rubric on the line item, in marking order, with the combined score once all are completed (sum of points over sum of maximums).
+ */
+export const getLineItemRubricEvaluationsOptions = (
+  options: Options<GetLineItemRubricEvaluationsData>
+) =>
+  queryOptions<
+    GetLineItemRubricEvaluationsResponse,
+    GetLineItemRubricEvaluationsError,
+    GetLineItemRubricEvaluationsResponse,
+    ReturnType<typeof getLineItemRubricEvaluationsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getLineItemRubricEvaluations({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getLineItemRubricEvaluationsQueryKey(options),
+  });
+
+/**
+ * Upsert line item rubric evaluations
+ *
+ * Saves the learner's evaluations against several of the line item's rubrics in one go; each names its rubric_uuid and may be a draft (status pending). The line item is graded once every rubric is completed.
+ */
+export const upsertLineItemRubricEvaluationsMutation = (
+  options?: Partial<Options<UpsertLineItemRubricEvaluationsData>>
+): UseMutationOptions<
+  UpsertLineItemRubricEvaluationsResponse,
+  UpsertLineItemRubricEvaluationsError,
+  Options<UpsertLineItemRubricEvaluationsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    UpsertLineItemRubricEvaluationsResponse,
+    UpsertLineItemRubricEvaluationsError,
+    Options<UpsertLineItemRubricEvaluationsData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await upsertLineItemRubricEvaluations({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -20556,6 +20711,35 @@ export const syncDocumentMutation = (
 };
 
 /**
+ * Refresh course feature tables now (local profile only)
+ *
+ * Platform admin. Rewrites course_learning_stats and course_co_enrolments, exactly as the nightly CourseFeatureRefreshJob does. Exists only when the `local` profile is active.
+ */
+export const refreshCourseFeaturesLocalMutation = (
+  options?: Partial<Options<RefreshCourseFeaturesLocalData>>
+): UseMutationOptions<
+  RefreshCourseFeaturesLocalResponse,
+  RefreshCourseFeaturesLocalError,
+  Options<RefreshCourseFeaturesLocalData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    RefreshCourseFeaturesLocalResponse,
+    RefreshCourseFeaturesLocalError,
+    Options<RefreshCourseFeaturesLocalData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await refreshCourseFeaturesLocal({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
  * Moderate training program approval
  */
 export const moderateProgramMutation = (
@@ -23227,23 +23411,23 @@ export const getMineOptions = (options?: Options<GetMineData>) =>
     queryKey: getMineQueryKey(options),
   });
 
-export const listSkills1QueryKey = (options?: Options<ListSkills1Data>) =>
-  createQueryKey('listSkills1', options);
+export const listTaxonomySkillsQueryKey = (options?: Options<ListTaxonomySkillsData>) =>
+  createQueryKey('listTaxonomySkills', options);
 
 /**
  * List active skills
  *
  * Active skills only, for tag pickers. q matches names, slugs and aliases in memory over the small curated list: an exact match first, then names starting with q, then any containing it. Without q, skills are in name order. limit is 1-500 (default 50).
  */
-export const listSkills1Options = (options?: Options<ListSkills1Data>) =>
+export const listTaxonomySkillsOptions = (options?: Options<ListTaxonomySkillsData>) =>
   queryOptions<
-    ListSkills1Response,
-    ListSkills1Error,
-    ListSkills1Response,
-    ReturnType<typeof listSkills1QueryKey>
+    ListTaxonomySkillsResponse,
+    ListTaxonomySkillsError,
+    ListTaxonomySkillsResponse,
+    ReturnType<typeof listTaxonomySkillsQueryKey>
   >({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await listSkills1({
+      const { data } = await listTaxonomySkills({
         ...options,
         ...queryKey[0],
         signal,
@@ -23251,7 +23435,7 @@ export const listSkills1Options = (options?: Options<ListSkills1Data>) =>
       });
       return data;
     },
-    queryKey: listSkills1QueryKey(options),
+    queryKey: listTaxonomySkillsQueryKey(options),
   });
 
 export const listSkillLevelsQueryKey = (options?: Options<ListSkillLevelsData>) =>

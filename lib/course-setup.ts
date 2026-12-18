@@ -19,13 +19,48 @@ export type CoursePrerequisiteDraft = {
   isMandatory: boolean;
 };
 
+/** A learning outcome staged in the course editor; `uuid` is set once it has been saved. */
+export type CourseOutcomeDraft = {
+  key: string;
+  uuid?: string;
+  description: string;
+};
+
+/**
+ * A competency staged in the course editor: the creator's own name for it, the outcome it develops
+ * (`outcomeKey` is an outcome's `key`, or null until one is chosen) and the rubrics that evidence
+ * it. The rubrics across every competency are the course's master rubric.
+ */
+export type CourseOutcomeCompetencyDraft = {
+  key: string;
+  uuid?: string;
+  outcomeKey: string | null;
+  name: string;
+  rubrics: { uuid: string; title: string }[];
+};
+
+/** Outcomes and competencies are staged together; each competency names its outcome by key. */
+export type CourseOutcomesDraft = {
+  outcomes: CourseOutcomeDraft[];
+  competencies: CourseOutcomeCompetencyDraft[];
+};
+
 export type CourseSetupDrafts = {
   skills: CourseSkillDraft[] | null;
   prerequisites: CoursePrerequisiteDraft[] | null;
+  outcomes: CourseOutcomesDraft | null;
 };
+
+export const emptyCourseSetupDrafts = (): CourseSetupDrafts => ({
+  skills: null,
+  prerequisites: null,
+  outcomes: null,
+});
 
 export type CourseSetupSectionRef = {
   savePending: (courseUuid: string) => Promise<void>;
+  /** A message when the section's staged changes cannot be saved yet; checked before the course saves. */
+  validate?: () => string | null;
 };
 
 export function getCreatedCourse(response: Course | ApiResponseCourse): Course {
