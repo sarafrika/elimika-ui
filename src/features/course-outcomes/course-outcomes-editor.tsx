@@ -221,11 +221,9 @@ export function CourseOutcomesEditor({
             <CardTitle className='text-base'>
               {mode === 'competencies' ? 'Competencies' : 'Learning outcomes'}
             </CardTitle>
-            <CardDescription>
-              {mode === 'competencies'
-                ? 'The competencies the course builds, each linked to the outcome it develops and the rubrics that assess it.'
-                : 'What learners can do by the end of the course.'}
-            </CardDescription>
+            {showOutcomes && (
+              <CardDescription>What learners can do by the end of the course.</CardDescription>
+            )}
           </div>
         </div>
         {showOutcomes && (
@@ -265,28 +263,8 @@ export function CourseOutcomesEditor({
           />
         ) : (
           <>
-            {current.outcomes.length === 0 ? (
-              <EmptyState
-                variant='compact'
-                title='No outcomes yet.'
-                description={
-                  showOutcomes ? undefined : 'Add learning outcomes on the previous step first.'
-                }
-                className='py-5'
-              />
-            ) : !showOutcomes ? (
-              <ol className='flex flex-col gap-1.5'>
-                {current.outcomes.map((row, index) => (
-                  <li key={row.key} className='flex items-center gap-2 text-sm'>
-                    <span className='bg-primary/10 text-primary flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-semibold'>
-                      {index + 1}
-                    </span>
-                    <span className='text-muted-foreground truncate'>
-                      {row.description.trim() || 'Untitled outcome'}
-                    </span>
-                  </li>
-                ))}
-              </ol>
+            {!showOutcomes ? null : current.outcomes.length === 0 ? (
+              <EmptyState variant='compact' title='No outcomes yet.' className='py-5' />
             ) : (
               <ol className='flex flex-col gap-2'>
                 {current.outcomes.map((row, index) => (
@@ -344,9 +322,11 @@ export function CourseOutcomesEditor({
               aria-labelledby='course-competencies-heading'
             >
               <div className='space-y-1'>
-                <h4 id='course-competencies-heading' className='text-sm font-semibold'>
-                  Competencies
-                </h4>
+                {showOutcomes && (
+                  <h4 id='course-competencies-heading' className='text-sm font-semibold'>
+                    Competencies
+                  </h4>
+                )}
                 <p className='text-muted-foreground text-sm'>
                   Add each competency the course builds, choose the outcome it belongs to, then link
                   the rubrics that assess it. Together those rubrics form the course&apos;s master
