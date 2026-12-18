@@ -88,6 +88,7 @@ export function CourseOutcomesEditor({
   saveRef,
   draftsRef,
   isSaving = false,
+  mode = 'all',
 }: {
   courseUuid?: string;
   creatorUuid?: string;
@@ -98,7 +99,11 @@ export function CourseOutcomesEditor({
   saveRef?: Ref<CourseSetupSectionRef>;
   draftsRef?: RefObject<CourseSetupDrafts>;
   isSaving?: boolean;
+  /** Which block to show: the builder shows outcomes and competencies on separate steps. */
+  mode?: 'all' | 'outcomes' | 'competencies';
 }) {
+  const showOutcomes = mode !== 'competencies';
+  const showCompetencies = mode !== 'outcomes';
   const queryClient = useQueryClient();
   const [draft, setLocalDraft] = useState<CourseOutcomesDraft | null>(
     () => draftsRef?.current.outcomes ?? null
@@ -213,20 +218,28 @@ export function CourseOutcomesEditor({
         <div className='flex items-center gap-2'>
           <Target className='text-primary h-4 w-4 shrink-0' />
           <div className='space-y-1'>
-            <CardTitle className='text-base'>Learning outcomes</CardTitle>
-            <CardDescription>What learners can do by the end of the course.</CardDescription>
+            <CardTitle className='text-base'>
+              {mode === 'competencies' ? 'Competencies' : 'Learning outcomes'}
+            </CardTitle>
+            <CardDescription>
+              {mode === 'competencies'
+                ? 'The competencies the course builds, each linked to the outcome it develops and the rubrics that assess it.'
+                : 'What learners can do by the end of the course.'}
+            </CardDescription>
           </div>
         </div>
-        <Button
-          type='button'
-          variant='outline'
-          size='sm'
-          disabled={busy}
-          onClick={() => setOutcomes([...current.outcomes, fromLine('')])}
-        >
-          <Plus className='h-4 w-4' />
-          Add outcome
-        </Button>
+        {showOutcomes && (
+          <Button
+            type='button'
+            variant='outline'
+            size='sm'
+            disabled={busy}
+            onClick={() => setOutcomes([...current.outcomes, fromLine('')])}
+          >
+            <Plus className='h-4 w-4' />
+            Add outcome
+          </Button>
+        )}
       </CardHeader>
       <CardContent className='flex flex-col gap-5'>
         {query.isLoading ? (
@@ -253,7 +266,27 @@ export function CourseOutcomesEditor({
         ) : (
           <>
             {current.outcomes.length === 0 ? (
-              <EmptyState variant='compact' title='No outcomes yet.' className='py-5' />
+              <EmptyState
+                variant='compact'
+                title='No outcomes yet.'
+                description={
+                  showOutcomes ? undefined : 'Add learning outcomes on the previous step first.'
+                }
+                className='py-5'
+              />
+            ) : !showOutcomes ? (
+              <ol className='flex flex-col gap-1.5'>
+                {current.outcomes.map((row, index) => (
+                  <li key={row.key} className='flex items-center gap-2 text-sm'>
+                    <span className='bg-primary/10 text-primary flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-semibold'>
+                      {index + 1}
+                    </span>
+                    <span className='text-muted-foreground truncate'>
+                      {row.description.trim() || 'Untitled outcome'}
+                    </span>
+                  </li>
+                ))}
+              </ol>
             ) : (
               <ol className='flex flex-col gap-2'>
                 {current.outcomes.map((row, index) => (
@@ -305,7 +338,11 @@ export function CourseOutcomesEditor({
               </ol>
             )}
 
-            <section className='space-y-3 border-t pt-4' aria-labelledby='course-competencies-heading'>
+            {showCompetencies && (
+            <section
+              className={showOutcomes ? 'space-y-3 border-t pt-4' : 'space-y-3'}
+              aria-labelledby='course-competencies-heading'
+            >
               <div className='space-y-1'>
                 <h4 id='course-competencies-heading' className='text-sm font-semibold'>
                   Competencies
@@ -355,6 +392,7 @@ export function CourseOutcomesEditor({
                 />
               </div>
             </section>
+            )}
           </>
         )}
         {error && (

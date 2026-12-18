@@ -1,7 +1,11 @@
 'use client';
 
-import { getErrorMessage } from '@/lib/error-utils';
-
+import { skipToken, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, ChevronDown, ChevronUp, Eye, Pencil, PlusCircle, Sparkles, Trash, Undo2 } from 'lucide-react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -10,9 +14,10 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import Spinner from '@/components/ui/spinner';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { useCourseCreator } from '@/context/course-creator-context';
 import { type CourseSetupDrafts, emptyCourseSetupDrafts } from '@/lib/course-setup';
+import { getErrorMessage } from '@/lib/error-utils';
 import {
     deleteAssignmentMutation,
     deleteQuizMutation,
@@ -42,16 +47,11 @@ import type {
     Quiz,
 } from '@/services/client/types.gen';
 import { invalidateContentModerationWorkflowQueries } from '@/src/features/dashboard/workflow-query-invalidation';
-import { skipToken, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ChevronDown, ChevronUp, Eye, Pencil, PlusCircle, Sparkles, Trash, Undo2 } from 'lucide-react';
-import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { toast } from 'sonner';
 import DeleteModal from '../../../../../components/custom-modals/delete-modal';
 import { stripHtml } from '../../../../../src/features/dashboard/courses/shared/_components/courses-data';
 import { AssignmentPreviewSheet } from '../../_components/AssignmentPreviewSheet';
 import CourseBrandingForm from '../../_components/course-branding-form';
+import { COURSE_BUILDER_STEPS, type CourseBuilderStepKey, CourseBuilderStepper } from '../../_components/course-builder-steps';
 import {
     CourseCreationForm,
     type CourseFormRef,
@@ -59,6 +59,7 @@ import {
 import type { CourseCreationFormValues } from '../../_components/course-creation-types';
 // import { CourseEvaluationSection } from '../../_components/course-evaluation-section';
 import CourseGradingSection from '../../_components/course-grading-section';
+import { CourseMasterRubricSection } from '../../_components/course-master-rubric-section';
 import { CoursePricingForm } from '../../_components/course-pricing-form';
 import {
     getCoursePublishReadiness,
@@ -150,7 +151,7 @@ const getAssessmentStatusTone = (isActive?: boolean, isPublished?: boolean): Ass
     return 'secondary';
 };
 
-const COURSE_TABS = ['setup', 'lessons', 'practice', 'assignments', 'assessment', /* 'evaluation', */ 'branding', 'pricing'];
+const COURSE_TABS: CourseBuilderStepKey[] = COURSE_BUILDER_STEPS.map(step => step.key);
 
 const mapCourseValues = (course?: Course | null): Partial<CourseCreationFormValues> | undefined => {
     if (!course) return undefined;
@@ -259,8 +260,9 @@ export default function CreateCoursePage() {
     const handlePricingChange = useCallback(() => setFinishedPricingCourseId(null), []);
 
     const navigateToStep = useCallback((nextStep: number) => {
-        if (nextStep === 1 && !resolvedCourseId) {
-            toast.error('Save the course details to add lessons.');
+        if (nextStep < 0 || nextStep >= COURSE_TABS.length) return;
+        if (nextStep > 0 && !resolvedCourseId) {
+            toast.error('Save the course details first.');
             return;
         }
         setStep(nextStep);
@@ -290,8 +292,11 @@ export default function CreateCoursePage() {
         try {
             const formRef = section === 'branding' ? brandingFormRef : pricingFormRef;
             const saved = await formRef.current?.submit();
-            if (saved && section === 'branding') setStep(6);
-            if (saved && section === 'pricing') setFinishedPricingCourseId(resolvedCourseId);
+            if (saved && section === 'branding') setStep(COURSE_TABS.indexOf('pricing'));
+            if (saved && section === 'pricing') {
+                setFinishedPricingCourseId(resolvedCourseId);
+                setStep(COURSE_TABS.indexOf('publish'));
+            }
         } finally {
             setIsSavingSection(false);
         }
@@ -852,59 +857,60 @@ export default function CreateCoursePage() {
             <Tabs
                 value={COURSE_TABS[step]}
                 onValueChange={value => {
-                    const nextStep = COURSE_TABS.indexOf(value);
+                    const nextStep = COURSE_TABS.indexOf(value as CourseBuilderStepKey);
                     if (nextStep >= 0) navigateToStep(nextStep);
                 }}
-                className='gap-6'
+                className='grid gap-6 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start'
             >
-                <TabsList className='flex h-auto w-full flex-wrap justify-start'>
-                    <TabsTrigger className='max-w-fit px-4' value='setup'>Course set-up</TabsTrigger>
-                    <TabsTrigger className='max-w-fit px-4' value='lessons'>Lesson content</TabsTrigger>
-                    <TabsTrigger className='max-w-fit px-4' value='practice'>Practice Activities</TabsTrigger>
-                    <TabsTrigger className='max-w-fit px-4' value='assignments'>Assessment Tasks</TabsTrigger>
-                    <TabsTrigger className='max-w-fit px-4' value='assessment'>Assessment Structure</TabsTrigger>
-                    {/* <TabsTrigger className='max-w-fit px-4' value='evaluation'>Evaluation</TabsTrigger> */}
-                    <TabsTrigger className='max-w-fit px-4' value='branding'>Branding</TabsTrigger>
-                    <TabsTrigger className='max-w-fit px-4' value='pricing'>Pricing</TabsTrigger>
-                </TabsList>
+                <CourseBuilderStepper
+                    current={COURSE_TABS[step] ?? 'details'}
+                    onSelect={key => navigateToStep(COURSE_TABS.indexOf(key))}
+                    lockedReason={key =>
+                        key !== 'details' && !resolvedCourseId ? 'Save the course details first.' : null
+                    }
+                />
 
                 <section className='min-h-[calc(100vh-18rem)] rounded-2xl border-0 p-0 px-0'>
                     <section className='flex flex-col gap-10'>
                         <div className='grow'>
-                            <TabsContent value='setup'>
-                                {resolvedCourseId && courseLoading && !courseDetailsDraftRef.current ? (
-                                    <CourseCreatorLoadingState headline='Loading your course details…' />
-                                ) : (
-                                    <Card className='space-y-6'>
-                                        <CourseCreationForm
-                                            ref={courseFormRef}
-                                            showSubmitButton
-                                            courseId={resolvedCourseId || undefined}
-                                            editingCourseId={resolvedCourseId || undefined}
-                                            isLive={course?.admin_approved === true && course?.is_published === true}
-                                            initialValues={courseInitialValues}
-                                            detailsDraftRef={courseDetailsDraftRef}
-                                            setupDraftRef={courseSetupDraftRef}
-                                            requirementDrafts={requirementDrafts}
-                                            setRequirementDrafts={setRequirementDrafts}
-                                            activeRequirementProvider={activeRequirementProvider}
-                                            setActiveRequirementProvider={setActiveRequirementProvider}
-                                            postCreateRedirectHref={null}
-                                            successResponse={data => {
-                                                if (data?.uuid) {
-                                                    setCreatedCourseId(data.uuid);
-                                                }
-                                            }}
-                                        />
-                                        <StepNav
-                                            previousLabel='Previous step'
-                                            nextLabel='Next step'
-                                            previousDisabled
-                                            onNext={() => navigateToStep(step + 1)}
-                                        />
-                                    </Card>
-                                )}
-                            </TabsContent>
+                            {(['details', 'outcomes', 'competencies'] as const).map(section => (
+                                <TabsContent key={section} value={section}>
+                                    {resolvedCourseId && courseLoading && !courseDetailsDraftRef.current ? (
+                                        <CourseCreatorLoadingState headline='Loading your course details…' />
+                                    ) : (
+                                        <Card className='space-y-6'>
+                                            <CourseCreationForm
+                                                ref={courseFormRef}
+                                            section={section}
+                                                showSubmitButton
+                                                courseId={resolvedCourseId || undefined}
+                                                editingCourseId={resolvedCourseId || undefined}
+                                                isLive={course?.admin_approved === true && course?.is_published === true}
+                                                initialValues={courseInitialValues}
+                                                detailsDraftRef={courseDetailsDraftRef}
+                                                setupDraftRef={courseSetupDraftRef}
+                                                requirementDrafts={requirementDrafts}
+                                                setRequirementDrafts={setRequirementDrafts}
+                                                activeRequirementProvider={activeRequirementProvider}
+                                                setActiveRequirementProvider={setActiveRequirementProvider}
+                                                postCreateRedirectHref={null}
+                                                successResponse={data => {
+                                                    if (data?.uuid) {
+                                                        setCreatedCourseId(data.uuid);
+                                                    }
+                                                }}
+                                            />
+                                            <StepNav
+                                                previousLabel='Previous step'
+                                                nextLabel='Next step'
+                                                previousDisabled={step === 0}
+                                                onPrevious={() => navigateToStep(step - 1)}
+                                                onNext={() => navigateToStep(step + 1)}
+                                            />
+                                        </Card>
+                                    )}
+                                </TabsContent>
+                            ))}
 
                             <TabsContent value='lessons'>
                                 <SectionGuard
@@ -925,24 +931,8 @@ export default function CreateCoursePage() {
                                                 lessonContentQueries.forEach(query => void query.refetch());
                                             }}
                                         />
-                                        <StepNav
-                                            previousLabel='Previous step'
-                                            nextLabel='Next step'
-                                            onPrevious={() => setStep(0)}
-                                            onNext={() => navigateToStep(step + 1)}
-                                        />
-                                    </Card>
-                                </SectionGuard>
-                            </TabsContent>
-
-                            <TabsContent value='practice'>
-                                <SectionGuard
-                                    isReady={canRenderCourseSections && lessonsWithUuid.length > 0}
-                                    isLoading={Boolean(resolvedCourseId) && lessonsLoading}
-                                    title='Add lessons first'
-                                    description='Practice activities are available after at least one lesson exists.'
-                                >
-                                    <Card className='space-y-6 p-6'>
+                                        {lessonsWithUuid.length > 0 && (
+                                            <div className='space-y-6 border-t pt-6'>
                                         <div>
                                             <p className='text-[15px] font-semibold'>Class Practice Activities</p>
                                             <p className='text-muted-foreground text-xs'>
@@ -985,17 +975,19 @@ export default function CreateCoursePage() {
                                                     </section>
                                                 ))}
                                         </div>
+                                            </div>
+                                        )}
                                         <StepNav
                                             previousLabel='Previous step'
                                             nextLabel='Next step'
-                                            onPrevious={() => navigateToStep(1)}
+                                            onPrevious={() => navigateToStep(step - 1)}
                                             onNext={() => navigateToStep(step + 1)}
                                         />
                                     </Card>
                                 </SectionGuard>
                             </TabsContent>
 
-                            <TabsContent value='assignments'>
+                            <TabsContent value='tasks'>
                                 <SectionGuard
                                     isReady={canRenderCourseSections && lessonsWithUuid.length > 0}
                                     isLoading={Boolean(resolvedCourseId) && lessonsLoading}
@@ -1318,8 +1310,8 @@ export default function CreateCoursePage() {
                                         <StepNav
                                             previousLabel='Previous step'
                                             nextLabel='Next step'
-                                            onPrevious={() => setStep(2)}
-                                            onNext={() => setStep(4)}
+                                            onPrevious={() => navigateToStep(step - 1)}
+                                            onNext={() => navigateToStep(step + 1)}
                                         />
                                     </Card>
                                 </SectionGuard>
@@ -1339,8 +1331,8 @@ export default function CreateCoursePage() {
                                     <StepNav
                                         previousLabel='Previous step'
                                         nextLabel='Next step'
-                                        onPrevious={() => setStep(3)}
-                                        onNext={() => setStep(5)}
+                                        onPrevious={() => navigateToStep(step - 1)}
+                                        onNext={() => navigateToStep(step + 1)}
                                     />
                                 </SectionGuard>
                             </TabsContent>
@@ -1372,6 +1364,96 @@ export default function CreateCoursePage() {
                                 </SectionGuard>
                             </TabsContent> */}
 
+                            <TabsContent value='master-rubric'>
+                                <SectionGuard
+                                    isReady={canRenderCourseSections}
+                                    isLoading={Boolean(resolvedCourseId) && courseLoading}
+                                    title='Save the course first'
+                                    description='The master rubric is read from the course once it exists.'
+                                >
+                                    <CourseMasterRubricSection courseUuid={resolvedCourseId || undefined} />
+                                    <StepNav
+                                        previousLabel='Previous step'
+                                        nextLabel='Next step'
+                                        onPrevious={() => navigateToStep(step - 1)}
+                                        onNext={() => navigateToStep(step + 1)}
+                                    />
+                                </SectionGuard>
+                            </TabsContent>
+
+                            <TabsContent value='policy'>
+                                <Card className='p-6'>
+                                    <EmptyState
+                                        title='Assessment policy'
+                                        description='Mandatory gates (minimum ratings and scores), the attendance gate, reassessment rules and verification settings are the next part of the assessment engine and will be configured here.'
+                                    />
+                                    <StepNav
+                                        previousLabel='Previous step'
+                                        nextLabel='Next step'
+                                        onPrevious={() => navigateToStep(step - 1)}
+                                        onNext={() => navigateToStep(step + 1)}
+                                    />
+                                </Card>
+                            </TabsContent>
+
+                            <TabsContent value='preview'>
+                                <Card className='p-6'>
+                                    <EmptyState
+                                        title='Preview and validate'
+                                        description='Simulating a learner against the configured structure and policy, and listing configuration errors before publishing, will live here.'
+                                    />
+                                    <StepNav
+                                        previousLabel='Previous step'
+                                        nextLabel='Next step'
+                                        onPrevious={() => navigateToStep(step - 1)}
+                                        onNext={() => navigateToStep(step + 1)}
+                                    />
+                                </Card>
+                            </TabsContent>
+
+                            <TabsContent value='publish'>
+                                <SectionGuard
+                                    isReady={canRenderCourseSections}
+                                    isLoading={Boolean(resolvedCourseId) && courseLoading}
+                                    title='Save the course first'
+                                    description='Publishing is available after the course is created.'
+                                >
+                                    <Card className='max-w-3xl space-y-4 p-6'>
+                                        <div>
+                                            <p className='text-[15px] font-semibold'>Approve and publish</p>
+                                            <p className='text-muted-foreground text-xs'>
+                                                Publishing sends the course for admin approval. Once approved, this configuration is the version learners are assessed against.
+                                            </p>
+                                        </div>
+                                        {isPublished ? (
+                                            <p className='text-sm'>
+                                                This course is published{course?.admin_approved ? ' and approved.' : ' and awaiting approval.'}
+                                            </p>
+                                        ) : publishReadiness.missingFields.length === 0 ? (
+                                            <p className='text-sm'>Everything needed to publish is in place.</p>
+                                        ) : (
+                                            <div className='space-y-1'>
+                                                <p className='text-sm font-medium'>Before publishing:</p>
+                                                <ul className='text-muted-foreground list-disc space-y-1 pl-5 text-sm'>
+                                                    {publishReadiness.missingFields.map(message => (
+                                                        <li key={message}>{message}</li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        )}
+                                        <StepNav
+                                            previousLabel='Previous step'
+                                            nextLabel={isPublished ? 'Unpublish' : 'Publish'}
+                                            onPrevious={() => navigateToStep(step - 1)}
+                                            onNext={isPublished ? handleUnpublishCourse : handlePublishCourse}
+                                            nextDisabled={publicationDisabled}
+                                            nextLoading={isCourseActionPending || isUpdatingPublication}
+                                            nextLoadingLabel={publicationLoadingLabel}
+                                        />
+                                    </Card>
+                                </SectionGuard>
+                            </TabsContent>
+
                             <TabsContent value='branding'>
                                 <SectionGuard
                                     isReady={canRenderCourseSections}
@@ -1386,13 +1468,13 @@ export default function CreateCoursePage() {
                                             courseId={resolvedCourseId || undefined}
                                             editingCourseId={resolvedCourseId || undefined}
                                             initialValues={courseInitialValues}
-                                            nextStepAfterSave={6}
+                                            nextStepAfterSave={COURSE_TABS.indexOf('pricing')}
                                         />
                                     </Card>
                                     <StepNav
                                         previousLabel='Previous step'
                                         nextLabel='Save and continue'
-                                        onPrevious={() => setStep(4)}
+                                        onPrevious={() => navigateToStep(step - 1)}
                                         onNext={() => void handleSaveSection('branding')}
                                         nextDisabled={isSavingSection}
                                         nextLoading={isSavingSection}
@@ -1420,14 +1502,13 @@ export default function CreateCoursePage() {
 
                                     <StepNav
                                         previousLabel='Previous step'
-                                        nextLabel={hasFinishedPricing ? (isPublished ? 'Unpublish' : 'Publish') : 'Save and finish'}
-                                        onPrevious={() => setStep(5)}
+                                        nextLabel={hasFinishedPricing ? 'Continue' : 'Save and continue'}
+                                        onPrevious={() => navigateToStep(step - 1)}
                                         onNext={hasFinishedPricing
-                                            ? (isPublished ? handleUnpublishCourse : handlePublishCourse)
+                                            ? () => navigateToStep(step + 1)
                                             : () => void handleSaveSection('pricing')}
-                                        nextDisabled={publicationDisabled}
-                                        nextLoading={isSavingSection || isCourseActionPending || isUpdatingPublication}
-                                        nextLoadingLabel={isSavingSection ? 'Saving...' : publicationLoadingLabel}
+                                        nextDisabled={isSavingSection}
+                                        nextLoading={isSavingSection}
                                     />
                                 </SectionGuard>
                             </TabsContent>

@@ -1,6 +1,24 @@
 // @ts-nocheck -- pre-existing @hey-api generated-client type drift (see memory: elimika-ui-typecheck)
 'use client';
 
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CheckCircle2, Loader2, Plus, XIcon } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import {
+  type Dispatch,
+  forwardRef,
+  type ReactNode,
+  type RefObject,
+  type SetStateAction,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { toast } from 'sonner';
 import { SectionError } from '@/components/data/async-section';
 import { SimpleEditor } from '@/components/tiptap-templates/simple/simple-editor-lazy';
 import { Button } from '@/components/ui/button';
@@ -39,7 +57,6 @@ import { useOptionalCourseCreator } from '@/context/course-creator-context';
 import { useInstructor } from '@/context/instructor-context';
 import { useDifficultyLevels } from '@/hooks/use-difficultyLevels';
 import { type CourseSetupDrafts, type CourseSetupSectionRef, getCreatedCourse } from '@/lib/course-setup';
-import { CourseOutcomesEditor } from '@/src/features/course-outcomes/course-outcomes-editor';
 import { getErrorMessage, getFieldErrorMessage } from '@/lib/error-utils';
 import { createCategory } from '@/services/client';
 import {
@@ -52,29 +69,12 @@ import {
 } from '@/services/client/@tanstack/react-query.gen';
 import type { Course } from '@/services/client/types.gen';
 import {
-  courseEducationRequirementsOptions,
   type CourseRequirementRecord,
+  courseEducationRequirementsOptions,
 } from '@/services/course-education-requirements';
 import { allCourseTrainingRequirementsOptions } from '@/services/course-training-requirements';
+import { CourseOutcomesEditor } from '@/src/features/course-outcomes/course-outcomes-editor';
 import { CoursePrerequisitesEditor } from '@/src/features/course-prerequisites/course-prerequisites-editor';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Loader2, Plus, XIcon } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import {
-  type Dispatch,
-  forwardRef,
-  type ReactNode,
-  type RefObject,
-  type SetStateAction,
-  useEffect,
-  useImperativeHandle,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import { useForm, useWatch } from 'react-hook-form';
-import { toast } from 'sonner';
 import { useOptionalStepper } from '../course-management/create-course/stepper';
 import {
   type CourseCreationFormValues,
@@ -112,8 +112,12 @@ export const FormSection = ({ title, description, children }: FormSectionProps) 
   </section>
 );
 
+/** Which part of the form a builder step shows; 'all' is the whole form on one page. */
+export type CourseFormSection = 'all' | 'details' | 'outcomes' | 'competencies';
+
 type CourseFormProps = {
   showSubmitButton?: boolean;
+  section?: CourseFormSection;
   initialValues?: Partial<CourseCreationFormValues>;
   detailsDraftRef?: RefObject<CourseCreationFormValues | undefined>;
   setupDraftRef?: RefObject<CourseSetupDrafts>;
@@ -211,6 +215,7 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
   function CourseCreationForm(
     {
       showSubmitButton,
+      section = 'all',
       initialValues,
       detailsDraftRef,
       setupDraftRef,
@@ -713,6 +718,8 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
     }, [isFree, form]);
 
     const isSaving = !!saveStage;
+    const showDetails = section === 'all' || section === 'details';
+    const showOutcomes = section !== 'details';
 
     return (
       <>
@@ -723,6 +730,7 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
             onSubmit={form.handleSubmit(onSubmit, onError)}
             className='m-0 flex flex-col gap-6 pt-2'
           >
+            {showDetails && (
             <section className='space-y-4'>
               <CardHeader>
                 <CardTitle className='text-base'>Course details</CardTitle>
@@ -1088,7 +1096,9 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
                 /> */}
               </CardContent>
             </section>
+            )}
 
+            {showOutcomes && (
             <section className='px-6'>
               <FormField
                 control={form.control}
@@ -1104,11 +1114,15 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
                     saveRef={outcomesSaveRef}
                     draftsRef={setupDraftRef}
                     isSaving={Boolean(saveStage)}
+                    mode={section === 'all' ? 'all' : section}
                   />
                 )}
               />
             </section>
+            )}
 
+            {showDetails && (
+            <>
             <section className='grid gap-6 px-6'>
               {/* <CourseSkillsEditor
                 courseUuid={targetCourseUuid}
@@ -1208,6 +1222,8 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
                 </CardContent>
               </Card>
             </section>
+            </>
+            )}
 
             {showSubmitButton && (
               <div className='xxs:flex-col flex flex-col justify-center gap-4 sm:flex-row sm:justify-end'>
