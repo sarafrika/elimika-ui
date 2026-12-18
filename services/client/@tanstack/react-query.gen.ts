@@ -653,6 +653,7 @@ import {
   recordAttendance,
   recordDiscoveryEvent,
   recordSession,
+  refreshCourseFeaturesLocal,
   register,
   registerAndAccept,
   rejectAdminWithdrawal,
@@ -2792,6 +2793,9 @@ import type {
   RecordSessionData,
   RecordSessionError,
   RecordSessionResponse,
+  RefreshCourseFeaturesLocalData,
+  RefreshCourseFeaturesLocalError,
+  RefreshCourseFeaturesLocalResponse,
   RegisterAndAcceptData,
   RegisterAndAcceptError,
   RegisterAndAcceptResponse,
@@ -6712,12 +6716,14 @@ export const getCourseLearningOutcomesOptions = (options: Options<GetCourseLearn
  *
  * Replaces the whole ordered list; an empty list clears it. Course owner only.
  *
- * Every outcome needs a description and a competency (`skill_uuid`, from GET /api/v1/skills). An
- * unknown skill, a newly linked retired skill, an unknown rubric or a rubric listed twice on one
- * outcome answers 400. Pass an outcome's `uuid` to keep its identifier.
+ * Every outcome needs a description and at least one competency (`skill_uuid`, from
+ * GET /api/v1/skills), each with the rubrics that evidence it. An unknown skill, a newly linked
+ * retired skill, a skill repeated on one outcome, an unknown rubric or a rubric listed twice on one
+ * competency answers 400. Pass an outcome's or competency's `uuid` to keep its identifier.
  *
- * The course's `objectives` text is rewritten from the list. The rubrics linked here are the only
- * ones an assessment component or line item of the course may newly attach.
+ * The course's `objectives` text is rewritten from the list. The rubrics linked here, across all
+ * outcomes, are the course's master rubric: the only ones an assessment component or line item of
+ * the course may newly attach.
  *
  * On a live, approved course the change lands on the course's draft and goes through review like
  * any other edit; the response is then the draft's list, and `course_uuid` is the draft.
@@ -20694,6 +20700,35 @@ export const syncDocumentMutation = (
   > = {
     mutationFn: async fnOptions => {
       const { data } = await syncDocument({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Refresh course feature tables now (local profile only)
+ *
+ * Platform admin. Rewrites course_learning_stats and course_co_enrolments, exactly as the nightly CourseFeatureRefreshJob does. Exists only when the `local` profile is active.
+ */
+export const refreshCourseFeaturesLocalMutation = (
+  options?: Partial<Options<RefreshCourseFeaturesLocalData>>
+): UseMutationOptions<
+  RefreshCourseFeaturesLocalResponse,
+  RefreshCourseFeaturesLocalError,
+  Options<RefreshCourseFeaturesLocalData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    RefreshCourseFeaturesLocalResponse,
+    RefreshCourseFeaturesLocalError,
+    Options<RefreshCourseFeaturesLocalData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await refreshCourseFeaturesLocal({
         ...options,
         ...fnOptions,
         throwOnError: true,

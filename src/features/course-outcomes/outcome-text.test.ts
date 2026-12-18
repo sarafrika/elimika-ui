@@ -10,33 +10,75 @@ test('writes the same escaped list the API writes to objectives', () => {
   assert.equal(writeOutcomeLines([' ']), '');
 });
 
-test('names every outcome still missing a competency', () => {
-  const outcome = (description: string, skill: boolean) => ({
-    key: description,
-    description,
-    skill: skill ? { uuid: 's', name: 'Technique' } : null,
+test('names what still blocks saving: unassigned, repeated or missing competencies', () => {
+  const outcome = (key: string, description = key) => ({ key, description });
+  const competency = (name: string, outcomeKey: string | null, uuid = name) => ({
+    key: `${name}-${outcomeKey}`,
+    outcomeKey,
+    skill: { uuid, name },
     rubrics: [],
   });
+  const outcomes = [outcome('play', 'Play'), outcome('read', 'Read'), outcome('blank', '')];
+
   assert.equal(
-    outcomeDraftProblem([outcome('Play', true), outcome('Read', false)]),
-    'Link a competency to learning outcome 2.'
+    outcomeDraftProblem({
+      outcomes,
+      competencies: [competency('Technique', 'play'), competency('Pulse', null)],
+    }),
+    'Choose the outcome that Pulse belongs to.'
   );
-  assert.equal(outcomeDraftProblem([outcome('', false), outcome('Play', true)]), null);
+  assert.equal(
+    outcomeDraftProblem({
+      outcomes,
+      competencies: [competency('Technique', 'play'), competency('Technique', 'play')],
+    }),
+    'Technique is linked to learning outcome 1 twice.'
+  );
+  assert.equal(
+    outcomeDraftProblem({ outcomes, competencies: [competency('Technique', 'play')] }),
+    'Add a competency to learning outcome 2.'
+  );
+  // A competency whose outcome was removed counts as unassigned; the same skill may serve two outcomes.
+  assert.equal(
+    outcomeDraftProblem({ outcomes, competencies: [competency('Technique', 'gone')] }),
+    'Choose the outcome that Technique belongs to.'
+  );
+  assert.equal(
+    outcomeDraftProblem({
+      outcomes,
+      competencies: [competency('Technique', 'play'), competency('Technique', 'read')],
+    }),
+    null
+  );
 });
 
-test('lists each outcome rubric once with the competencies it evidences', () => {
+test('lists each rubric of the master rubric once with the competencies it evidences', () => {
   const options = outcomeRubricOptions([
-    { skill_name: 'Technique', rubrics: [{ uuid: 'scales', title: 'Scales' }] },
     {
-      skill_name: 'Musicianship',
-      rubrics: [
-        { uuid: 'scales', title: 'Scales' },
-        { uuid: 'recital', title: 'Recital' },
+      competencies: [
+        { skill_name: 'Technique', rubrics: [{ uuid: 'scales', title: 'Scales' }] },
+        { skill_name: 'Pulse control', rubrics: [{ uuid: 'scales', title: 'Scales' }] },
       ],
     },
+    {
+      competencies: [
+        {
+          skill_name: 'Musicianship',
+          rubrics: [
+            { uuid: 'scales', title: 'Scales' },
+            { uuid: 'recital', title: '' },
+          ],
+        },
+      ],
+    },
+    { competencies: [] },
   ]);
   assert.deepEqual(options, [
-    { uuid: 'scales', title: 'Scales', competencies: ['Technique', 'Musicianship'] },
-    { uuid: 'recital', title: 'Recital', competencies: ['Musicianship'] },
+    {
+      uuid: 'scales',
+      title: 'Scales',
+      competencies: ['Technique', 'Pulse control', 'Musicianship'],
+    },
+    { uuid: 'recital', title: 'Untitled rubric', competencies: ['Musicianship'] },
   ]);
 });

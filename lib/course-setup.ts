@@ -24,14 +24,31 @@ export type CourseOutcomeDraft = {
   key: string;
   uuid?: string;
   description: string;
-  skill: { uuid: string; name: string } | null;
+};
+
+/**
+ * A competency staged in the course editor: a taxonomy skill, the outcome it develops (`outcomeKey`
+ * is an outcome's `key`, or null until one is chosen) and the rubrics that evidence it. The rubrics
+ * across every competency are the course's master rubric.
+ */
+export type CourseOutcomeCompetencyDraft = {
+  key: string;
+  uuid?: string;
+  outcomeKey: string | null;
+  skill: { uuid: string; name: string };
   rubrics: { uuid: string; title: string }[];
+};
+
+/** Outcomes and competencies are staged together; each competency names its outcome by key. */
+export type CourseOutcomesDraft = {
+  outcomes: CourseOutcomeDraft[];
+  competencies: CourseOutcomeCompetencyDraft[];
 };
 
 export type CourseSetupDrafts = {
   skills: CourseSkillDraft[] | null;
   prerequisites: CoursePrerequisiteDraft[] | null;
-  outcomes: CourseOutcomeDraft[] | null;
+  outcomes: CourseOutcomesDraft | null;
 };
 
 export const emptyCourseSetupDrafts = (): CourseSetupDrafts => ({

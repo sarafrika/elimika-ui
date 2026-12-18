@@ -14,7 +14,7 @@ import { STALE_TIMES } from '@/lib/query-client';
 import { getCourseLearningOutcomesOptions } from '@/services/client/@tanstack/react-query.gen';
 import { outcomeRubricOptions } from '@/src/features/course-outcomes/outcome-text';
 
-/** The rubrics linked to the course's learning outcomes; one request shared by every picker on the page. */
+/** The course's master rubric: the rubrics its outcomes' competencies link. One request shared by every picker on the page. */
 export function useOutcomeRubrics(courseUuid?: string) {
   const query = useQuery({
     ...getCourseLearningOutcomesOptions({ path: { uuid: courseUuid ?? '' } }),
@@ -31,7 +31,8 @@ export function useOutcomeRubrics(courseUuid?: string) {
 
 /**
  * Picks the rubrics an assessment component marks against, in marking order. The choices are the
- * rubrics linked to the course's learning outcomes; the API refuses any other. A rubric attached
+ * course's master rubric, the rubrics linked under its outcomes' competencies; the API refuses any
+ * other. A rubric attached
  * before that rule stays listed, flagged, until it is removed.
  */
 export function OutcomeRubricsPicker({
@@ -72,8 +73,8 @@ export function OutcomeRubricsPicker({
                 <span className='truncate'>{titleOf(uuid)}</span>
               </Badge>
               {!query.isLoading && !failed && !linked.has(uuid) && (
-                <Badge variant='outlineWarning' title='Not linked to a learning outcome'>
-                  Not on an outcome
+                <Badge variant='outlineWarning' title='Not linked under any learning outcome competency'>
+                  Not in the master rubric
                 </Badge>
               )}
               {onPreview && (
@@ -140,8 +141,8 @@ export function OutcomeRubricsPicker({
           ) : options.length === 0 ? (
             <EmptyState
               variant='compact'
-              title='No outcome rubrics yet'
-              description='Link rubrics to the course’s learning outcomes on the course details step first.'
+              title='No master rubric yet'
+              description='On the course details step, add competencies under the learning outcomes and link rubrics to them.'
             />
           ) : (
             <ul className='max-h-64 space-y-1 overflow-y-auto'>
