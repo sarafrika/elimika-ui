@@ -355,6 +355,7 @@ export function CourseOutcomesEditor({
               <div className='max-w-sm'>
                 <SkillPicker
                   disabled={busy}
+                  allowCreate
                   placeholder='Add a competency…'
                   aria-label='Add a competency'
                   onPick={skill =>

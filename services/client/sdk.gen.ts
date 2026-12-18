@@ -451,10 +451,10 @@ import {
   listRulesResponseTransformer,
   listSalesResponseTransformer,
   listSentResponseTransformer,
-  listSkills1ResponseTransformer,
   listSkillsResponseTransformer,
   listSourcesResponseTransformer,
   listStatementsResponseTransformer,
+  listTaxonomySkillsResponseTransformer,
   listTeamsResponseTransformer,
   listTrainingApplicationsResponseTransformer,
   listTrainingRateUpdatesResponseTransformer,
@@ -472,6 +472,7 @@ import {
   moderateUserDomainResponseTransformer,
   paymentCallback1ResponseTransformer,
   portfolioResponseTransformer,
+  proposeSkillResponseTransformer,
   publishCourseResponseTransformer,
   publishProgramResponseTransformer,
   recalculateScoresResponseTransformer,
@@ -2496,9 +2497,6 @@ import type {
   ListSkillLevelsData,
   ListSkillLevelsErrors,
   ListSkillLevelsResponses,
-  ListSkills1Data,
-  ListSkills1Errors,
-  ListSkills1Responses,
   ListSkillsData,
   ListSkillsErrors,
   ListSkillsResponses,
@@ -2511,6 +2509,9 @@ import type {
   ListStudentProgramReportsData,
   ListStudentProgramReportsErrors,
   ListStudentProgramReportsResponses,
+  ListTaxonomySkillsData,
+  ListTaxonomySkillsErrors,
+  ListTaxonomySkillsResponses,
   ListTeamsData,
   ListTeamsErrors,
   ListTeamsResponses,
@@ -2583,6 +2584,9 @@ import type {
   PortfolioData,
   PortfolioErrors,
   PortfolioResponses,
+  ProposeSkillData,
+  ProposeSkillErrors,
+  ProposeSkillResponses,
   PublishCourseData,
   PublishCourseErrors,
   PublishCourseResponses,
@@ -8699,6 +8703,54 @@ export const addMembers = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
     ],
     url: '/api/v1/student-groups/{groupUuid}/members',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * List active skills
+ *
+ * Active skills only, for tag pickers. q matches names, slugs and aliases in memory over the small curated list: an exact match first, then names starting with q, then any containing it. Without q, skills are in name order. limit is 1-500 (default 50).
+ */
+export const listTaxonomySkills = <ThrowOnError extends boolean = false>(
+  options?: Options<ListTaxonomySkillsData, ThrowOnError>
+) =>
+  (options?.client ?? client).get<
+    ListTaxonomySkillsResponses,
+    ListTaxonomySkillsErrors,
+    ThrowOnError
+  >({
+    responseTransformer: listTaxonomySkillsResponseTransformer,
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/skills',
+    ...options,
+  });
+
+/**
+ * Name a competency, adding it to the taxonomy if new
+ *
+ * For course creators and instructors naming a competency that the picker does not offer. The name is
+ * matched against existing skills by slug and alias; a match answers 200 with that skill, so the same
+ * competency keeps one identity across courses and in the Skills Wallet. Otherwise the skill is added,
+ * active and without a parent, and the response is 201. A name matching a retired skill answers 409.
+ *
+ */
+export const proposeSkill = <ThrowOnError extends boolean = false>(
+  options: Options<ProposeSkillData, ThrowOnError>
+) =>
+  (options.client ?? client).post<ProposeSkillResponses, ProposeSkillErrors, ThrowOnError>({
+    responseTransformer: proposeSkillResponseTransformer,
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/skills',
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -16838,24 +16890,6 @@ export const getMine = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
     ],
     url: '/api/v1/student-guardian-invitations/me',
-    ...options,
-  });
-
-/**
- * List active skills
- *
- * Active skills only, for tag pickers. q matches names, slugs and aliases in memory over the small curated list: an exact match first, then names starting with q, then any containing it. Without q, skills are in name order. limit is 1-500 (default 50).
- */
-export const listSkills1 = <ThrowOnError extends boolean = false>(
-  options?: Options<ListSkills1Data, ThrowOnError>
-) =>
-  (options?.client ?? client).get<ListSkills1Responses, ListSkills1Errors, ThrowOnError>({
-    responseTransformer: listSkills1ResponseTransformer,
-    security: [
-      { scheme: 'bearer', type: 'http' },
-      { scheme: 'bearer', type: 'http' },
-    ],
-    url: '/api/v1/skills',
     ...options,
   });
 

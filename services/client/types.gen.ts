@@ -281,11 +281,15 @@ export type ApiResponseSessionRecord = {
 };
 
 export type JsonNode = {
-  container?: boolean;
+  pojo?: boolean;
+  int?: boolean;
+  long?: boolean;
   number?: boolean;
-  missingNode?: boolean;
+  integralNumber?: boolean;
+  floatingPointNumber?: boolean;
   nodeType?: NodeTypeEnum;
   string?: boolean;
+  missingNode?: boolean;
   valueNode?: boolean;
   object?: boolean;
   short?: boolean;
@@ -298,11 +302,7 @@ export type JsonNode = {
   textual?: boolean;
   boolean?: boolean;
   binary?: boolean;
-  integralNumber?: boolean;
-  floatingPointNumber?: boolean;
-  pojo?: boolean;
-  int?: boolean;
-  long?: boolean;
+  container?: boolean;
   array?: boolean;
   empty?: boolean;
   null?: boolean;
@@ -663,9 +663,9 @@ export type AssessmentRubric = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Comprehensive status indicating usage and accessibility.
+   * **[READ-ONLY]** Indicates if the rubric is published and available for use.
    */
-  readonly usage_status?: string;
+  readonly is_published?: boolean;
   /**
    * **[READ-ONLY]** Formatted category of the rubric based on its type.
    */
@@ -675,9 +675,9 @@ export type AssessmentRubric = {
    */
   readonly assessment_scope?: string;
   /**
-   * **[READ-ONLY]** Indicates if the rubric is published and available for use.
+   * **[READ-ONLY]** Comprehensive status indicating usage and accessibility.
    */
-  readonly is_published?: boolean;
+  readonly usage_status?: string;
 };
 
 export type ApiResponseAssessmentRubric = {
@@ -740,17 +740,17 @@ export type RubricScoringLevel = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Indicates if this is the highest performance level (level_order = 1).
+   * **[READ-ONLY]** Performance classification based on level order and passing status.
    */
-  readonly is_highest_level?: boolean;
+  readonly performance_indicator?: string;
   /**
    * **[READ-ONLY]** CSS-safe color class name derived from the color code.
    */
   readonly css_color_class?: string;
   /**
-   * **[READ-ONLY]** Performance classification based on level order and passing status.
+   * **[READ-ONLY]** Indicates if this is the highest performance level (level_order = 1).
    */
-  readonly performance_indicator?: string;
+  readonly is_highest_level?: boolean;
   /**
    * **[READ-ONLY]** Formatted display name combining level name and points for UI.
    */
@@ -912,13 +912,13 @@ export type RubricMatrix = {
    */
   readonly matrix_statistics?: MatrixStatistics;
   /**
-   * **[READ-ONLY]** Expected number of matrix cells (criteria count × scoring levels count).
-   */
-  readonly expected_cell_count?: number;
-  /**
    * **[READ-ONLY]** Whether all matrix cells have been completed with descriptions.
    */
   readonly is_complete?: boolean;
+  /**
+   * **[READ-ONLY]** Expected number of matrix cells (criteria count × scoring levels count).
+   */
+  readonly expected_cell_count?: number;
 };
 
 export type ApiResponseRubricCriteria = {
@@ -965,14 +965,6 @@ export type RubricScoring = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Indicates if this scoring level represents passing performance.
-   */
-  readonly is_passing_level?: boolean;
-  /**
-   * **[READ-ONLY]** Feedback category for constructive assessment guidance.
-   */
-  readonly feedback_category?: string;
-  /**
    * **[READ-ONLY]** Classification of performance expectation level.
    */
   readonly performance_expectation?: string;
@@ -980,6 +972,14 @@ export type RubricScoring = {
    * **[READ-ONLY]** Expected score range for this performance level.
    */
   readonly score_range?: string;
+  /**
+   * **[READ-ONLY]** Feedback category for constructive assessment guidance.
+   */
+  readonly feedback_category?: string;
+  /**
+   * **[READ-ONLY]** Indicates if this scoring level represents passing performance.
+   */
+  readonly is_passing_level?: boolean;
 };
 
 export type ApiResponseRubricScoring = {
@@ -1060,6 +1060,10 @@ export type Quiz = {
    */
   readonly updated_by?: string;
   /**
+   * **[READ-ONLY]** Indicates if the quiz is published and accessible to students.
+   */
+  readonly is_published?: boolean;
+  /**
    * **[READ-ONLY]** Indicates if the quiz has a time limit.
    */
   readonly is_timed?: boolean;
@@ -1071,10 +1075,6 @@ export type Quiz = {
    * **[READ-ONLY]** Indicates if students can take the quiz multiple times.
    */
   readonly has_multiple_attempts?: boolean;
-  /**
-   * **[READ-ONLY]** Indicates if the quiz is published and accessible to students.
-   */
-  readonly is_published?: boolean;
 };
 
 export type ApiResponseQuiz = {
@@ -1126,14 +1126,6 @@ export type QuizQuestion = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Human-readable format of the points value.
-   */
-  readonly points_display?: string;
-  /**
-   * **[READ-ONLY]** Formatted question number for display in quiz interface.
-   */
-  readonly question_number?: string;
-  /**
    * **[READ-ONLY]** Indicates if this question type requires predefined answer options.
    */
   readonly requires_options?: boolean;
@@ -1141,6 +1133,14 @@ export type QuizQuestion = {
    * **[READ-ONLY]** Human-readable category of the question type.
    */
   readonly question_category?: string;
+  /**
+   * **[READ-ONLY]** Formatted question number for display in quiz interface.
+   */
+  readonly question_number?: string;
+  /**
+   * **[READ-ONLY]** Human-readable format of the points value.
+   */
+  readonly points_display?: string;
 };
 
 export type ApiResponseQuizQuestion = {
@@ -1318,13 +1318,13 @@ export type QuizAttempt = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Formatted display of the grade information.
-   */
-  readonly grade_display?: string;
-  /**
    * **[READ-ONLY]** Formatted display of the time taken to complete the quiz.
    */
   readonly time_display?: string;
+  /**
+   * **[READ-ONLY]** Formatted display of the grade information.
+   */
+  readonly grade_display?: string;
   /**
    * **[READ-ONLY]** Formatted category of the attempt based on outcome and status.
    */
@@ -1481,35 +1481,35 @@ export type CourseTrainingRateCard = {
    */
   currency?: string | null;
   /**
-   * Private (1:1) online rate per learner per hour. Null when this method is not offered; an offered method (format x location) prices both bases, each above zero and at least the minimum training fee.
+   * Private (1:1) online rate per learner per hour. Null when this method is not offered on this basis; an offered method (format x location) prices the hourly basis, the daily basis or both, each priced basis above zero and at least the minimum training fee.
    */
   private_online_hourly_rate?: number | null;
   /**
-   * Private (1:1) in-person rate per learner per hour. Null when this method is not offered; an offered method (format x location) prices both bases, each above zero and at least the minimum training fee.
+   * Private (1:1) in-person rate per learner per hour. Null when this method is not offered on this basis; an offered method (format x location) prices the hourly basis, the daily basis or both, each priced basis above zero and at least the minimum training fee.
    */
   private_inperson_hourly_rate?: number | null;
   /**
-   * Group online rate per learner per hour. Null when this method is not offered; an offered method (format x location) prices both bases, each above zero and at least the minimum training fee.
+   * Group online rate per learner per hour. Null when this method is not offered on this basis; an offered method (format x location) prices the hourly basis, the daily basis or both, each priced basis above zero and at least the minimum training fee.
    */
   group_online_hourly_rate?: number | null;
   /**
-   * Group in-person rate per learner per hour. Null when this method is not offered; an offered method (format x location) prices both bases, each above zero and at least the minimum training fee.
+   * Group in-person rate per learner per hour. Null when this method is not offered on this basis; an offered method (format x location) prices the hourly basis, the daily basis or both, each priced basis above zero and at least the minimum training fee.
    */
   group_inperson_hourly_rate?: number | null;
   /**
-   * Private (1:1) online rate per learner per calendar day, however many sessions fall in it. Null when this method is not offered; an offered method (format x location) prices both bases, each above zero and at least the minimum training fee.
+   * Private (1:1) online rate per learner per calendar day, however many sessions fall in it. Null when this method is not offered on this basis; an offered method (format x location) prices the hourly basis, the daily basis or both, each priced basis above zero and at least the minimum training fee.
    */
   private_online_daily_rate?: number | null;
   /**
-   * Private (1:1) in-person rate per learner per calendar day, however many sessions fall in it. Null when this method is not offered; an offered method (format x location) prices both bases, each above zero and at least the minimum training fee.
+   * Private (1:1) in-person rate per learner per calendar day, however many sessions fall in it. Null when this method is not offered on this basis; an offered method (format x location) prices the hourly basis, the daily basis or both, each priced basis above zero and at least the minimum training fee.
    */
   private_inperson_daily_rate?: number | null;
   /**
-   * Group online rate per learner per calendar day, however many sessions fall in it. Null when this method is not offered; an offered method (format x location) prices both bases, each above zero and at least the minimum training fee.
+   * Group online rate per learner per calendar day, however many sessions fall in it. Null when this method is not offered on this basis; an offered method (format x location) prices the hourly basis, the daily basis or both, each priced basis above zero and at least the minimum training fee.
    */
   group_online_daily_rate?: number | null;
   /**
-   * Group in-person rate per learner per calendar day, however many sessions fall in it. Null when this method is not offered; an offered method (format x location) prices both bases, each above zero and at least the minimum training fee.
+   * Group in-person rate per learner per calendar day, however many sessions fall in it. Null when this method is not offered on this basis; an offered method (format x location) prices the hourly basis, the daily basis or both, each priced basis above zero and at least the minimum training fee.
    */
   group_inperson_daily_rate?: number | null;
 };
@@ -1850,6 +1850,10 @@ export type ProgramRequirement = {
    */
   readonly updated_by?: string;
   /**
+   * **[READ-ONLY]** Indicates if the requirement is optional (not mandatory).
+   */
+  readonly is_optional?: boolean;
+  /**
    * **[READ-ONLY]** Formatted category of the requirement based on type and mandatory status.
    */
   readonly requirement_category?: string;
@@ -1865,10 +1869,6 @@ export type ProgramRequirement = {
    * **[READ-ONLY]** Comprehensive summary of the requirement including type and compliance level.
    */
   readonly requirement_summary?: string;
-  /**
-   * **[READ-ONLY]** Indicates if the requirement is optional (not mandatory).
-   */
-  readonly is_optional?: boolean;
 };
 
 export type ApiResponseProgramRequirement = {
@@ -2547,6 +2547,10 @@ export type Instructor = {
    */
   readonly review_count?: bigint | null;
   /**
+   * **[READ-ONLY]** Indicates if the instructor profile is considered complete. Requires bio and professional headline.
+   */
+  readonly is_profile_complete?: boolean;
+  /**
    * **[READ-ONLY]** Indicates if the instructor has both latitude and longitude coordinates configured.
    */
   readonly has_location_coordinates?: boolean;
@@ -2554,10 +2558,6 @@ export type Instructor = {
    * **[READ-ONLY]** Formatted location coordinates as a string. Returns null if location coordinates are not available.
    */
   readonly formatted_location?: string | null;
-  /**
-   * **[READ-ONLY]** Indicates if the instructor profile is considered complete. Requires bio and professional headline.
-   */
-  readonly is_profile_complete?: boolean;
 };
 
 /**
@@ -2684,6 +2684,18 @@ export type InstructorProfessionalMembership = {
    */
   readonly updated_by?: string;
   /**
+   * **[READ-ONLY]** Duration of membership calculated from start and end dates, in months.
+   */
+  readonly membership_duration_months?: number | null;
+  /**
+   * **[READ-ONLY]** Brief summary of the membership for display in listings.
+   */
+  readonly summary?: string;
+  /**
+   * **[READ-ONLY]** Indicates if the membership record has all essential information.
+   */
+  readonly is_complete?: boolean;
+  /**
    * **[READ-ONLY]** Human-readable formatted duration of membership.
    */
   readonly formatted_duration?: string | null;
@@ -2709,18 +2721,6 @@ export type InstructorProfessionalMembership = {
    * **[READ-ONLY]** Indicates if this membership was started within the last 3 years.
    */
   readonly is_recent_membership?: boolean;
-  /**
-   * **[READ-ONLY]** Duration of membership calculated from start and end dates, in months.
-   */
-  readonly membership_duration_months?: number | null;
-  /**
-   * **[READ-ONLY]** Indicates if the membership record has all essential information.
-   */
-  readonly is_complete?: boolean;
-  /**
-   * **[READ-ONLY]** Brief summary of the membership for display in listings.
-   */
-  readonly summary?: string;
   /**
    * **[READ-ONLY]** Indicates if the membership is currently valid and active.
    */
@@ -2791,6 +2791,14 @@ export type InstructorExperience = {
    */
   readonly updated_by?: string;
   /**
+   * **[READ-ONLY]** Brief summary of the experience for display in listings.
+   */
+  readonly summary?: string;
+  /**
+   * **[READ-ONLY]** Indicates if the experience record has all essential information.
+   */
+  readonly is_complete?: boolean;
+  /**
    * **[READ-ONLY]** Duration of employment calculated from start and end dates, in months.
    */
   readonly duration_in_months?: number | null;
@@ -2819,14 +2827,6 @@ export type InstructorExperience = {
    * **[READ-ONLY]** Calculated years of experience based on start and end dates.
    */
   readonly calculated_years?: number | null;
-  /**
-   * **[READ-ONLY]** Indicates if the experience record has all essential information.
-   */
-  readonly is_complete?: boolean;
-  /**
-   * **[READ-ONLY]** Brief summary of the experience for display in listings.
-   */
-  readonly summary?: string;
 };
 
 export type ApiResponseInstructorExperience = {
@@ -2888,31 +2888,31 @@ export type InstructorEducation = {
    * **[READ-ONLY]** Email or username of the user who last modified this education record.
    */
   readonly updated_by?: string;
-  education_level?: EducationLevelEnum;
-  /**
-   * **[READ-ONLY]** Indicates if the education record has a certificate number provided.
-   */
-  readonly has_certificate_number?: boolean;
   /**
    * **[READ-ONLY]** Number of years since the qualification was completed.
    */
   readonly years_since_completion?: number | null;
   /**
-   * **[READ-ONLY]** Formatted string showing year of completion and school name.
+   * **[READ-ONLY]** Complete description combining qualification, school, and year.
    */
-  readonly formatted_completion?: string;
-  /**
-   * **[READ-ONLY]** Indicates if this qualification was completed within the last 10 years.
-   */
-  readonly is_recent_qualification?: boolean;
+  readonly full_description?: string;
   /**
    * **[READ-ONLY]** Indicates if the education record has all essential information.
    */
   readonly is_complete?: boolean;
   /**
-   * **[READ-ONLY]** Complete description combining qualification, school, and year.
+   * **[READ-ONLY]** Indicates if this qualification was completed within the last 10 years.
    */
-  readonly full_description?: string;
+  readonly is_recent_qualification?: boolean;
+  /**
+   * **[READ-ONLY]** Formatted string showing year of completion and school name.
+   */
+  readonly formatted_completion?: string;
+  education_level?: EducationLevelEnum;
+  /**
+   * **[READ-ONLY]** Indicates if the education record has a certificate number provided.
+   */
+  readonly has_certificate_number?: boolean;
 };
 
 export type ApiResponseInstructorEducation = {
@@ -3024,22 +3024,6 @@ export type InstructorDocument = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Indicates if the document has an expiry date configured.
-   */
-  readonly has_expiry_date?: boolean;
-  /**
-   * **[READ-ONLY]** Indicates if the document is pending verification.
-   */
-  readonly is_pending_verification?: boolean;
-  /**
-   * **[READ-ONLY]** Number of days until document expiry. Returns null if no expiry date or already expired.
-   */
-  readonly days_until_expiry?: number | null;
-  /**
-   * **[READ-ONLY]** Human-readable formatted file size.
-   */
-  readonly file_size_formatted?: string;
-  /**
    * **[READ-ONLY]** API-relative URL for previewing or downloading the uploaded document.
    */
   readonly file_url?: string;
@@ -3048,6 +3032,22 @@ export type InstructorDocument = {
    * **[READ-ONLY]** Indicates if the document has expired based on the expiry date.
    */
   readonly is_expired?: boolean;
+  /**
+   * **[READ-ONLY]** Indicates if the document has an expiry date configured.
+   */
+  readonly has_expiry_date?: boolean;
+  /**
+   * **[READ-ONLY]** Human-readable formatted file size.
+   */
+  readonly file_size_formatted?: string;
+  /**
+   * **[READ-ONLY]** Number of days until document expiry. Returns null if no expiry date or already expired.
+   */
+  readonly days_until_expiry?: number | null;
+  /**
+   * **[READ-ONLY]** Indicates if the document is pending verification.
+   */
+  readonly is_pending_verification?: boolean;
 };
 
 export type ApiResponseInstructorDocument = {
@@ -3135,6 +3135,18 @@ export type AvailabilitySlot = {
    */
   readonly updated_by?: string;
   /**
+   * **[READ-ONLY]** Human-readable description of the availability pattern.
+   */
+  readonly availability_description?: string;
+  /**
+   * **[READ-ONLY]** Duration of the availability slot in minutes.
+   */
+  readonly duration_minutes?: bigint;
+  /**
+   * **[READ-ONLY]** Human-readable time range.
+   */
+  readonly time_range?: string;
+  /**
    * **[READ-ONLY]** Human-readable formatted duration.
    */
   readonly duration_formatted?: string;
@@ -3142,18 +3154,6 @@ export type AvailabilitySlot = {
    * **[READ-ONLY]** Indicates if the availability slot is currently active based on effective dates.
    */
   readonly is_currently_active?: boolean;
-  /**
-   * **[READ-ONLY]** Human-readable description of the availability pattern.
-   */
-  readonly availability_description?: string;
-  /**
-   * **[READ-ONLY]** Human-readable time range.
-   */
-  readonly time_range?: string;
-  /**
-   * **[READ-ONLY]** Duration of the availability slot in minutes.
-   */
-  readonly duration_minutes?: bigint;
 };
 
 export type ApiResponseAvailabilitySlot = {
@@ -3368,18 +3368,6 @@ export type Course = {
    */
   readonly total_duration_display?: string;
   /**
-   * **[READ-ONLY]** Human-readable description of the course's current lifecycle stage.
-   */
-  readonly lifecycle_stage?: string;
-  /**
-   * **[READ-ONLY]** Number of categories this course belongs to.
-   */
-  readonly category_count?: number;
-  /**
-   * **[READ-ONLY]** Indicates if the course belongs to multiple categories.
-   */
-  readonly has_multiple_categories?: boolean;
-  /**
    * **[READ-ONLY]** Indicates if the course is published and discoverable.
    */
   readonly is_published?: boolean;
@@ -3399,6 +3387,18 @@ export type Course = {
    * **[READ-ONLY]** Indicates if the course is currently accepting new student enrollments.
    */
   readonly accepts_new_enrollments?: boolean;
+  /**
+   * **[READ-ONLY]** Indicates if the course belongs to multiple categories.
+   */
+  readonly has_multiple_categories?: boolean;
+  /**
+   * **[READ-ONLY]** Number of categories this course belongs to.
+   */
+  readonly category_count?: number;
+  /**
+   * **[READ-ONLY]** Human-readable description of the course's current lifecycle stage.
+   */
+  readonly lifecycle_stage?: string;
 };
 
 /**
@@ -3946,13 +3946,13 @@ export type Lesson = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Formatted lesson sequence for display purposes.
-   */
-  readonly lesson_sequence?: string;
-  /**
    * **[READ-ONLY]** Indicates if the lesson is published and accessible to students.
    */
   readonly is_published?: boolean;
+  /**
+   * **[READ-ONLY]** Formatted lesson sequence for display purposes.
+   */
+  readonly lesson_sequence?: string;
 };
 
 export type ApiResponseLesson = {
@@ -4022,13 +4022,13 @@ export type LessonPracticeActivity = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Human-readable estimated duration.
-   */
-  readonly estimated_duration?: string;
-  /**
    * **[READ-ONLY]** Whether the activity is published.
    */
   readonly is_published?: boolean;
+  /**
+   * **[READ-ONLY]** Human-readable estimated duration.
+   */
+  readonly estimated_duration?: string;
 };
 
 export type ApiResponseLessonPracticeActivity = {
@@ -4103,13 +4103,13 @@ export type LessonContent = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Human-readable format of file size.
-   */
-  readonly file_size_display?: string;
-  /**
    * **[READ-ONLY]** Category of content based on its type and format.
    */
   readonly content_category?: string;
+  /**
+   * **[READ-ONLY]** Human-readable format of file size.
+   */
+  readonly file_size_display?: string;
 };
 
 export type ApiResponseLessonContent = {
@@ -4624,8 +4624,8 @@ export type CourseCreatorEducation = {
   readonly created_by?: string;
   readonly updated_date?: Date;
   readonly updated_by?: string;
-  readonly formatted_completion?: string;
   readonly is_recent_qualification?: boolean;
+  readonly formatted_completion?: string;
 };
 
 export type ApiResponseCourseCreatorEducation = {
@@ -4662,22 +4662,6 @@ export type CourseCreatorDocumentDto = {
   readonly updated_date?: Date;
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Indicates if the document has an expiry date configured.
-   */
-  readonly has_expiry_date?: boolean;
-  /**
-   * **[READ-ONLY]** Indicates if the document is pending verification.
-   */
-  readonly is_pending_verification?: boolean;
-  /**
-   * **[READ-ONLY]** Number of days until document expiry. Returns null if no expiry date or already expired.
-   */
-  readonly days_until_expiry?: number | null;
-  /**
-   * **[READ-ONLY]** Human-readable formatted file size.
-   */
-  readonly file_size_formatted?: string;
-  /**
    * **[READ-ONLY]** API-relative URL for previewing or downloading the uploaded document.
    */
   readonly file_url?: string;
@@ -4686,6 +4670,22 @@ export type CourseCreatorDocumentDto = {
    * **[READ-ONLY]** Indicates if the document has expired based on the expiry date.
    */
   readonly is_expired?: boolean;
+  /**
+   * **[READ-ONLY]** Indicates if the document has an expiry date configured.
+   */
+  readonly has_expiry_date?: boolean;
+  /**
+   * **[READ-ONLY]** Human-readable formatted file size.
+   */
+  readonly file_size_formatted?: string;
+  /**
+   * **[READ-ONLY]** Number of days until document expiry. Returns null if no expiry date or already expired.
+   */
+  readonly days_until_expiry?: number | null;
+  /**
+   * **[READ-ONLY]** Indicates if the document is pending verification.
+   */
+  readonly is_pending_verification?: boolean;
 };
 
 export type ApiResponseCourseCreatorDocumentDto = {
@@ -4939,6 +4939,14 @@ export type ContentType = {
    */
   readonly updated_by?: string;
   /**
+   * **[READ-ONLY]** Indicates if this content type is for media files.
+   */
+  readonly is_media_type?: boolean;
+  /**
+   * **[READ-ONLY]** Category for organizing uploads in the user interface.
+   */
+  readonly upload_category?: string;
+  /**
    * **[READ-ONLY]** Human-readable list of supported file formats.
    */
   readonly supported_formats?: string;
@@ -4946,14 +4954,6 @@ export type ContentType = {
    * **[READ-ONLY]** Human-readable format of maximum file size.
    */
   readonly size_limit_display?: string;
-  /**
-   * **[READ-ONLY]** Category for organizing uploads in the user interface.
-   */
-  readonly upload_category?: string;
-  /**
-   * **[READ-ONLY]** Indicates if this content type is for media files.
-   */
-  readonly is_media_type?: boolean;
 };
 
 export type ApiResponseContentType = {
@@ -5441,6 +5441,10 @@ export type ClassDefinition = {
    */
   readonly marketplace_job_uuid?: string | null;
   /**
+   * **[READ-ONLY]** Computed duration of the class in minutes based on start and end times.
+   */
+  readonly duration_minutes?: bigint;
+  /**
    * **[READ-ONLY]** Human-readable formatted duration.
    */
   readonly duration_formatted?: string;
@@ -5448,10 +5452,6 @@ export type ClassDefinition = {
    * **[READ-ONLY]** Human-readable capacity information including waitlist availability.
    */
   readonly capacity_info?: string;
-  /**
-   * **[READ-ONLY]** Computed duration of the class in minutes based on start and end times.
-   */
-  readonly duration_minutes?: bigint;
   /**
    * **[READ-ONLY]** Indicates if this is a standalone class not associated with any course.
    */
@@ -5933,6 +5933,14 @@ export type Certificate = {
    */
   readonly updated_by?: string;
   /**
+   * **[READ-ONLY]** Indicates if the certificate can be downloaded by the student.
+   */
+  readonly is_downloadable?: boolean;
+  /**
+   * **[READ-ONLY]** Type of certificate based on completion achievement.
+   */
+  readonly certificate_type?: string;
+  /**
    * **[READ-ONLY]** Letter grade representation of the final grade.
    */
   readonly grade_letter?: string;
@@ -5940,14 +5948,6 @@ export type Certificate = {
    * **[READ-ONLY]** Current validity status of the certificate.
    */
   readonly validity_status?: string;
-  /**
-   * **[READ-ONLY]** Type of certificate based on completion achievement.
-   */
-  readonly certificate_type?: string;
-  /**
-   * **[READ-ONLY]** Indicates if the certificate can be downloaded by the student.
-   */
-  readonly is_downloadable?: boolean;
 };
 
 export type ApiResponseCertificate = {
@@ -6953,13 +6953,9 @@ export type ScheduledInstance = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Human-readable formatted duration.
+   * **[READ-ONLY]** Duration of the scheduled instance in minutes.
    */
-  readonly duration_formatted?: string;
-  /**
-   * **[READ-ONLY]** Indicates if the scheduled instance is currently active (ongoing).
-   */
-  readonly is_currently_active?: boolean;
+  readonly duration_minutes?: bigint;
   /**
    * **[READ-ONLY]** Human-readable date and time range.
    */
@@ -6977,9 +6973,13 @@ export type ScheduledInstance = {
    */
   readonly can_be_ended?: boolean;
   /**
-   * **[READ-ONLY]** Duration of the scheduled instance in minutes.
+   * **[READ-ONLY]** Human-readable formatted duration.
    */
-  readonly duration_minutes?: bigint;
+  readonly duration_formatted?: string;
+  /**
+   * **[READ-ONLY]** Indicates if the scheduled instance is currently active (ongoing).
+   */
+  readonly is_currently_active?: boolean;
 };
 
 export type AggregatesDto = {
@@ -7278,6 +7278,16 @@ export type StudentGroupMember = {
    * When the student was added.
    */
   readonly created_date?: Date;
+};
+
+/**
+ * Names a skill to add to the taxonomy, or to reuse if it already exists
+ */
+export type SkillProposalRequest = {
+  /**
+   * **[REQUIRED]** The competency's name, e.g. Rhythmic Accuracy
+   */
+  name: string;
 };
 
 export type ApiResponseListRubricScoringLevel = {
@@ -10177,6 +10187,14 @@ export type AssignmentSubmission = {
    */
   readonly updated_by?: string;
   /**
+   * **[READ-ONLY]** Comprehensive status indicating submission state and availability of feedback.
+   */
+  readonly submission_status_display?: string;
+  /**
+   * **[READ-ONLY]** Indicates if the submission has been graded by an instructor.
+   */
+  readonly is_graded?: boolean;
+  /**
    * **[READ-ONLY]** Formatted category of the submission based on its content type.
    */
   readonly submission_category?: string;
@@ -10188,14 +10206,6 @@ export type AssignmentSubmission = {
    * **[READ-ONLY]** Summary of files attached to this submission.
    */
   readonly file_count_display?: string;
-  /**
-   * **[READ-ONLY]** Comprehensive status indicating submission state and availability of feedback.
-   */
-  readonly submission_status_display?: string;
-  /**
-   * **[READ-ONLY]** Indicates if the submission has been graded by an instructor.
-   */
-  readonly is_graded?: boolean;
 };
 
 /**
@@ -11370,6 +11380,10 @@ export type StudentSchedule = {
    */
   readonly attendance_marked_at?: Date | null;
   /**
+   * **[READ-ONLY]** Duration of the scheduled class in minutes.
+   */
+  readonly duration_minutes?: bigint;
+  /**
    * **[READ-ONLY]** Indicates if the student attended this class.
    */
   readonly did_attend?: boolean;
@@ -11377,10 +11391,6 @@ export type StudentSchedule = {
    * **[READ-ONLY]** Indicates if this class is upcoming.
    */
   readonly is_upcoming?: boolean;
-  /**
-   * **[READ-ONLY]** Duration of the scheduled class in minutes.
-   */
-  readonly duration_minutes?: bigint;
 };
 
 export type ApiResponsePageSessionReportSummary = {
@@ -11393,10 +11403,10 @@ export type ApiResponsePageSessionReportSummary = {
 export type PageSessionReportSummary = {
   totalElements?: bigint;
   totalPages?: number;
-  numberOfElements?: number;
-  pageable?: PageableObject;
   first?: boolean;
   last?: boolean;
+  numberOfElements?: number;
+  pageable?: PageableObject;
   size?: number;
   content?: Array<SessionReportSummary>;
   number?: number;
@@ -11405,10 +11415,10 @@ export type PageSessionReportSummary = {
 };
 
 export type PageableObject = {
-  unpaged?: boolean;
   paged?: boolean;
   pageNumber?: number;
   pageSize?: number;
+  unpaged?: boolean;
   offset?: bigint;
   sort?: SortObject;
 };
@@ -11436,8 +11446,8 @@ export type SessionReportSummary = {
 };
 
 export type SortObject = {
-  unsorted?: boolean;
   sorted?: boolean;
+  unsorted?: boolean;
   empty?: boolean;
 };
 
@@ -11672,10 +11682,10 @@ export type PagedDtoBookingResponse = {
 export type Page = {
   totalElements?: bigint;
   totalPages?: number;
-  numberOfElements?: number;
-  pageable?: PageableObject;
   first?: boolean;
   last?: boolean;
+  numberOfElements?: number;
+  pageable?: PageableObject;
   size?: number;
   content?: Array<unknown>;
   number?: number;
@@ -15102,25 +15112,25 @@ export type CourseAssessmentScore = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Formatted category of the score based on performance level.
+   * **[READ-ONLY]** Indicates if the score meets the passing criteria (60% or above).
    */
-  readonly score_category?: string;
+  readonly is_passing?: boolean;
   /**
    * **[READ-ONLY]** Formatted display of the grade information.
    */
   readonly grade_display?: string;
   /**
-   * **[READ-ONLY]** Summary indicating the availability and nature of instructor feedback.
+   * **[READ-ONLY]** Formatted category of the score based on performance level.
    */
-  readonly feedback_summary?: string;
+  readonly score_category?: string;
   /**
    * **[READ-ONLY]** Performance level classification based on the achieved percentage.
    */
   readonly performance_level?: string;
   /**
-   * **[READ-ONLY]** Indicates if the score meets the passing criteria (60% or above).
+   * **[READ-ONLY]** Summary indicating the availability and nature of instructor feedback.
    */
-  readonly is_passing?: boolean;
+  readonly feedback_summary?: string;
 };
 
 /**
@@ -15398,13 +15408,13 @@ export type CourseCategoryMapping = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Human-readable text representing this course-category relationship.
-   */
-  readonly display_text?: string;
-  /**
    * **[READ-ONLY]** Indicates if both course and category names are populated.
    */
   readonly has_names?: boolean;
+  /**
+   * **[READ-ONLY]** Human-readable text representing this course-category relationship.
+   */
+  readonly display_text?: string;
 };
 
 export type ApiResponsePagedDtoCourseAssessment = {
@@ -33948,6 +33958,71 @@ export type AddMembersResponses = {
 
 export type AddMembersResponse = AddMembersResponses[keyof AddMembersResponses];
 
+export type ListTaxonomySkillsData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Optional text; at most 200 characters
+     */
+    q?: string;
+    limit?: number;
+  };
+  url: '/api/v1/skills';
+};
+
+export type ListTaxonomySkillsErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type ListTaxonomySkillsError = ListTaxonomySkillsErrors[keyof ListTaxonomySkillsErrors];
+
+export type ListTaxonomySkillsResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseListSkill;
+};
+
+export type ListTaxonomySkillsResponse =
+  ListTaxonomySkillsResponses[keyof ListTaxonomySkillsResponses];
+
+export type ProposeSkillData = {
+  body: SkillProposalRequest;
+  path?: never;
+  query?: never;
+  url: '/api/v1/skills';
+};
+
+export type ProposeSkillErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type ProposeSkillError = ProposeSkillErrors[keyof ProposeSkillErrors];
+
+export type ProposeSkillResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseSkill;
+};
+
+export type ProposeSkillResponse = ProposeSkillResponses[keyof ProposeSkillResponses];
+
 export type GetAllAssessmentRubricsData = {
   body?: never;
   path?: never;
@@ -46811,41 +46886,6 @@ export type GetMineResponses = {
 };
 
 export type GetMineResponse = GetMineResponses[keyof GetMineResponses];
-
-export type ListSkills1Data = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * Optional text; at most 200 characters
-     */
-    q?: string;
-    limit?: number;
-  };
-  url: '/api/v1/skills';
-};
-
-export type ListSkills1Errors = {
-  /**
-   * Not Found
-   */
-  404: ResponseDtoVoid;
-  /**
-   * Internal Server Error
-   */
-  500: ResponseDtoVoid;
-};
-
-export type ListSkills1Error = ListSkills1Errors[keyof ListSkills1Errors];
-
-export type ListSkills1Responses = {
-  /**
-   * OK
-   */
-  200: ApiResponseListSkill;
-};
-
-export type ListSkills1Response = ListSkills1Responses[keyof ListSkills1Responses];
 
 export type ListSkillLevelsData = {
   body?: never;

@@ -601,19 +601,31 @@ export const ApiResponseSessionRecordSchema = {
 export const JsonNodeSchema = {
   type: 'object',
   properties: {
-    container: {
+    pojo: {
+      type: 'boolean',
+    },
+    int: {
+      type: 'boolean',
+    },
+    long: {
       type: 'boolean',
     },
     number: {
       type: 'boolean',
     },
-    missingNode: {
+    integralNumber: {
+      type: 'boolean',
+    },
+    floatingPointNumber: {
       type: 'boolean',
     },
     nodeType: {
       $ref: '#/components/schemas/NodeTypeEnum',
     },
     string: {
+      type: 'boolean',
+    },
+    missingNode: {
       type: 'boolean',
     },
     valueNode: {
@@ -644,19 +656,7 @@ export const JsonNodeSchema = {
     binary: {
       type: 'boolean',
     },
-    integralNumber: {
-      type: 'boolean',
-    },
-    floatingPointNumber: {
-      type: 'boolean',
-    },
-    pojo: {
-      type: 'boolean',
-    },
-    int: {
-      type: 'boolean',
-    },
-    long: {
+    container: {
       type: 'boolean',
     },
     array: {
@@ -1339,10 +1339,10 @@ export const AssessmentRubricSchema = {
       example: 'creator@sarafrika.com',
       readOnly: true,
     },
-    usage_status: {
-      type: 'string',
-      description: '**[READ-ONLY]** Comprehensive status indicating usage and accessibility.',
-      example: 'Active Public Rubric',
+    is_published: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if the rubric is published and available for use.',
+      example: true,
       readOnly: true,
     },
     rubric_category: {
@@ -1358,10 +1358,10 @@ export const AssessmentRubricSchema = {
       example: 'General Use',
       readOnly: true,
     },
-    is_published: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if the rubric is published and available for use.',
-      example: true,
+    usage_status: {
+      type: 'string',
+      description: '**[READ-ONLY]** Comprehensive status indicating usage and accessibility.',
+      example: 'Active Public Rubric',
       readOnly: true,
     },
   },
@@ -1492,11 +1492,11 @@ export const RubricScoringLevelSchema = {
       example: 'instructor@sarafrika.com',
       readOnly: true,
     },
-    is_highest_level: {
-      type: 'boolean',
+    performance_indicator: {
+      type: 'string',
       description:
-        '**[READ-ONLY]** Indicates if this is the highest performance level (level_order = 1).',
-      example: true,
+        '**[READ-ONLY]** Performance classification based on level order and passing status.',
+      example: 'Exceeds Expectations',
       readOnly: true,
     },
     css_color_class: {
@@ -1505,11 +1505,11 @@ export const RubricScoringLevelSchema = {
       example: 'level-green',
       readOnly: true,
     },
-    performance_indicator: {
-      type: 'string',
+    is_highest_level: {
+      type: 'boolean',
       description:
-        '**[READ-ONLY]** Performance classification based on level order and passing status.',
-      example: 'Exceeds Expectations',
+        '**[READ-ONLY]** Indicates if this is the highest performance level (level_order = 1).',
+      example: true,
       readOnly: true,
     },
     display_name: {
@@ -1825,19 +1825,19 @@ export const RubricMatrixSchema = {
         '**[READ-ONLY]** Statistical information about the matrix completion and scoring.',
       readOnly: true,
     },
+    is_complete: {
+      type: 'boolean',
+      description:
+        '**[READ-ONLY]** Whether all matrix cells have been completed with descriptions.',
+      example: true,
+      readOnly: true,
+    },
     expected_cell_count: {
       type: 'integer',
       format: 'int32',
       description:
         '**[READ-ONLY]** Expected number of matrix cells (criteria count × scoring levels count).',
       example: 20,
-      readOnly: true,
-    },
-    is_complete: {
-      type: 'boolean',
-      description:
-        '**[READ-ONLY]** Whether all matrix cells have been completed with descriptions.',
-      example: true,
       readOnly: true,
     },
   },
@@ -1938,19 +1938,6 @@ export const RubricScoringSchema = {
       example: 'instructor@sarafrika.com',
       readOnly: true,
     },
-    is_passing_level: {
-      type: 'boolean',
-      description:
-        '**[READ-ONLY]** Indicates if this scoring level represents passing performance.',
-      example: true,
-      readOnly: true,
-    },
-    feedback_category: {
-      type: 'string',
-      description: '**[READ-ONLY]** Feedback category for constructive assessment guidance.',
-      example: 'Excellence',
-      readOnly: true,
-    },
     performance_expectation: {
       type: 'string',
       description: '**[READ-ONLY]** Classification of performance expectation level.',
@@ -1961,6 +1948,19 @@ export const RubricScoringSchema = {
       type: 'string',
       description: '**[READ-ONLY]** Expected score range for this performance level.',
       example: '5 points',
+      readOnly: true,
+    },
+    feedback_category: {
+      type: 'string',
+      description: '**[READ-ONLY]** Feedback category for constructive assessment guidance.',
+      example: 'Excellence',
+      readOnly: true,
+    },
+    is_passing_level: {
+      type: 'boolean',
+      description:
+        '**[READ-ONLY]** Indicates if this scoring level represents passing performance.',
+      example: true,
       readOnly: true,
     },
   },
@@ -2135,6 +2135,12 @@ export const QuizSchema = {
       example: 'instructor@sarafrika.com',
       readOnly: true,
     },
+    is_published: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if the quiz is published and accessible to students.',
+      example: true,
+      readOnly: true,
+    },
     is_timed: {
       type: 'boolean',
       description: '**[READ-ONLY]** Indicates if the quiz has a time limit.',
@@ -2150,12 +2156,6 @@ export const QuizSchema = {
     has_multiple_attempts: {
       type: 'boolean',
       description: '**[READ-ONLY]** Indicates if students can take the quiz multiple times.',
-      example: true,
-      readOnly: true,
-    },
-    is_published: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if the quiz is published and accessible to students.',
       example: true,
       readOnly: true,
     },
@@ -2269,18 +2269,6 @@ export const QuizQuestionSchema = {
       example: 'instructor@sarafrika.com',
       readOnly: true,
     },
-    points_display: {
-      type: 'string',
-      description: '**[READ-ONLY]** Human-readable format of the points value.',
-      example: '2.0 points',
-      readOnly: true,
-    },
-    question_number: {
-      type: 'string',
-      description: '**[READ-ONLY]** Formatted question number for display in quiz interface.',
-      example: 'Question 1',
-      readOnly: true,
-    },
     requires_options: {
       type: 'boolean',
       description:
@@ -2292,6 +2280,18 @@ export const QuizQuestionSchema = {
       type: 'string',
       description: '**[READ-ONLY]** Human-readable category of the question type.',
       example: 'Multiple Choice Question',
+      readOnly: true,
+    },
+    question_number: {
+      type: 'string',
+      description: '**[READ-ONLY]** Formatted question number for display in quiz interface.',
+      example: 'Question 1',
+      readOnly: true,
+    },
+    points_display: {
+      type: 'string',
+      description: '**[READ-ONLY]** Human-readable format of the points value.',
+      example: '2.0 points',
       readOnly: true,
     },
   },
@@ -2643,16 +2643,16 @@ export const QuizAttemptSchema = {
       example: 'system@sarafrika.com',
       readOnly: true,
     },
-    grade_display: {
-      type: 'string',
-      description: '**[READ-ONLY]** Formatted display of the grade information.',
-      example: '85.00 / 100.00 (85%)',
-      readOnly: true,
-    },
     time_display: {
       type: 'string',
       description: '**[READ-ONLY]** Formatted display of the time taken to complete the quiz.',
       example: '1 hour 15 minutes',
+      readOnly: true,
+    },
+    grade_display: {
+      type: 'string',
+      description: '**[READ-ONLY]** Formatted display of the grade information.',
+      example: '85.00 / 100.00 (85%)',
       readOnly: true,
     },
     attempt_category: {
@@ -2967,56 +2967,56 @@ export const CourseTrainingRateCardSchema = {
     private_online_hourly_rate: {
       type: ['number', 'null'],
       description:
-        'Private (1:1) online rate per learner per hour. Null when this method is not offered; an offered method (format x location) prices both bases, each above zero and at least the minimum training fee.',
+        'Private (1:1) online rate per learner per hour. Null when this method is not offered on this basis; an offered method (format x location) prices the hourly basis, the daily basis or both, each priced basis above zero and at least the minimum training fee.',
       example: 3500,
       minimum: 0,
     },
     private_inperson_hourly_rate: {
       type: ['number', 'null'],
       description:
-        'Private (1:1) in-person rate per learner per hour. Null when this method is not offered; an offered method (format x location) prices both bases, each above zero and at least the minimum training fee.',
+        'Private (1:1) in-person rate per learner per hour. Null when this method is not offered on this basis; an offered method (format x location) prices the hourly basis, the daily basis or both, each priced basis above zero and at least the minimum training fee.',
       example: 3500,
       minimum: 0,
     },
     group_online_hourly_rate: {
       type: ['number', 'null'],
       description:
-        'Group online rate per learner per hour. Null when this method is not offered; an offered method (format x location) prices both bases, each above zero and at least the minimum training fee.',
+        'Group online rate per learner per hour. Null when this method is not offered on this basis; an offered method (format x location) prices the hourly basis, the daily basis or both, each priced basis above zero and at least the minimum training fee.',
       example: 3500,
       minimum: 0,
     },
     group_inperson_hourly_rate: {
       type: ['number', 'null'],
       description:
-        'Group in-person rate per learner per hour. Null when this method is not offered; an offered method (format x location) prices both bases, each above zero and at least the minimum training fee.',
+        'Group in-person rate per learner per hour. Null when this method is not offered on this basis; an offered method (format x location) prices the hourly basis, the daily basis or both, each priced basis above zero and at least the minimum training fee.',
       example: 3500,
       minimum: 0,
     },
     private_online_daily_rate: {
       type: ['number', 'null'],
       description:
-        'Private (1:1) online rate per learner per calendar day, however many sessions fall in it. Null when this method is not offered; an offered method (format x location) prices both bases, each above zero and at least the minimum training fee.',
+        'Private (1:1) online rate per learner per calendar day, however many sessions fall in it. Null when this method is not offered on this basis; an offered method (format x location) prices the hourly basis, the daily basis or both, each priced basis above zero and at least the minimum training fee.',
       example: 3500,
       minimum: 0,
     },
     private_inperson_daily_rate: {
       type: ['number', 'null'],
       description:
-        'Private (1:1) in-person rate per learner per calendar day, however many sessions fall in it. Null when this method is not offered; an offered method (format x location) prices both bases, each above zero and at least the minimum training fee.',
+        'Private (1:1) in-person rate per learner per calendar day, however many sessions fall in it. Null when this method is not offered on this basis; an offered method (format x location) prices the hourly basis, the daily basis or both, each priced basis above zero and at least the minimum training fee.',
       example: 3500,
       minimum: 0,
     },
     group_online_daily_rate: {
       type: ['number', 'null'],
       description:
-        'Group online rate per learner per calendar day, however many sessions fall in it. Null when this method is not offered; an offered method (format x location) prices both bases, each above zero and at least the minimum training fee.',
+        'Group online rate per learner per calendar day, however many sessions fall in it. Null when this method is not offered on this basis; an offered method (format x location) prices the hourly basis, the daily basis or both, each priced basis above zero and at least the minimum training fee.',
       example: 3500,
       minimum: 0,
     },
     group_inperson_daily_rate: {
       type: ['number', 'null'],
       description:
-        'Group in-person rate per learner per calendar day, however many sessions fall in it. Null when this method is not offered; an offered method (format x location) prices both bases, each above zero and at least the minimum training fee.',
+        'Group in-person rate per learner per calendar day, however many sessions fall in it. Null when this method is not offered on this basis; an offered method (format x location) prices the hourly basis, the daily basis or both, each priced basis above zero and at least the minimum training fee.',
       example: 3500,
       minimum: 0,
     },
@@ -3653,6 +3653,12 @@ export const ProgramRequirementSchema = {
       example: 'admin@sarafrika.com',
       readOnly: true,
     },
+    is_optional: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if the requirement is optional (not mandatory).',
+      example: false,
+      readOnly: true,
+    },
     requirement_category: {
       type: 'string',
       description:
@@ -3679,12 +3685,6 @@ export const ProgramRequirementSchema = {
       description:
         '**[READ-ONLY]** Comprehensive summary of the requirement including type and compliance level.',
       example: 'Student requirement with mandatory compliance',
-      readOnly: true,
-    },
-    is_optional: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if the requirement is optional (not mandatory).',
-      example: false,
       readOnly: true,
     },
   },
@@ -5296,6 +5296,13 @@ export const InstructorSchema = {
       example: 12,
       readOnly: true,
     },
+    is_profile_complete: {
+      type: 'boolean',
+      description:
+        '**[READ-ONLY]** Indicates if the instructor profile is considered complete. Requires bio and professional headline.',
+      example: true,
+      readOnly: true,
+    },
     has_location_coordinates: {
       type: 'boolean',
       description:
@@ -5308,13 +5315,6 @@ export const InstructorSchema = {
       description:
         '**[READ-ONLY]** Formatted location coordinates as a string. Returns null if location coordinates are not available.',
       example: '-1.292100, 36.821900',
-      readOnly: true,
-    },
-    is_profile_complete: {
-      type: 'boolean',
-      description:
-        '**[READ-ONLY]** Indicates if the instructor profile is considered complete. Requires bio and professional headline.',
-      example: true,
       readOnly: true,
     },
   },
@@ -5581,6 +5581,27 @@ export const InstructorProfessionalMembershipSchema = {
       example: 'instructor@example.com',
       readOnly: true,
     },
+    membership_duration_months: {
+      type: ['integer', 'null'],
+      format: 'int32',
+      description:
+        '**[READ-ONLY]** Duration of membership calculated from start and end dates, in months.',
+      example: 51,
+      readOnly: true,
+    },
+    summary: {
+      type: 'string',
+      description: '**[READ-ONLY]** Brief summary of the membership for display in listings.',
+      example: 'IEEE Member (4 years, 3 months) - Active',
+      readOnly: true,
+    },
+    is_complete: {
+      type: 'boolean',
+      description:
+        '**[READ-ONLY]** Indicates if the membership record has all essential information.',
+      example: true,
+      readOnly: true,
+    },
     formatted_duration: {
       type: ['string', 'null'],
       description: '**[READ-ONLY]** Human-readable formatted duration of membership.',
@@ -5625,27 +5646,6 @@ export const InstructorProfessionalMembershipSchema = {
       description:
         '**[READ-ONLY]** Indicates if this membership was started within the last 3 years.',
       example: true,
-      readOnly: true,
-    },
-    membership_duration_months: {
-      type: ['integer', 'null'],
-      format: 'int32',
-      description:
-        '**[READ-ONLY]** Duration of membership calculated from start and end dates, in months.',
-      example: 51,
-      readOnly: true,
-    },
-    is_complete: {
-      type: 'boolean',
-      description:
-        '**[READ-ONLY]** Indicates if the membership record has all essential information.',
-      example: true,
-      readOnly: true,
-    },
-    summary: {
-      type: 'string',
-      description: '**[READ-ONLY]** Brief summary of the membership for display in listings.',
-      example: 'IEEE Member (4 years, 3 months) - Active',
       readOnly: true,
     },
     is_valid: {
@@ -5799,6 +5799,19 @@ export const InstructorExperienceSchema = {
       example: 'instructor@example.com',
       readOnly: true,
     },
+    summary: {
+      type: 'string',
+      description: '**[READ-ONLY]** Brief summary of the experience for display in listings.',
+      example: 'Senior Software Developer at Safaricom PLC (5 years, 5 months)',
+      readOnly: true,
+    },
+    is_complete: {
+      type: 'boolean',
+      description:
+        '**[READ-ONLY]** Indicates if the experience record has all essential information.',
+      example: true,
+      readOnly: true,
+    },
     duration_in_months: {
       type: ['integer', 'null'],
       format: 'int32',
@@ -5846,19 +5859,6 @@ export const InstructorExperienceSchema = {
       format: 'double',
       description: '**[READ-ONLY]** Calculated years of experience based on start and end dates.',
       example: 5.46,
-      readOnly: true,
-    },
-    is_complete: {
-      type: 'boolean',
-      description:
-        '**[READ-ONLY]** Indicates if the experience record has all essential information.',
-      example: true,
-      readOnly: true,
-    },
-    summary: {
-      type: 'string',
-      description: '**[READ-ONLY]** Brief summary of the experience for display in listings.',
-      example: 'Senior Software Developer at Safaricom PLC (5 years, 5 months)',
       readOnly: true,
     },
   },
@@ -6000,16 +6000,6 @@ export const InstructorEducationSchema = {
       example: 'instructor@example.com',
       readOnly: true,
     },
-    education_level: {
-      $ref: '#/components/schemas/EducationLevelEnum',
-    },
-    has_certificate_number: {
-      type: 'boolean',
-      description:
-        '**[READ-ONLY]** Indicates if the education record has a certificate number provided.',
-      example: true,
-      readOnly: true,
-    },
     years_since_completion: {
       type: ['integer', 'null'],
       format: 'int32',
@@ -6017,17 +6007,11 @@ export const InstructorEducationSchema = {
       example: 4,
       readOnly: true,
     },
-    formatted_completion: {
+    full_description: {
       type: 'string',
-      description: '**[READ-ONLY]** Formatted string showing year of completion and school name.',
-      example: '2020 - University of Nairobi',
-      readOnly: true,
-    },
-    is_recent_qualification: {
-      type: 'boolean',
       description:
-        '**[READ-ONLY]** Indicates if this qualification was completed within the last 10 years.',
-      example: true,
+        '**[READ-ONLY]** Complete description combining qualification, school, and year.',
+      example: 'Master of Science in Computer Science from University of Nairobi (2020)',
       readOnly: true,
     },
     is_complete: {
@@ -6037,11 +6021,27 @@ export const InstructorEducationSchema = {
       example: true,
       readOnly: true,
     },
-    full_description: {
-      type: 'string',
+    is_recent_qualification: {
+      type: 'boolean',
       description:
-        '**[READ-ONLY]** Complete description combining qualification, school, and year.',
-      example: 'Master of Science in Computer Science from University of Nairobi (2020)',
+        '**[READ-ONLY]** Indicates if this qualification was completed within the last 10 years.',
+      example: true,
+      readOnly: true,
+    },
+    formatted_completion: {
+      type: 'string',
+      description: '**[READ-ONLY]** Formatted string showing year of completion and school name.',
+      example: '2020 - University of Nairobi',
+      readOnly: true,
+    },
+    education_level: {
+      $ref: '#/components/schemas/EducationLevelEnum',
+    },
+    has_certificate_number: {
+      type: 'boolean',
+      description:
+        '**[READ-ONLY]** Indicates if the education record has a certificate number provided.',
+      example: true,
       readOnly: true,
     },
   },
@@ -6284,32 +6284,6 @@ export const InstructorDocumentSchema = {
       example: 'admin@sarafrika.com',
       readOnly: true,
     },
-    has_expiry_date: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if the document has an expiry date configured.',
-      example: true,
-      readOnly: true,
-    },
-    is_pending_verification: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if the document is pending verification.',
-      example: false,
-      readOnly: true,
-    },
-    days_until_expiry: {
-      type: ['integer', 'null'],
-      format: 'int32',
-      description:
-        '**[READ-ONLY]** Number of days until document expiry. Returns null if no expiry date or already expired.',
-      example: 1095,
-      readOnly: true,
-    },
-    file_size_formatted: {
-      type: 'string',
-      description: '**[READ-ONLY]** Human-readable formatted file size.',
-      example: '2.0 MB',
-      readOnly: true,
-    },
     file_url: {
       type: 'string',
       description:
@@ -6325,6 +6299,32 @@ export const InstructorDocumentSchema = {
       type: 'boolean',
       description:
         '**[READ-ONLY]** Indicates if the document has expired based on the expiry date.',
+      example: false,
+      readOnly: true,
+    },
+    has_expiry_date: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if the document has an expiry date configured.',
+      example: true,
+      readOnly: true,
+    },
+    file_size_formatted: {
+      type: 'string',
+      description: '**[READ-ONLY]** Human-readable formatted file size.',
+      example: '2.0 MB',
+      readOnly: true,
+    },
+    days_until_expiry: {
+      type: ['integer', 'null'],
+      format: 'int32',
+      description:
+        '**[READ-ONLY]** Number of days until document expiry. Returns null if no expiry date or already expired.',
+      example: 1095,
+      readOnly: true,
+    },
+    is_pending_verification: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if the document is pending verification.',
       example: false,
       readOnly: true,
     },
@@ -6504,6 +6504,25 @@ export const AvailabilitySlotSchema = {
       example: 'instructor@sarafrika.com',
       readOnly: true,
     },
+    availability_description: {
+      type: 'string',
+      description: '**[READ-ONLY]** Human-readable description of the availability pattern.',
+      example: 'Weekly on Monday',
+      readOnly: true,
+    },
+    duration_minutes: {
+      type: 'integer',
+      format: 'int64',
+      description: '**[READ-ONLY]** Duration of the availability slot in minutes.',
+      example: 480,
+      readOnly: true,
+    },
+    time_range: {
+      type: 'string',
+      description: '**[READ-ONLY]** Human-readable time range.',
+      example: '09:00 - 17:00',
+      readOnly: true,
+    },
     duration_formatted: {
       type: 'string',
       description: '**[READ-ONLY]** Human-readable formatted duration.',
@@ -6515,25 +6534,6 @@ export const AvailabilitySlotSchema = {
       description:
         '**[READ-ONLY]** Indicates if the availability slot is currently active based on effective dates.',
       example: true,
-      readOnly: true,
-    },
-    availability_description: {
-      type: 'string',
-      description: '**[READ-ONLY]** Human-readable description of the availability pattern.',
-      example: 'Weekly on Monday',
-      readOnly: true,
-    },
-    time_range: {
-      type: 'string',
-      description: '**[READ-ONLY]** Human-readable time range.',
-      example: '09:00 - 17:00',
-      readOnly: true,
-    },
-    duration_minutes: {
-      type: 'integer',
-      format: 'int64',
-      description: '**[READ-ONLY]** Duration of the availability slot in minutes.',
-      example: 480,
       readOnly: true,
     },
   },
@@ -6982,26 +6982,6 @@ export const CourseSchema = {
       example: '40 hours 30 minutes',
       readOnly: true,
     },
-    lifecycle_stage: {
-      type: 'string',
-      description:
-        "**[READ-ONLY]** Human-readable description of the course's current lifecycle stage.",
-      example: 'Published and Active',
-      readOnly: true,
-    },
-    category_count: {
-      type: 'integer',
-      format: 'int32',
-      description: '**[READ-ONLY]** Number of categories this course belongs to.',
-      example: 2,
-      readOnly: true,
-    },
-    has_multiple_categories: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if the course belongs to multiple categories.',
-      example: true,
-      readOnly: true,
-    },
     is_published: {
       type: 'boolean',
       description: '**[READ-ONLY]** Indicates if the course is published and discoverable.',
@@ -7031,6 +7011,26 @@ export const CourseSchema = {
       description:
         '**[READ-ONLY]** Indicates if the course is currently accepting new student enrollments.',
       example: true,
+      readOnly: true,
+    },
+    has_multiple_categories: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if the course belongs to multiple categories.',
+      example: true,
+      readOnly: true,
+    },
+    category_count: {
+      type: 'integer',
+      format: 'int32',
+      description: '**[READ-ONLY]** Number of categories this course belongs to.',
+      example: 2,
+      readOnly: true,
+    },
+    lifecycle_stage: {
+      type: 'string',
+      description:
+        "**[READ-ONLY]** Human-readable description of the course's current lifecycle stage.",
+      example: 'Published and Active',
       readOnly: true,
     },
   },
@@ -8108,17 +8108,17 @@ export const LessonSchema = {
       example: 'instructor@sarafrika.com',
       readOnly: true,
     },
-    lesson_sequence: {
-      type: 'string',
-      description: '**[READ-ONLY]** Formatted lesson sequence for display purposes.',
-      example: 'Lesson 3',
-      readOnly: true,
-    },
     is_published: {
       type: 'boolean',
       description:
         '**[READ-ONLY]** Indicates if the lesson is published and accessible to students.',
       example: true,
+      readOnly: true,
+    },
+    lesson_sequence: {
+      type: 'string',
+      description: '**[READ-ONLY]** Formatted lesson sequence for display purposes.',
+      example: 'Lesson 3',
       readOnly: true,
     },
   },
@@ -8261,15 +8261,15 @@ export const LessonPracticeActivitySchema = {
       description: '**[READ-ONLY]** User who last updated the practice activity.',
       readOnly: true,
     },
+    is_published: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Whether the activity is published.',
+      readOnly: true,
+    },
     estimated_duration: {
       type: 'string',
       description: '**[READ-ONLY]** Human-readable estimated duration.',
       example: '15 minutes',
-      readOnly: true,
-    },
-    is_published: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Whether the activity is published.',
       readOnly: true,
     },
   },
@@ -8425,16 +8425,16 @@ export const LessonContentSchema = {
       example: 'instructor@sarafrika.com',
       readOnly: true,
     },
-    file_size_display: {
-      type: 'string',
-      description: '**[READ-ONLY]** Human-readable format of file size.',
-      example: '150 MB',
-      readOnly: true,
-    },
     content_category: {
       type: 'string',
       description: '**[READ-ONLY]** Category of content based on its type and format.',
       example: 'Video Content',
+      readOnly: true,
+    },
+    file_size_display: {
+      type: 'string',
+      description: '**[READ-ONLY]** Human-readable format of file size.',
+      example: '150 MB',
       readOnly: true,
     },
   },
@@ -9816,12 +9816,12 @@ export const CourseCreatorEducationSchema = {
       type: 'string',
       readOnly: true,
     },
-    formatted_completion: {
-      type: 'string',
-      readOnly: true,
-    },
     is_recent_qualification: {
       type: 'boolean',
+      readOnly: true,
+    },
+    formatted_completion: {
+      type: 'string',
       readOnly: true,
     },
   },
@@ -9955,32 +9955,6 @@ export const CourseCreatorDocumentDTOSchema = {
       type: 'string',
       readOnly: true,
     },
-    has_expiry_date: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if the document has an expiry date configured.',
-      example: true,
-      readOnly: true,
-    },
-    is_pending_verification: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if the document is pending verification.',
-      example: false,
-      readOnly: true,
-    },
-    days_until_expiry: {
-      type: ['integer', 'null'],
-      format: 'int32',
-      description:
-        '**[READ-ONLY]** Number of days until document expiry. Returns null if no expiry date or already expired.',
-      example: 1095,
-      readOnly: true,
-    },
-    file_size_formatted: {
-      type: 'string',
-      description: '**[READ-ONLY]** Human-readable formatted file size.',
-      example: '2.0 MB',
-      readOnly: true,
-    },
     file_url: {
       type: 'string',
       description:
@@ -9996,6 +9970,32 @@ export const CourseCreatorDocumentDTOSchema = {
       type: 'boolean',
       description:
         '**[READ-ONLY]** Indicates if the document has expired based on the expiry date.',
+      example: false,
+      readOnly: true,
+    },
+    has_expiry_date: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if the document has an expiry date configured.',
+      example: true,
+      readOnly: true,
+    },
+    file_size_formatted: {
+      type: 'string',
+      description: '**[READ-ONLY]** Human-readable formatted file size.',
+      example: '2.0 MB',
+      readOnly: true,
+    },
+    days_until_expiry: {
+      type: ['integer', 'null'],
+      format: 'int32',
+      description:
+        '**[READ-ONLY]** Number of days until document expiry. Returns null if no expiry date or already expired.',
+      example: 1095,
+      readOnly: true,
+    },
+    is_pending_verification: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if the document is pending verification.',
       example: false,
       readOnly: true,
     },
@@ -10646,6 +10646,18 @@ export const ContentTypeSchema = {
       example: 'admin@sarafrika.com',
       readOnly: true,
     },
+    is_media_type: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if this content type is for media files.',
+      example: true,
+      readOnly: true,
+    },
+    upload_category: {
+      type: 'string',
+      description: '**[READ-ONLY]** Category for organizing uploads in the user interface.',
+      example: 'Large Media Files',
+      readOnly: true,
+    },
     supported_formats: {
       type: 'string',
       description: '**[READ-ONLY]** Human-readable list of supported file formats.',
@@ -10656,18 +10668,6 @@ export const ContentTypeSchema = {
       type: 'string',
       description: '**[READ-ONLY]** Human-readable format of maximum file size.',
       example: '500 MB',
-      readOnly: true,
-    },
-    upload_category: {
-      type: 'string',
-      description: '**[READ-ONLY]** Category for organizing uploads in the user interface.',
-      example: 'Large Media Files',
-      readOnly: true,
-    },
-    is_media_type: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if this content type is for media files.',
-      example: true,
       readOnly: true,
     },
   },
@@ -11517,6 +11517,14 @@ export const ClassDefinitionSchema = {
         '**[READ-ONLY]** Marketplace job this class was created from at instructor assignment. Null for directly created classes.',
       readOnly: true,
     },
+    duration_minutes: {
+      type: 'integer',
+      format: 'int64',
+      description:
+        '**[READ-ONLY]** Computed duration of the class in minutes based on start and end times.',
+      example: 90,
+      readOnly: true,
+    },
     duration_formatted: {
       type: 'string',
       description: '**[READ-ONLY]** Human-readable formatted duration.',
@@ -11528,14 +11536,6 @@ export const ClassDefinitionSchema = {
       description:
         '**[READ-ONLY]** Human-readable capacity information including waitlist availability.',
       example: 'Max 25 participants (waitlist enabled)',
-      readOnly: true,
-    },
-    duration_minutes: {
-      type: 'integer',
-      format: 'int64',
-      description:
-        '**[READ-ONLY]** Computed duration of the class in minutes based on start and end times.',
-      example: 90,
       readOnly: true,
     },
     is_standalone: {
@@ -12529,6 +12529,18 @@ export const CertificateSchema = {
       example: 'system',
       readOnly: true,
     },
+    is_downloadable: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if the certificate can be downloaded by the student.',
+      example: true,
+      readOnly: true,
+    },
+    certificate_type: {
+      type: 'string',
+      description: '**[READ-ONLY]** Type of certificate based on completion achievement.',
+      example: 'Course Completion',
+      readOnly: true,
+    },
     grade_letter: {
       type: 'string',
       description: '**[READ-ONLY]** Letter grade representation of the final grade.',
@@ -12539,18 +12551,6 @@ export const CertificateSchema = {
       type: 'string',
       description: '**[READ-ONLY]** Current validity status of the certificate.',
       example: 'Valid Certificate',
-      readOnly: true,
-    },
-    certificate_type: {
-      type: 'string',
-      description: '**[READ-ONLY]** Type of certificate based on completion achievement.',
-      example: 'Course Completion',
-      readOnly: true,
-    },
-    is_downloadable: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if the certificate can be downloaded by the student.',
-      example: true,
       readOnly: true,
     },
   },
@@ -14373,17 +14373,11 @@ export const ScheduledInstanceSchema = {
       example: 'instructor@sarafrika.com',
       readOnly: true,
     },
-    duration_formatted: {
-      type: 'string',
-      description: '**[READ-ONLY]** Human-readable formatted duration.',
-      example: '1h 30m',
-      readOnly: true,
-    },
-    is_currently_active: {
-      type: 'boolean',
-      description:
-        '**[READ-ONLY]** Indicates if the scheduled instance is currently active (ongoing).',
-      example: false,
+    duration_minutes: {
+      type: 'integer',
+      format: 'int64',
+      description: '**[READ-ONLY]** Duration of the scheduled instance in minutes.',
+      example: 90,
       readOnly: true,
     },
     time_range: {
@@ -14411,11 +14405,17 @@ export const ScheduledInstanceSchema = {
       example: false,
       readOnly: true,
     },
-    duration_minutes: {
-      type: 'integer',
-      format: 'int64',
-      description: '**[READ-ONLY]** Duration of the scheduled instance in minutes.',
-      example: 90,
+    duration_formatted: {
+      type: 'string',
+      description: '**[READ-ONLY]** Human-readable formatted duration.',
+      example: '1h 30m',
+      readOnly: true,
+    },
+    is_currently_active: {
+      type: 'boolean',
+      description:
+        '**[READ-ONLY]** Indicates if the scheduled instance is currently active (ongoing).',
+      example: false,
       readOnly: true,
     },
   },
@@ -15074,6 +15074,21 @@ export const StudentGroupMemberSchema = {
       readOnly: true,
     },
   },
+} as const;
+
+export const SkillProposalRequestSchema = {
+  type: 'object',
+  description: 'Names a skill to add to the taxonomy, or to reuse if it already exists',
+  properties: {
+    name: {
+      type: 'string',
+      description: "**[REQUIRED]** The competency's name, e.g. Rhythmic Accuracy",
+      example: 'Rhythmic Accuracy',
+      maxLength: 255,
+      minLength: 0,
+    },
+  },
+  required: ['name'],
 } as const;
 
 export const ApiResponseListRubricScoringLevelSchema = {
@@ -19999,6 +20014,19 @@ export const AssignmentSubmissionSchema = {
       example: 'instructor@sarafrika.com',
       readOnly: true,
     },
+    submission_status_display: {
+      type: 'string',
+      description:
+        '**[READ-ONLY]** Comprehensive status indicating submission state and availability of feedback.',
+      example: 'Graded - Instructor Feedback Available',
+      readOnly: true,
+    },
+    is_graded: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if the submission has been graded by an instructor.',
+      example: true,
+      readOnly: true,
+    },
     submission_category: {
       type: 'string',
       description:
@@ -20016,19 +20044,6 @@ export const AssignmentSubmissionSchema = {
       type: 'string',
       description: '**[READ-ONLY]** Summary of files attached to this submission.',
       example: '2 files attached',
-      readOnly: true,
-    },
-    submission_status_display: {
-      type: 'string',
-      description:
-        '**[READ-ONLY]** Comprehensive status indicating submission state and availability of feedback.',
-      example: 'Graded - Instructor Feedback Available',
-      readOnly: true,
-    },
-    is_graded: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if the submission has been graded by an instructor.',
-      example: true,
       readOnly: true,
     },
   },
@@ -22323,6 +22338,13 @@ export const StudentScheduleSchema = {
       example: '2024-09-15T09:15:00Z',
       readOnly: true,
     },
+    duration_minutes: {
+      type: 'integer',
+      format: 'int64',
+      description: '**[READ-ONLY]** Duration of the scheduled class in minutes.',
+      example: 90,
+      readOnly: true,
+    },
     did_attend: {
       type: 'boolean',
       description: '**[READ-ONLY]** Indicates if the student attended this class.',
@@ -22333,13 +22355,6 @@ export const StudentScheduleSchema = {
       type: 'boolean',
       description: '**[READ-ONLY]** Indicates if this class is upcoming.',
       example: true,
-      readOnly: true,
-    },
-    duration_minutes: {
-      type: 'integer',
-      format: 'int64',
-      description: '**[READ-ONLY]** Duration of the scheduled class in minutes.',
-      example: 90,
       readOnly: true,
     },
   },
@@ -22372,18 +22387,18 @@ export const PageSessionReportSummarySchema = {
       type: 'integer',
       format: 'int32',
     },
+    first: {
+      type: 'boolean',
+    },
+    last: {
+      type: 'boolean',
+    },
     numberOfElements: {
       type: 'integer',
       format: 'int32',
     },
     pageable: {
       $ref: '#/components/schemas/PageableObject',
-    },
-    first: {
-      type: 'boolean',
-    },
-    last: {
-      type: 'boolean',
     },
     size: {
       type: 'integer',
@@ -22411,9 +22426,6 @@ export const PageSessionReportSummarySchema = {
 export const PageableObjectSchema = {
   type: 'object',
   properties: {
-    unpaged: {
-      type: 'boolean',
-    },
     paged: {
       type: 'boolean',
     },
@@ -22424,6 +22436,9 @@ export const PageableObjectSchema = {
     pageSize: {
       type: 'integer',
       format: 'int32',
+    },
+    unpaged: {
+      type: 'boolean',
     },
     offset: {
       type: 'integer',
@@ -22495,10 +22510,10 @@ export const SessionReportSummarySchema = {
 export const SortObjectSchema = {
   type: 'object',
   properties: {
-    unsorted: {
+    sorted: {
       type: 'boolean',
     },
-    sorted: {
+    unsorted: {
       type: 'boolean',
     },
     empty: {
@@ -23007,18 +23022,18 @@ export const PageSchema = {
       type: 'integer',
       format: 'int32',
     },
+    first: {
+      type: 'boolean',
+    },
+    last: {
+      type: 'boolean',
+    },
     numberOfElements: {
       type: 'integer',
       format: 'int32',
     },
     pageable: {
       $ref: '#/components/schemas/PageableObject',
-    },
-    first: {
-      type: 'boolean',
-    },
-    last: {
-      type: 'boolean',
     },
     size: {
       type: 'integer',
@@ -29676,10 +29691,11 @@ export const CourseAssessmentScoreSchema = {
       example: 'instructor@sarafrika.com',
       readOnly: true,
     },
-    score_category: {
-      type: 'string',
-      description: '**[READ-ONLY]** Formatted category of the score based on performance level.',
-      example: 'High Performance',
+    is_passing: {
+      type: 'boolean',
+      description:
+        '**[READ-ONLY]** Indicates if the score meets the passing criteria (60% or above).',
+      example: true,
       readOnly: true,
     },
     grade_display: {
@@ -29688,11 +29704,10 @@ export const CourseAssessmentScoreSchema = {
       example: '87.50 / 100.00 (87.50%)',
       readOnly: true,
     },
-    feedback_summary: {
+    score_category: {
       type: 'string',
-      description:
-        '**[READ-ONLY]** Summary indicating the availability and nature of instructor feedback.',
-      example: 'Detailed instructor feedback provided',
+      description: '**[READ-ONLY]** Formatted category of the score based on performance level.',
+      example: 'High Performance',
       readOnly: true,
     },
     performance_level: {
@@ -29702,11 +29717,11 @@ export const CourseAssessmentScoreSchema = {
       example: 'Above Average',
       readOnly: true,
     },
-    is_passing: {
-      type: 'boolean',
+    feedback_summary: {
+      type: 'string',
       description:
-        '**[READ-ONLY]** Indicates if the score meets the passing criteria (60% or above).',
-      example: true,
+        '**[READ-ONLY]** Summary indicating the availability and nature of instructor feedback.',
+      example: 'Detailed instructor feedback provided',
       readOnly: true,
     },
   },
@@ -30322,17 +30337,17 @@ export const CourseCategoryMappingSchema = {
       example: 'instructor@sarafrika.com',
       readOnly: true,
     },
+    has_names: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if both course and category names are populated.',
+      example: true,
+      readOnly: true,
+    },
     display_text: {
       type: 'string',
       description:
         '**[READ-ONLY]** Human-readable text representing this course-category relationship.',
       example: 'Advanced Java Programming → Programming',
-      readOnly: true,
-    },
-    has_names: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if both course and category names are populated.',
-      example: true,
       readOnly: true,
     },
   },
