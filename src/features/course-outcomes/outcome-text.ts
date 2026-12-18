@@ -41,13 +41,13 @@ export function outcomeDraftProblem(draft: CourseOutcomesDraft): string | null {
   const indexOf = (key: string | null) => outcomes.findIndex(outcome => outcome.key === key);
   const unassigned = competencies.filter(competency => indexOf(competency.outcomeKey) < 0);
   if (unassigned.length) {
-    return `Choose the outcome that ${unassigned.map(competency => competency.skill.name).join(', ')} belongs to.`;
+    return `Choose the outcome that ${unassigned.map(competency => competency.name).join(', ')} belongs to.`;
   }
   const seen = new Set<string>();
   for (const competency of competencies) {
-    const pair = `${competency.outcomeKey}:${competency.skill.uuid}`;
+    const pair = `${competency.outcomeKey}:${competencyKey(competency.name)}`;
     if (seen.has(pair)) {
-      return `${competency.skill.name} is linked to learning outcome ${indexOf(competency.outcomeKey) + 1} twice.`;
+      return `${competency.name} is linked to learning outcome ${indexOf(competency.outcomeKey) + 1} twice.`;
     }
     seen.add(pair);
   }
@@ -64,10 +64,15 @@ export function outcomeDraftProblem(draft: CourseOutcomesDraft): string | null {
   return null;
 }
 
+/** How a competency name is compared: trimmed, inner spaces collapsed, case ignored. */
+export function competencyKey(name: string): string {
+  return name.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
 /** The shape of an outcome as the API returns it, as far as the master rubric needs. */
 type OutcomeLike = {
   competencies?: readonly {
-    skill_name?: string | null;
+    name?: string | null;
     rubrics?: readonly { uuid?: string; title?: string | null }[];
   }[];
 };
@@ -90,8 +95,8 @@ export function outcomeRubricOptions(
           title: rubric.title || 'Untitled rubric',
           competencies: [],
         };
-        if (competency.skill_name && !option.competencies.includes(competency.skill_name)) {
-          option.competencies.push(competency.skill_name);
+        if (competency.name && !option.competencies.includes(competency.name)) {
+          option.competencies.push(competency.name);
         }
         options.set(rubric.uuid, option);
       }

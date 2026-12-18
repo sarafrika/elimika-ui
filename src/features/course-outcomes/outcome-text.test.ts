@@ -12,10 +12,10 @@ test('writes the same escaped list the API writes to objectives', () => {
 
 test('names what still blocks saving: unassigned, repeated or missing competencies', () => {
   const outcome = (key: string, description = key) => ({ key, description });
-  const competency = (name: string, outcomeKey: string | null, uuid = name) => ({
+  const competency = (name: string, outcomeKey: string | null) => ({
     key: `${name}-${outcomeKey}`,
     outcomeKey,
-    skill: { uuid, name },
+    name,
     rubrics: [],
   });
   const outcomes = [outcome('play', 'Play'), outcome('read', 'Read'), outcome('blank', '')];
@@ -30,9 +30,9 @@ test('names what still blocks saving: unassigned, repeated or missing competenci
   assert.equal(
     outcomeDraftProblem({
       outcomes,
-      competencies: [competency('Technique', 'play'), competency('Technique', 'play')],
+      competencies: [competency('Technique', 'play'), competency(' technique ', 'play')],
     }),
-    'Technique is linked to learning outcome 1 twice.'
+    ' technique  is linked to learning outcome 1 twice.'
   );
   assert.equal(
     outcomeDraftProblem({ outcomes, competencies: [competency('Technique', 'play')] }),
@@ -56,14 +56,14 @@ test('lists each rubric of the master rubric once with the competencies it evide
   const options = outcomeRubricOptions([
     {
       competencies: [
-        { skill_name: 'Technique', rubrics: [{ uuid: 'scales', title: 'Scales' }] },
-        { skill_name: 'Pulse control', rubrics: [{ uuid: 'scales', title: 'Scales' }] },
+        { name: 'Technique', rubrics: [{ uuid: 'scales', title: 'Scales' }] },
+        { name: 'Pulse control', rubrics: [{ uuid: 'scales', title: 'Scales' }] },
       ],
     },
     {
       competencies: [
         {
-          skill_name: 'Musicianship',
+          name: 'Musicianship',
           rubrics: [
             { uuid: 'scales', title: 'Scales' },
             { uuid: 'recital', title: '' },

@@ -36,7 +36,7 @@ export function CourseMasterRubricSection({ courseUuid }: { courseUuid?: string 
     const byCompetency = new Map<string, MasterRubricRow>();
     for (const [index, outcome] of (failed ? [] : (query.data?.data ?? [])).entries()) {
       for (const competency of outcome.competencies ?? []) {
-        const name = competency.skill_name ?? 'Competency';
+        const name = competency.name ?? 'Competency';
         const row = byCompetency.get(name) ?? { competency: name, outcomes: [], rubrics: [] };
         if (!row.outcomes.includes(index + 1)) row.outcomes.push(index + 1);
         for (const rubric of competency.rubrics ?? []) {

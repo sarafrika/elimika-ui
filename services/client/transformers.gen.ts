@@ -465,7 +465,6 @@ import type {
   ModerateUserDomainResponse,
   PaymentCallback1Response,
   PortfolioResponse,
-  ProposeSkillResponse,
   PublishCourseResponse,
   PublishProgramResponse,
   RecalculateScoresResponse,
@@ -3718,25 +3717,6 @@ export const listMembersResponseTransformer = async (data: any): Promise<ListMem
 
 export const addMembersResponseTransformer = async (data: any): Promise<AddMembersResponse> => {
   data = apiResponseListStudentGroupMemberSchemaResponseTransformer(data);
-  return data;
-};
-
-const apiResponseListSkillSchemaResponseTransformer = (data: any) => {
-  if (data.data) {
-    data.data = data.data.map((item: any) => skillSchemaResponseTransformer(item));
-  }
-  return data;
-};
-
-export const listTaxonomySkillsResponseTransformer = async (
-  data: any
-): Promise<ListTaxonomySkillsResponse> => {
-  data = apiResponseListSkillSchemaResponseTransformer(data);
-  return data;
-};
-
-export const proposeSkillResponseTransformer = async (data: any): Promise<ProposeSkillResponse> => {
-  data = apiResponseSkillSchemaResponseTransformer(data);
   return data;
 };
 
@@ -7149,6 +7129,13 @@ export const createAdminUserResponseTransformer = async (
   return data;
 };
 
+const apiResponseListSkillSchemaResponseTransformer = (data: any) => {
+  if (data.data) {
+    data.data = data.data.map((item: any) => skillSchemaResponseTransformer(item));
+  }
+  return data;
+};
+
 export const adminListSkillsResponseTransformer = async (
   data: any
 ): Promise<AdminListSkillsResponse> => {
@@ -7931,6 +7918,13 @@ const apiResponseListMyStudentGuardianInvitationSchemaResponseTransformer = (dat
 
 export const getMineResponseTransformer = async (data: any): Promise<GetMineResponse> => {
   data = apiResponseListMyStudentGuardianInvitationSchemaResponseTransformer(data);
+  return data;
+};
+
+export const listTaxonomySkillsResponseTransformer = async (
+  data: any
+): Promise<ListTaxonomySkillsResponse> => {
+  data = apiResponseListSkillSchemaResponseTransformer(data);
   return data;
 };
 

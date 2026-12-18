@@ -613,10 +613,7 @@ export const JsonNodeSchema = {
     number: {
       type: 'boolean',
     },
-    integralNumber: {
-      type: 'boolean',
-    },
-    floatingPointNumber: {
+    container: {
       type: 'boolean',
     },
     nodeType: {
@@ -656,7 +653,10 @@ export const JsonNodeSchema = {
     binary: {
       type: 'boolean',
     },
-    container: {
+    integralNumber: {
+      type: 'boolean',
+    },
+    floatingPointNumber: {
       type: 'boolean',
     },
     array: {
@@ -1345,6 +1345,12 @@ export const AssessmentRubricSchema = {
       example: true,
       readOnly: true,
     },
+    usage_status: {
+      type: 'string',
+      description: '**[READ-ONLY]** Comprehensive status indicating usage and accessibility.',
+      example: 'Active Public Rubric',
+      readOnly: true,
+    },
     rubric_category: {
       type: 'string',
       description: '**[READ-ONLY]** Formatted category of the rubric based on its type.',
@@ -1356,12 +1362,6 @@ export const AssessmentRubricSchema = {
       description:
         '**[READ-ONLY]** Scope of the rubric usage. All rubrics are general-use and can be associated with multiple courses.',
       example: 'General Use',
-      readOnly: true,
-    },
-    usage_status: {
-      type: 'string',
-      description: '**[READ-ONLY]** Comprehensive status indicating usage and accessibility.',
-      example: 'Active Public Rubric',
       readOnly: true,
     },
   },
@@ -1499,17 +1499,17 @@ export const RubricScoringLevelSchema = {
       example: 'Exceeds Expectations',
       readOnly: true,
     },
-    css_color_class: {
-      type: 'string',
-      description: '**[READ-ONLY]** CSS-safe color class name derived from the color code.',
-      example: 'level-green',
-      readOnly: true,
-    },
     is_highest_level: {
       type: 'boolean',
       description:
         '**[READ-ONLY]** Indicates if this is the highest performance level (level_order = 1).',
       example: true,
+      readOnly: true,
+    },
+    css_color_class: {
+      type: 'string',
+      description: '**[READ-ONLY]** CSS-safe color class name derived from the color code.',
+      example: 'level-green',
       readOnly: true,
     },
     display_name: {
@@ -2282,16 +2282,16 @@ export const QuizQuestionSchema = {
       example: 'Multiple Choice Question',
       readOnly: true,
     },
-    question_number: {
-      type: 'string',
-      description: '**[READ-ONLY]** Formatted question number for display in quiz interface.',
-      example: 'Question 1',
-      readOnly: true,
-    },
     points_display: {
       type: 'string',
       description: '**[READ-ONLY]** Human-readable format of the points value.',
       example: '2.0 points',
+      readOnly: true,
+    },
+    question_number: {
+      type: 'string',
+      description: '**[READ-ONLY]** Formatted question number for display in quiz interface.',
+      example: 'Question 1',
       readOnly: true,
     },
   },
@@ -2643,16 +2643,16 @@ export const QuizAttemptSchema = {
       example: 'system@sarafrika.com',
       readOnly: true,
     },
-    time_display: {
-      type: 'string',
-      description: '**[READ-ONLY]** Formatted display of the time taken to complete the quiz.',
-      example: '1 hour 15 minutes',
-      readOnly: true,
-    },
     grade_display: {
       type: 'string',
       description: '**[READ-ONLY]** Formatted display of the grade information.',
       example: '85.00 / 100.00 (85%)',
+      readOnly: true,
+    },
+    time_display: {
+      type: 'string',
+      description: '**[READ-ONLY]** Formatted display of the time taken to complete the quiz.',
+      example: '1 hour 15 minutes',
       readOnly: true,
     },
     attempt_category: {
@@ -6292,15 +6292,15 @@ export const InstructorDocumentSchema = {
         '/api/v1/instructors/i1s2t3r4-5u6c-7t8o-9r10-abcdefghijkl/documents/files/profile_documents/instructors/i1s2t3r4-5u6c-7t8o-9r10-abcdefghijkl/550e8400-e29b-41d4-a716-446655440000.pdf',
       readOnly: true,
     },
-    verification_status: {
-      $ref: '#/components/schemas/VerificationStatusEnum2',
-    },
     is_expired: {
       type: 'boolean',
       description:
         '**[READ-ONLY]** Indicates if the document has expired based on the expiry date.',
       example: false,
       readOnly: true,
+    },
+    verification_status: {
+      $ref: '#/components/schemas/VerificationStatusEnum2',
     },
     has_expiry_date: {
       type: 'boolean',
@@ -7371,7 +7371,7 @@ export const CourseLearningOutcomesRequestSchema = {
         description: 'Play a C major scale hands together',
         competencies: [
           {
-            skill_uuid: '0f8fad5b-d9cb-469f-a165-70867728950e',
+            name: 'Note Reading Accuracy',
             rubric_uuids: ['7c9e6679-7425-40de-944b-e07fc1f90ae7'],
           },
         ],
@@ -7400,12 +7400,14 @@ export const CourseLearningOutcomesRequestCompetencySchema = {
       type: 'string',
       format: 'uuid',
       description:
-        '**[OPTIONAL]** An existing competency link of this outcome to keep its identifier; omit for a new one. A new link naming a skill the outcome already has reuses that link.',
+        '**[OPTIONAL]** An existing competency of this outcome to keep its identifier; omit for a new one. A new competency whose name the outcome already has reuses that row.',
     },
-    skill_uuid: {
+    name: {
       type: 'string',
-      format: 'uuid',
-      description: '**[REQUIRED]** The competency: a skill from GET /api/v1/skills.',
+      description:
+        "**[REQUIRED]** The competency's name. Unique within the outcome, ignoring case.",
+      maxLength: 255,
+      minLength: 0,
     },
     rubric_uuids: {
       type: 'array',
@@ -7419,7 +7421,7 @@ export const CourseLearningOutcomesRequestCompetencySchema = {
       minItems: 0,
     },
   },
-  required: ['skill_uuid'],
+  required: ['name'],
 } as const;
 
 export const CourseLearningOutcomesRequestItemSchema = {
@@ -7440,7 +7442,7 @@ export const CourseLearningOutcomesRequestItemSchema = {
     competencies: {
       type: 'array',
       description:
-        '**[REQUIRED]** The competencies the outcome develops, in order, each a skill from GET /api/v1/skills with the rubrics that evidence it. At least one.',
+        '**[REQUIRED]** The competencies the outcome develops, in order, each named by the creator with the rubrics that evidence it. At least one.',
       items: {
         $ref: '#/components/schemas/CourseLearningOutcomesRequestCompetency',
       },
@@ -7473,7 +7475,7 @@ export const ApiResponseListCourseLearningOutcomeSchema = {
 export const CourseLearningOutcomeSchema = {
   type: 'object',
   description:
-    'What learners can do by the end of a course, the competencies it develops and, per competency, the rubrics that evidence it',
+    'What learners can do by the end of a course, the competencies it develops (named by the creator) and, per competency, the rubrics that evidence it',
   properties: {
     uuid: {
       type: 'string',
@@ -7513,23 +7515,18 @@ export const CourseLearningOutcomeSchema = {
 export const CourseLearningOutcomeCompetencySchema = {
   type: 'object',
   description:
-    'A competency an outcome develops (a skill from the taxonomy) and the rubrics that evidence it',
+    'A competency an outcome develops, named by the course creator, and the rubrics that evidence it',
   properties: {
     uuid: {
       type: 'string',
       format: 'uuid',
-      description: '**[READ-ONLY]** Identifier of the competency link.',
+      description: '**[READ-ONLY]** Identifier of the competency.',
       readOnly: true,
     },
-    skill_uuid: {
+    name: {
       type: 'string',
-      format: 'uuid',
-      description: 'The competency: a skill from the skills taxonomy.',
-    },
-    skill_name: {
-      type: 'string',
-      description: '**[READ-ONLY]** Name of the competency.',
-      readOnly: true,
+      description: "The competency's name, as the course creator wrote it.",
+      example: 'Rhythmic Accuracy',
     },
     rubric_uuids: {
       type: 'array',
@@ -9963,15 +9960,15 @@ export const CourseCreatorDocumentDTOSchema = {
         '/api/v1/course-creators/c1e2a3t4-5o6r-7c8r-9e10-abcdefghijkl/documents/files/profile_documents/course-creators/c1e2a3t4-5o6r-7c8r-9e10-abcdefghijkl/550e8400-e29b-41d4-a716-446655440000.pdf',
       readOnly: true,
     },
-    verification_status: {
-      $ref: '#/components/schemas/VerificationStatusEnum2',
-    },
     is_expired: {
       type: 'boolean',
       description:
         '**[READ-ONLY]** Indicates if the document has expired based on the expiry date.',
       example: false,
       readOnly: true,
+    },
+    verification_status: {
+      $ref: '#/components/schemas/VerificationStatusEnum2',
     },
     has_expiry_date: {
       type: 'boolean',
@@ -14380,12 +14377,6 @@ export const ScheduledInstanceSchema = {
       example: 90,
       readOnly: true,
     },
-    time_range: {
-      type: 'string',
-      description: '**[READ-ONLY]** Human-readable date and time range.',
-      example: '2024-09-15 09:00 - 10:30',
-      readOnly: true,
-    },
     can_be_cancelled: {
       type: 'boolean',
       description: '**[READ-ONLY]** Indicates if the scheduled instance can be cancelled.',
@@ -14403,6 +14394,12 @@ export const ScheduledInstanceSchema = {
       description:
         '**[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.',
       example: false,
+      readOnly: true,
+    },
+    time_range: {
+      type: 'string',
+      description: '**[READ-ONLY]** Human-readable date and time range.',
+      example: '2024-09-15 09:00 - 10:30',
       readOnly: true,
     },
     duration_formatted: {
@@ -15074,21 +15071,6 @@ export const StudentGroupMemberSchema = {
       readOnly: true,
     },
   },
-} as const;
-
-export const SkillProposalRequestSchema = {
-  type: 'object',
-  description: 'Names a skill to add to the taxonomy, or to reuse if it already exists',
-  properties: {
-    name: {
-      type: 'string',
-      description: "**[REQUIRED]** The competency's name, e.g. Rhythmic Accuracy",
-      example: 'Rhythmic Accuracy',
-      maxLength: 255,
-      minLength: 0,
-    },
-  },
-  required: ['name'],
 } as const;
 
 export const ApiResponseListRubricScoringLevelSchema = {
@@ -39548,7 +39530,7 @@ export const ApiResponseListCourseLearningOutcomeWritableSchema = {
 export const CourseLearningOutcomeWritableSchema = {
   type: 'object',
   description:
-    'What learners can do by the end of a course, the competencies it develops and, per competency, the rubrics that evidence it',
+    'What learners can do by the end of a course, the competencies it develops (named by the creator) and, per competency, the rubrics that evidence it',
   properties: {
     description: {
       type: 'string',
@@ -39569,12 +39551,12 @@ export const CourseLearningOutcomeWritableSchema = {
 export const CourseLearningOutcomeCompetencyWritableSchema = {
   type: 'object',
   description:
-    'A competency an outcome develops (a skill from the taxonomy) and the rubrics that evidence it',
+    'A competency an outcome develops, named by the course creator, and the rubrics that evidence it',
   properties: {
-    skill_uuid: {
+    name: {
       type: 'string',
-      format: 'uuid',
-      description: 'The competency: a skill from the skills taxonomy.',
+      description: "The competency's name, as the course creator wrote it.",
+      example: 'Rhythmic Accuracy',
     },
     rubric_uuids: {
       type: 'array',

@@ -595,16 +595,16 @@ export const zRubricScoringLevel = z
       )
       .readonly()
       .optional(),
-    css_color_class: z
-      .string()
-      .describe('**[READ-ONLY]** CSS-safe color class name derived from the color code.')
-      .readonly()
-      .optional(),
     is_highest_level: z
       .boolean()
       .describe(
         '**[READ-ONLY]** Indicates if this is the highest performance level (level_order = 1).'
       )
+      .readonly()
+      .optional(),
+    css_color_class: z
+      .string()
+      .describe('**[READ-ONLY]** CSS-safe color class name derived from the color code.')
       .readonly()
       .optional(),
     display_name: z
@@ -1604,13 +1604,14 @@ export const zCourseLearningOutcomesRequestCompetency = z.object({
     .string()
     .uuid()
     .describe(
-      '**[OPTIONAL]** An existing competency link of this outcome to keep its identifier; omit for a new one. A new link naming a skill the outcome already has reuses that link.'
+      '**[OPTIONAL]** An existing competency of this outcome to keep its identifier; omit for a new one. A new competency whose name the outcome already has reuses that row.'
     )
     .optional(),
-  skill_uuid: z
+  name: z
     .string()
-    .uuid()
-    .describe('**[REQUIRED]** The competency: a skill from GET /api/v1/skills.'),
+    .min(0)
+    .max(255)
+    .describe("**[REQUIRED]** The competency's name. Unique within the outcome, ignoring case."),
   rubric_uuids: z
     .array(z.string().uuid())
     .min(0)
@@ -1637,7 +1638,7 @@ export const zCourseLearningOutcomesRequestItem = z.object({
     .min(0)
     .max(10)
     .describe(
-      '**[REQUIRED]** The competencies the outcome develops, in order, each a skill from GET /api/v1/skills with the rubrics that evidence it. At least one.'
+      '**[REQUIRED]** The competencies the outcome develops, in order, each named by the creator with the rubrics that evidence it. At least one.'
     ),
 });
 
@@ -1662,26 +1663,17 @@ export const zCourseLearningOutcomeRubric = z.object({
 });
 
 /**
- * A competency an outcome develops (a skill from the taxonomy) and the rubrics that evidence it
+ * A competency an outcome develops, named by the course creator, and the rubrics that evidence it
  */
 export const zCourseLearningOutcomeCompetency = z
   .object({
     uuid: z
       .string()
       .uuid()
-      .describe('**[READ-ONLY]** Identifier of the competency link.')
+      .describe('**[READ-ONLY]** Identifier of the competency.')
       .readonly()
       .optional(),
-    skill_uuid: z
-      .string()
-      .uuid()
-      .describe('The competency: a skill from the skills taxonomy.')
-      .optional(),
-    skill_name: z
-      .string()
-      .describe('**[READ-ONLY]** Name of the competency.')
-      .readonly()
-      .optional(),
+    name: z.string().describe("The competency's name, as the course creator wrote it.").optional(),
     rubric_uuids: z
       .array(z.string().uuid())
       .describe(
@@ -1703,11 +1695,11 @@ export const zCourseLearningOutcomeCompetency = z
       .optional(),
   })
   .describe(
-    'A competency an outcome develops (a skill from the taxonomy) and the rubrics that evidence it'
+    'A competency an outcome develops, named by the course creator, and the rubrics that evidence it'
   );
 
 /**
- * What learners can do by the end of a course, the competencies it develops and, per competency, the rubrics that evidence it
+ * What learners can do by the end of a course, the competencies it develops (named by the creator) and, per competency, the rubrics that evidence it
  */
 export const zCourseLearningOutcome = z
   .object({
@@ -1742,7 +1734,7 @@ export const zCourseLearningOutcome = z
       .optional(),
   })
   .describe(
-    'What learners can do by the end of a course, the competencies it develops and, per competency, the rubrics that evidence it'
+    'What learners can do by the end of a course, the competencies it develops (named by the creator) and, per competency, the rubrics that evidence it'
   );
 
 export const zApiResponseListCourseLearningOutcome = z.object({
@@ -3209,19 +3201,6 @@ export const zApiResponseListStudentGroupMember = z.object({
   message: z.string().optional(),
   error: z.unknown().optional(),
 });
-
-/**
- * Names a skill to add to the taxonomy, or to reuse if it already exists
- */
-export const zSkillProposalRequest = z
-  .object({
-    name: z
-      .string()
-      .min(0)
-      .max(255)
-      .describe("**[REQUIRED]** The competency's name, e.g. Rhythmic Accuracy"),
-  })
-  .describe('Names a skill to add to the taxonomy, or to reuse if it already exists');
 
 export const zApiResponseListRubricScoringLevel = z.object({
   success: z.boolean().optional(),
@@ -10680,8 +10659,7 @@ export const zJsonNode = z.object({
   int: z.boolean().optional(),
   long: z.boolean().optional(),
   number: z.boolean().optional(),
-  integralNumber: z.boolean().optional(),
-  floatingPointNumber: z.boolean().optional(),
+  container: z.boolean().optional(),
   nodeType: zNodeTypeEnum.optional(),
   string: z.boolean().optional(),
   missingNode: z.boolean().optional(),
@@ -10694,7 +10672,8 @@ export const zJsonNode = z.object({
   textual: z.boolean().optional(),
   boolean: z.boolean().optional(),
   binary: z.boolean().optional(),
-  container: z.boolean().optional(),
+  integralNumber: z.boolean().optional(),
+  floatingPointNumber: z.boolean().optional(),
   array: z.boolean().optional(),
   empty: z.boolean().optional(),
   null: z.boolean().optional(),
@@ -11134,6 +11113,11 @@ export const zAssessmentRubric = z
       .describe('**[READ-ONLY]** Indicates if the rubric is published and available for use.')
       .readonly()
       .optional(),
+    usage_status: z
+      .string()
+      .describe('**[READ-ONLY]** Comprehensive status indicating usage and accessibility.')
+      .readonly()
+      .optional(),
     rubric_category: z
       .string()
       .describe('**[READ-ONLY]** Formatted category of the rubric based on its type.')
@@ -11144,11 +11128,6 @@ export const zAssessmentRubric = z
       .describe(
         '**[READ-ONLY]** Scope of the rubric usage. All rubrics are general-use and can be associated with multiple courses.'
       )
-      .readonly()
-      .optional(),
-    usage_status: z
-      .string()
-      .describe('**[READ-ONLY]** Comprehensive status indicating usage and accessibility.')
       .readonly()
       .optional(),
   })
@@ -11447,14 +11426,14 @@ export const zQuizQuestion = z
       .describe('**[READ-ONLY]** Human-readable category of the question type.')
       .readonly()
       .optional(),
-    question_number: z
-      .string()
-      .describe('**[READ-ONLY]** Formatted question number for display in quiz interface.')
-      .readonly()
-      .optional(),
     points_display: z
       .string()
       .describe('**[READ-ONLY]** Human-readable format of the points value.')
+      .readonly()
+      .optional(),
+    question_number: z
+      .string()
+      .describe('**[READ-ONLY]** Formatted question number for display in quiz interface.')
       .readonly()
       .optional(),
   })
@@ -11604,14 +11583,14 @@ export const zQuizAttempt = z
       )
       .readonly()
       .optional(),
-    time_display: z
-      .string()
-      .describe('**[READ-ONLY]** Formatted display of the time taken to complete the quiz.')
-      .readonly()
-      .optional(),
     grade_display: z
       .string()
       .describe('**[READ-ONLY]** Formatted display of the grade information.')
+      .readonly()
+      .optional(),
+    time_display: z
+      .string()
+      .describe('**[READ-ONLY]** Formatted display of the time taken to complete the quiz.')
       .readonly()
       .optional(),
     attempt_category: z
@@ -13973,12 +13952,12 @@ export const zInstructorDocument = z
       )
       .readonly()
       .optional(),
-    verification_status: zVerificationStatusEnum2.optional(),
     is_expired: z
       .boolean()
       .describe('**[READ-ONLY]** Indicates if the document has expired based on the expiry date.')
       .readonly()
       .optional(),
+    verification_status: zVerificationStatusEnum2.optional(),
     has_expiry_date: z
       .boolean()
       .describe('**[READ-ONLY]** Indicates if the document has an expiry date configured.')
@@ -14055,12 +14034,12 @@ export const zCourseCreatorDocumentDto = z.object({
     )
     .readonly()
     .optional(),
-  verification_status: zVerificationStatusEnum2.optional(),
   is_expired: z
     .boolean()
     .describe('**[READ-ONLY]** Indicates if the document has expired based on the expiry date.')
     .readonly()
     .optional(),
+  verification_status: zVerificationStatusEnum2.optional(),
   has_expiry_date: z
     .boolean()
     .describe('**[READ-ONLY]** Indicates if the document has an expiry date configured.')
@@ -16995,11 +16974,6 @@ export const zScheduledInstance = z
       .describe('**[READ-ONLY]** Duration of the scheduled instance in minutes.')
       .readonly()
       .optional(),
-    time_range: z
-      .string()
-      .describe('**[READ-ONLY]** Human-readable date and time range.')
-      .readonly()
-      .optional(),
     can_be_cancelled: z
       .boolean()
       .describe('**[READ-ONLY]** Indicates if the scheduled instance can be cancelled.')
@@ -17013,6 +16987,11 @@ export const zScheduledInstance = z
     can_be_ended: z
       .boolean()
       .describe('**[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.')
+      .readonly()
+      .optional(),
+    time_range: z
+      .string()
+      .describe('**[READ-ONLY]** Human-readable date and time range.')
       .readonly()
       .optional(),
     duration_formatted: z
@@ -22841,15 +22820,11 @@ export const zApiResponseListCoursePrerequisiteWritable = z.object({
 });
 
 /**
- * A competency an outcome develops (a skill from the taxonomy) and the rubrics that evidence it
+ * A competency an outcome develops, named by the course creator, and the rubrics that evidence it
  */
 export const zCourseLearningOutcomeCompetencyWritable = z
   .object({
-    skill_uuid: z
-      .string()
-      .uuid()
-      .describe('The competency: a skill from the skills taxonomy.')
-      .optional(),
+    name: z.string().describe("The competency's name, as the course creator wrote it.").optional(),
     rubric_uuids: z
       .array(z.string().uuid())
       .describe(
@@ -22858,11 +22833,11 @@ export const zCourseLearningOutcomeCompetencyWritable = z
       .optional(),
   })
   .describe(
-    'A competency an outcome develops (a skill from the taxonomy) and the rubrics that evidence it'
+    'A competency an outcome develops, named by the course creator, and the rubrics that evidence it'
   );
 
 /**
- * What learners can do by the end of a course, the competencies it develops and, per competency, the rubrics that evidence it
+ * What learners can do by the end of a course, the competencies it develops (named by the creator) and, per competency, the rubrics that evidence it
  */
 export const zCourseLearningOutcomeWritable = z
   .object({
@@ -22875,7 +22850,7 @@ export const zCourseLearningOutcomeWritable = z
       .optional(),
   })
   .describe(
-    'What learners can do by the end of a course, the competencies it develops and, per competency, the rubrics that evidence it'
+    'What learners can do by the end of a course, the competencies it develops (named by the creator) and, per competency, the rubrics that evidence it'
   );
 
 export const zApiResponseListCourseLearningOutcomeWritable = z.object({
@@ -30028,28 +30003,6 @@ export const zAddMembersPath = z.object({
  */
 export const zAddMembersResponse = zApiResponseListStudentGroupMember;
 
-export const zListTaxonomySkillsQuery = z.object({
-  q: z.string().describe('Optional text; at most 200 characters').optional(),
-  limit: z
-    .number()
-    .int()
-    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
-    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
-    .optional(),
-});
-
-/**
- * OK
- */
-export const zListTaxonomySkillsResponse = zApiResponseListSkill;
-
-export const zProposeSkillBody = zSkillProposalRequest;
-
-/**
- * OK
- */
-export const zProposeSkillResponse = zApiResponseSkill;
-
 export const zGetAllAssessmentRubricsQuery = z.object({
   pageable: zPageable,
 });
@@ -34089,6 +34042,21 @@ export const zGetByTokenResponse = zApiResponsePublicStudentGuardianInvitation;
  * OK
  */
 export const zGetMineResponse = zApiResponseListMyStudentGuardianInvitation;
+
+export const zListTaxonomySkillsQuery = z.object({
+  q: z.string().describe('Optional text; at most 200 characters').optional(),
+  limit: z
+    .number()
+    .int()
+    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
+});
+
+/**
+ * OK
+ */
+export const zListTaxonomySkillsResponse = zApiResponseListSkill;
 
 /**
  * OK

@@ -644,7 +644,6 @@ import {
   paymentCallback1,
   payWithMpesa,
   portfolio,
-  proposeSkill,
   publishCourse,
   publishProgram,
   rebuild,
@@ -2768,9 +2767,6 @@ import type {
   PortfolioData,
   PortfolioError,
   PortfolioResponse,
-  ProposeSkillData,
-  ProposeSkillError,
-  ProposeSkillResponse,
   PublishCourseData,
   PublishCourseError,
   PublishCourseResponse,
@@ -10481,62 +10477,6 @@ export const addMembersMutation = (
   > = {
     mutationFn: async fnOptions => {
       const { data } = await addMembers({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-export const listTaxonomySkillsQueryKey = (options?: Options<ListTaxonomySkillsData>) =>
-  createQueryKey('listTaxonomySkills', options);
-
-/**
- * List active skills
- *
- * Active skills only, for tag pickers. q matches names, slugs and aliases in memory over the small curated list: an exact match first, then names starting with q, then any containing it. Without q, skills are in name order. limit is 1-500 (default 50).
- */
-export const listTaxonomySkillsOptions = (options?: Options<ListTaxonomySkillsData>) =>
-  queryOptions<
-    ListTaxonomySkillsResponse,
-    ListTaxonomySkillsError,
-    ListTaxonomySkillsResponse,
-    ReturnType<typeof listTaxonomySkillsQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await listTaxonomySkills({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: listTaxonomySkillsQueryKey(options),
-  });
-
-/**
- * Name a competency, adding it to the taxonomy if new
- *
- * For course creators and instructors naming a competency that the picker does not offer. The name is
- * matched against existing skills by slug and alias; a match answers 200 with that skill, so the same
- * competency keeps one identity across courses and in the Skills Wallet. Otherwise the skill is added,
- * active and without a parent, and the response is 201. A name matching a retired skill answers 409.
- *
- */
-export const proposeSkillMutation = (
-  options?: Partial<Options<ProposeSkillData>>
-): UseMutationOptions<ProposeSkillResponse, ProposeSkillError, Options<ProposeSkillData>> => {
-  const mutationOptions: UseMutationOptions<
-    ProposeSkillResponse,
-    ProposeSkillError,
-    Options<ProposeSkillData>
-  > = {
-    mutationFn: async fnOptions => {
-      const { data } = await proposeSkill({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -23469,6 +23409,33 @@ export const getMineOptions = (options?: Options<GetMineData>) =>
       return data;
     },
     queryKey: getMineQueryKey(options),
+  });
+
+export const listTaxonomySkillsQueryKey = (options?: Options<ListTaxonomySkillsData>) =>
+  createQueryKey('listTaxonomySkills', options);
+
+/**
+ * List active skills
+ *
+ * Active skills only, for tag pickers. q matches names, slugs and aliases in memory over the small curated list: an exact match first, then names starting with q, then any containing it. Without q, skills are in name order. limit is 1-500 (default 50).
+ */
+export const listTaxonomySkillsOptions = (options?: Options<ListTaxonomySkillsData>) =>
+  queryOptions<
+    ListTaxonomySkillsResponse,
+    ListTaxonomySkillsError,
+    ListTaxonomySkillsResponse,
+    ReturnType<typeof listTaxonomySkillsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listTaxonomySkills({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listTaxonomySkillsQueryKey(options),
   });
 
 export const listSkillLevelsQueryKey = (options?: Options<ListSkillLevelsData>) =>

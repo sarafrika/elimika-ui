@@ -1,5 +1,21 @@
 'use client';
 
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Edit2,
+  FileText,
+  Plus,
+  PlusCircle,
+  Save,
+  Trash2,
+  X,
+} from 'lucide-react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useState } from 'react';
+import { toast } from 'sonner';
 import { SearchQueryInput } from '@/components/search/search-input';
 import { SearchNotice } from '@/components/search/search-notice';
 import { Button } from '@/components/ui/button';
@@ -24,22 +40,6 @@ import type {
   UpdateScoringLevelData,
 } from '@/services/client/types.gen';
 import { invalidateGeneratedQueryIds } from '@/src/features/dashboard/workflow-query-invalidation';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  AlertTriangle,
-  ArrowLeft,
-  Edit2,
-  FileText,
-  Plus,
-  PlusCircle,
-  Save,
-  Trash2,
-  X,
-} from 'lucide-react';
-import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
-import { toast } from 'sonner';
 import {
   Select,
   SelectContent,
@@ -63,8 +63,8 @@ import {
   updateRubricCriterionMutation,
   updateScoringLevelMutation,
 } from '../../../../services/client/@tanstack/react-query.gen';
-import { Criterion, Rubric, RubricScoringLevel, ScoringLevel } from './rubric-chaining';
 import { RubricDetails } from './RubricDetails';
+import { Criterion, Rubric, RubricScoringLevel, ScoringLevel } from './rubric-chaining';
 import { readRubricRecord, useRubricRecord, useRubricSummaries } from './use-rubric-record';
 
 // const DEFAULT_LEVEL_NAMES = ['Excellent', 'Good', 'Satisfactory', 'Needs Improvement'];
@@ -389,7 +389,7 @@ const RubricManager: React.FC<{ rubricUuid?: string }> = ({ rubricUuid }) => {
   const isLoading =
     (isLoadingRubrics || (!rubricUuid && creator?.isLoading)) && rubrics.length === 0;
   const isError = isRubricsError && !searchIssue;
-  // Only a rubric's author may change it; public rubrics by other creators are read-only.
+  // Only a rubric's author may change it (rubrics are private to their author).
   const canChangeRubric = (rubric: { course_creator_uuid?: string | null }) =>
     Boolean(creatorUuid) && rubric.course_creator_uuid === creatorUuid;
 

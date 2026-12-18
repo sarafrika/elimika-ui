@@ -285,8 +285,7 @@ export type JsonNode = {
   int?: boolean;
   long?: boolean;
   number?: boolean;
-  integralNumber?: boolean;
-  floatingPointNumber?: boolean;
+  container?: boolean;
   nodeType?: NodeTypeEnum;
   string?: boolean;
   missingNode?: boolean;
@@ -302,7 +301,8 @@ export type JsonNode = {
   textual?: boolean;
   boolean?: boolean;
   binary?: boolean;
-  container?: boolean;
+  integralNumber?: boolean;
+  floatingPointNumber?: boolean;
   array?: boolean;
   empty?: boolean;
   null?: boolean;
@@ -667,6 +667,10 @@ export type AssessmentRubric = {
    */
   readonly is_published?: boolean;
   /**
+   * **[READ-ONLY]** Comprehensive status indicating usage and accessibility.
+   */
+  readonly usage_status?: string;
+  /**
    * **[READ-ONLY]** Formatted category of the rubric based on its type.
    */
   readonly rubric_category?: string;
@@ -674,10 +678,6 @@ export type AssessmentRubric = {
    * **[READ-ONLY]** Scope of the rubric usage. All rubrics are general-use and can be associated with multiple courses.
    */
   readonly assessment_scope?: string;
-  /**
-   * **[READ-ONLY]** Comprehensive status indicating usage and accessibility.
-   */
-  readonly usage_status?: string;
 };
 
 export type ApiResponseAssessmentRubric = {
@@ -744,13 +744,13 @@ export type RubricScoringLevel = {
    */
   readonly performance_indicator?: string;
   /**
-   * **[READ-ONLY]** CSS-safe color class name derived from the color code.
-   */
-  readonly css_color_class?: string;
-  /**
    * **[READ-ONLY]** Indicates if this is the highest performance level (level_order = 1).
    */
   readonly is_highest_level?: boolean;
+  /**
+   * **[READ-ONLY]** CSS-safe color class name derived from the color code.
+   */
+  readonly css_color_class?: string;
   /**
    * **[READ-ONLY]** Formatted display name combining level name and points for UI.
    */
@@ -1134,13 +1134,13 @@ export type QuizQuestion = {
    */
   readonly question_category?: string;
   /**
-   * **[READ-ONLY]** Formatted question number for display in quiz interface.
-   */
-  readonly question_number?: string;
-  /**
    * **[READ-ONLY]** Human-readable format of the points value.
    */
   readonly points_display?: string;
+  /**
+   * **[READ-ONLY]** Formatted question number for display in quiz interface.
+   */
+  readonly question_number?: string;
 };
 
 export type ApiResponseQuizQuestion = {
@@ -1318,13 +1318,13 @@ export type QuizAttempt = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Formatted display of the time taken to complete the quiz.
-   */
-  readonly time_display?: string;
-  /**
    * **[READ-ONLY]** Formatted display of the grade information.
    */
   readonly grade_display?: string;
+  /**
+   * **[READ-ONLY]** Formatted display of the time taken to complete the quiz.
+   */
+  readonly time_display?: string;
   /**
    * **[READ-ONLY]** Formatted category of the attempt based on outcome and status.
    */
@@ -3027,11 +3027,11 @@ export type InstructorDocument = {
    * **[READ-ONLY]** API-relative URL for previewing or downloading the uploaded document.
    */
   readonly file_url?: string;
-  verification_status?: VerificationStatusEnum2;
   /**
    * **[READ-ONLY]** Indicates if the document has expired based on the expiry date.
    */
   readonly is_expired?: boolean;
+  verification_status?: VerificationStatusEnum2;
   /**
    * **[READ-ONLY]** Indicates if the document has an expiry date configured.
    */
@@ -3581,13 +3581,13 @@ export type CourseLearningOutcomesRequest = {
 
 export type CourseLearningOutcomesRequestCompetency = {
   /**
-   * **[OPTIONAL]** An existing competency link of this outcome to keep its identifier; omit for a new one. A new link naming a skill the outcome already has reuses that link.
+   * **[OPTIONAL]** An existing competency of this outcome to keep its identifier; omit for a new one. A new competency whose name the outcome already has reuses that row.
    */
   uuid?: string;
   /**
-   * **[REQUIRED]** The competency: a skill from GET /api/v1/skills.
+   * **[REQUIRED]** The competency's name. Unique within the outcome, ignoring case.
    */
-  skill_uuid: string;
+  name: string;
   /**
    * **[OPTIONAL]** Rubrics that evidence the competency, in order. Omit or [] for none.
    */
@@ -3604,7 +3604,7 @@ export type CourseLearningOutcomesRequestItem = {
    */
   description: string;
   /**
-   * **[REQUIRED]** The competencies the outcome develops, in order, each a skill from GET /api/v1/skills with the rubrics that evidence it. At least one.
+   * **[REQUIRED]** The competencies the outcome develops, in order, each named by the creator with the rubrics that evidence it. At least one.
    */
   competencies: Array<CourseLearningOutcomesRequestCompetency>;
 };
@@ -3617,7 +3617,7 @@ export type ApiResponseListCourseLearningOutcome = {
 };
 
 /**
- * What learners can do by the end of a course, the competencies it develops and, per competency, the rubrics that evidence it
+ * What learners can do by the end of a course, the competencies it develops (named by the creator) and, per competency, the rubrics that evidence it
  */
 export type CourseLearningOutcome = {
   /**
@@ -3643,21 +3643,17 @@ export type CourseLearningOutcome = {
 };
 
 /**
- * A competency an outcome develops (a skill from the taxonomy) and the rubrics that evidence it
+ * A competency an outcome develops, named by the course creator, and the rubrics that evidence it
  */
 export type CourseLearningOutcomeCompetency = {
   /**
-   * **[READ-ONLY]** Identifier of the competency link.
+   * **[READ-ONLY]** Identifier of the competency.
    */
   readonly uuid?: string;
   /**
-   * The competency: a skill from the skills taxonomy.
+   * The competency's name, as the course creator wrote it.
    */
-  skill_uuid?: string;
-  /**
-   * **[READ-ONLY]** Name of the competency.
-   */
-  readonly skill_name?: string;
+  name?: string;
   /**
    * Rubrics that evidence the competency, in order. Together across the course's outcomes these are the course's master rubric: the only rubrics an assessment component or line item may newly attach.
    */
@@ -4665,11 +4661,11 @@ export type CourseCreatorDocumentDto = {
    * **[READ-ONLY]** API-relative URL for previewing or downloading the uploaded document.
    */
   readonly file_url?: string;
-  verification_status?: VerificationStatusEnum2;
   /**
    * **[READ-ONLY]** Indicates if the document has expired based on the expiry date.
    */
   readonly is_expired?: boolean;
+  verification_status?: VerificationStatusEnum2;
   /**
    * **[READ-ONLY]** Indicates if the document has an expiry date configured.
    */
@@ -6957,10 +6953,6 @@ export type ScheduledInstance = {
    */
   readonly duration_minutes?: bigint;
   /**
-   * **[READ-ONLY]** Human-readable date and time range.
-   */
-  readonly time_range?: string;
-  /**
    * **[READ-ONLY]** Indicates if the scheduled instance can be cancelled.
    */
   readonly can_be_cancelled?: boolean;
@@ -6972,6 +6964,10 @@ export type ScheduledInstance = {
    * **[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.
    */
   readonly can_be_ended?: boolean;
+  /**
+   * **[READ-ONLY]** Human-readable date and time range.
+   */
+  readonly time_range?: string;
   /**
    * **[READ-ONLY]** Human-readable formatted duration.
    */
@@ -7278,16 +7274,6 @@ export type StudentGroupMember = {
    * When the student was added.
    */
   readonly created_date?: Date;
-};
-
-/**
- * Names a skill to add to the taxonomy, or to reuse if it already exists
- */
-export type SkillProposalRequest = {
-  /**
-   * **[REQUIRED]** The competency's name, e.g. Rhythmic Accuracy
-   */
-  name: string;
 };
 
 export type ApiResponseListRubricScoringLevel = {
@@ -21142,7 +21128,7 @@ export type ApiResponseListCourseLearningOutcomeWritable = {
 };
 
 /**
- * What learners can do by the end of a course, the competencies it develops and, per competency, the rubrics that evidence it
+ * What learners can do by the end of a course, the competencies it develops (named by the creator) and, per competency, the rubrics that evidence it
  */
 export type CourseLearningOutcomeWritable = {
   /**
@@ -21156,13 +21142,13 @@ export type CourseLearningOutcomeWritable = {
 };
 
 /**
- * A competency an outcome develops (a skill from the taxonomy) and the rubrics that evidence it
+ * A competency an outcome develops, named by the course creator, and the rubrics that evidence it
  */
 export type CourseLearningOutcomeCompetencyWritable = {
   /**
-   * The competency: a skill from the skills taxonomy.
+   * The competency's name, as the course creator wrote it.
    */
-  skill_uuid?: string;
+  name?: string;
   /**
    * Rubrics that evidence the competency, in order. Together across the course's outcomes these are the course's master rubric: the only rubrics an assessment component or line item may newly attach.
    */
@@ -33957,71 +33943,6 @@ export type AddMembersResponses = {
 };
 
 export type AddMembersResponse = AddMembersResponses[keyof AddMembersResponses];
-
-export type ListTaxonomySkillsData = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * Optional text; at most 200 characters
-     */
-    q?: string;
-    limit?: number;
-  };
-  url: '/api/v1/skills';
-};
-
-export type ListTaxonomySkillsErrors = {
-  /**
-   * Not Found
-   */
-  404: ResponseDtoVoid;
-  /**
-   * Internal Server Error
-   */
-  500: ResponseDtoVoid;
-};
-
-export type ListTaxonomySkillsError = ListTaxonomySkillsErrors[keyof ListTaxonomySkillsErrors];
-
-export type ListTaxonomySkillsResponses = {
-  /**
-   * OK
-   */
-  200: ApiResponseListSkill;
-};
-
-export type ListTaxonomySkillsResponse =
-  ListTaxonomySkillsResponses[keyof ListTaxonomySkillsResponses];
-
-export type ProposeSkillData = {
-  body: SkillProposalRequest;
-  path?: never;
-  query?: never;
-  url: '/api/v1/skills';
-};
-
-export type ProposeSkillErrors = {
-  /**
-   * Not Found
-   */
-  404: ResponseDtoVoid;
-  /**
-   * Internal Server Error
-   */
-  500: ResponseDtoVoid;
-};
-
-export type ProposeSkillError = ProposeSkillErrors[keyof ProposeSkillErrors];
-
-export type ProposeSkillResponses = {
-  /**
-   * OK
-   */
-  200: ApiResponseSkill;
-};
-
-export type ProposeSkillResponse = ProposeSkillResponses[keyof ProposeSkillResponses];
 
 export type GetAllAssessmentRubricsData = {
   body?: never;
@@ -46886,6 +46807,42 @@ export type GetMineResponses = {
 };
 
 export type GetMineResponse = GetMineResponses[keyof GetMineResponses];
+
+export type ListTaxonomySkillsData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Optional text; at most 200 characters
+     */
+    q?: string;
+    limit?: number;
+  };
+  url: '/api/v1/skills';
+};
+
+export type ListTaxonomySkillsErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type ListTaxonomySkillsError = ListTaxonomySkillsErrors[keyof ListTaxonomySkillsErrors];
+
+export type ListTaxonomySkillsResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseListSkill;
+};
+
+export type ListTaxonomySkillsResponse =
+  ListTaxonomySkillsResponses[keyof ListTaxonomySkillsResponses];
 
 export type ListSkillLevelsData = {
   body?: never;

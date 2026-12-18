@@ -34,8 +34,12 @@ import {
   replaceCourseLearningOutcomesMutation,
 } from '@/services/client/@tanstack/react-query.gen';
 import type { CourseLearningOutcome } from '@/services/client/types.gen';
-import { SkillPicker } from '@/src/features/skills/components/skill-picker';
-import { outcomeDraftProblem, readOutcomeLines, writeOutcomeLines } from './outcome-text';
+import {
+  competencyKey,
+  outcomeDraftProblem,
+  readOutcomeLines,
+  writeOutcomeLines,
+} from './outcome-text';
 
 const EMPTY: CourseOutcomesDraft = { outcomes: [], competencies: [] };
 
@@ -45,12 +49,12 @@ function toDraft(outcomes: readonly CourseLearningOutcome[] | undefined): Course
     const key = outcome.uuid ?? crypto.randomUUID();
     draft.outcomes.push({ key, uuid: outcome.uuid, description: outcome.description ?? '' });
     for (const competency of outcome.competencies ?? []) {
-      if (!competency.skill_uuid) continue;
+      if (!competency.name) continue;
       draft.competencies.push({
         key: competency.uuid ?? crypto.randomUUID(),
         uuid: competency.uuid,
         outcomeKey: key,
-        skill: { uuid: competency.skill_uuid, name: competency.skill_name ?? 'Competency' },
+        name: competency.name,
         rubrics: (competency.rubrics ?? []).flatMap(rubric =>
           rubric.uuid ? [{ uuid: rubric.uuid, title: rubric.title ?? 'Rubric' }] : []
         ),
@@ -72,7 +76,7 @@ const outcomeLabel = (outcome: CourseOutcomeDraft, index: number) => {
 
 /**
  * The course's learning outcomes (`GET/PUT /api/v1/courses/{uuid}/learning-outcomes`) and, in a
- * second block, the competencies: each is a skill from the taxonomy, linked to the outcome it
+ * second block, the competencies: each is named by the creator, linked to the outcome it
  * develops and to the rubrics that evidence it. Those rubrics, across every competency, are the
  * course's master rubric: the only ones the course's assessment components can mark against.
  * The list is staged with the course form and saved after the course, and mirrored into
@@ -179,7 +183,7 @@ export function CourseOutcomesEditor({
                 .filter(competency => competency.outcomeKey === row.key)
                 .map(competency => ({
                   uuid: competency.uuid,
-                  skill_uuid: competency.skill.uuid,
+                  name: competency.name.trim(),
                   rubric_uuids: competency.rubrics.map(rubric => rubric.uuid),
                 })),
             })),
@@ -352,26 +356,21 @@ export function CourseOutcomesEditor({
                   ))}
                 </ol>
               )}
-              <div className='max-w-sm'>
-                <SkillPicker
-                  disabled={busy}
-                  allowCreate
-                  placeholder='Add a competency…'
-                  aria-label='Add a competency'
-                  onPick={skill =>
-                    setCompetencies([
-                      ...current.competencies,
-                      {
-                        key: crypto.randomUUID(),
-                        outcomeKey:
-                          current.outcomes.length === 1 ? (current.outcomes[0]?.key ?? null) : null,
-                        skill: { uuid: skill.uuid, name: skill.name },
-                        rubrics: [],
-                      },
-                    ])
-                  }
-                />
-              </div>
+              <NewCompetencyInput
+                disabled={busy}
+                onAdd={name =>
+                  setCompetencies([
+                    ...current.competencies,
+                    {
+                      key: crypto.randomUUID(),
+                      outcomeKey:
+                        current.outcomes.length === 1 ? (current.outcomes[0]?.key ?? null) : null,
+                      name,
+                      rubrics: [],
+                    },
+                  ])
+                }
+              />
             </section>
             )}
           </>
@@ -420,12 +419,15 @@ function CompetencyRow({
   onRemove: () => void;
 }) {
   const [linking, setLinking] = useState(false);
-  const label = `Competency ${index + 1}, ${competency.skill.name}`;
+  const label = `Competency ${index + 1}, ${competency.name}`;
   const assigned = outcomes.some(outcome => outcome.key === competency.outcomeKey);
-  // An outcome that already has this skill through another row is not offered again.
+  // An outcome that already has this competency through another row is not offered again.
   const taken = new Set(
     siblings
-      .filter(row => row.key !== competency.key && row.skill.uuid === competency.skill.uuid)
+      .filter(
+        row =>
+          row.key !== competency.key && competencyKey(row.name) === competencyKey(competency.name)
+      )
       .map(row => row.outcomeKey)
   );
 
@@ -433,7 +435,7 @@ function CompetencyRow({
     <li className='bg-muted/40 grid gap-2 rounded-md border p-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-start'>
       <div className='min-w-0 space-y-1.5'>
         <Badge variant='secondary' className='max-w-full'>
-          <span className='truncate'>{competency.skill.name}</span>
+          <span className='truncate'>{competency.name}</span>
         </Badge>
         <Select
           value={assigned && competency.outcomeKey ? competency.outcomeKey : ''}
@@ -442,7 +444,7 @@ function CompetencyRow({
         >
           <SelectTrigger
             className='w-full'
-            aria-label={`Outcome for ${competency.skill.name}`}
+            aria-label={`Outcome for ${competency.name}`}
             aria-invalid={!assigned}
           >
             <SelectValue
@@ -474,7 +476,7 @@ function CompetencyRow({
             <button
               type='button'
               className='hover:text-foreground'
-              aria-label={`Unlink ${rubric.title} from ${competency.skill.name}`}
+              aria-label={`Unlink ${rubric.title} from ${competency.name}`}
               disabled={disabled}
               onClick={() =>
                 onChange({ rubrics: competency.rubrics.filter(item => item.uuid !== rubric.uuid) })
@@ -530,5 +532,50 @@ function CompetencyRow({
         <X className='size-3.5' />
       </Button>
     </li>
+  );
+}
+
+/** Names a new competency. Enter or the button adds it; the field clears for the next one. */
+function NewCompetencyInput({
+  disabled,
+  onAdd,
+}: {
+  disabled: boolean;
+  onAdd: (name: string) => void;
+}) {
+  const [name, setName] = useState('');
+  const submit = () => {
+    const clean = name.trim().replace(/\s+/g, ' ');
+    if (!clean) return;
+    onAdd(clean);
+    setName('');
+  };
+  return (
+    <div className='flex max-w-md items-center gap-2'>
+      <Input
+        value={name}
+        aria-label='New competency name'
+        placeholder='Name a competency, e.g. Rhythmic Accuracy'
+        maxLength={255}
+        disabled={disabled}
+        onChange={event => setName(event.target.value)}
+        onKeyDown={event => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            submit();
+          }
+        }}
+      />
+      <Button
+        type='button'
+        variant='outline'
+        size='sm'
+        disabled={disabled || !name.trim()}
+        onClick={submit}
+      >
+        <Plus className='h-4 w-4' />
+        Add
+      </Button>
+    </div>
   );
 }
