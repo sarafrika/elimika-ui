@@ -11,5 +11,5 @@ export default async function ParentClassEnrollRoute({
 }: ParentClassEnrollRouteProps) {
   const { id } = await params;
   const { id: classId = '' } = await searchParams;
-  return <ClassEnrollmentPage courseId={id} classId={classId} />;
+  return <ClassEnrollmentPage courseId={id} classId={classId} guardianEnrollment />;
 }

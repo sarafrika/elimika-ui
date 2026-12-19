@@ -3,8 +3,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
-import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
+import { signIn } from 'next-auth/react';
 import { type FormEvent, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -17,14 +17,15 @@ import { localDate } from '@/lib/date';
 import { getErrorMessage, getFieldErrorMessage } from '@/lib/error-utils';
 import {
   addChildMutation,
+  getCurrentAccountStatusOptions,
   getCurrentAccountStatusQueryKey,
   getMyStudentsQueryKey,
 } from '@/services/client/@tanstack/react-query.gen';
 import { useRefreshSessionIdentity } from '@/src/features/auth/use-refresh-session-identity';
-import { routeAfterDomainOnboarding } from '@/src/features/onboarding/lib/after-domain-onboarding';
-import { readAddedChild } from '@/src/features/guardians/child-response';
 import { ChildIdentityFields } from '@/src/features/guardians/ChildIdentityFields';
+import { readAddedChild } from '@/src/features/guardians/child-response';
 import { childSchema } from '@/src/features/guardians/validation';
+import { routeAfterDomainOnboarding } from '@/src/features/onboarding/lib/after-domain-onboarding';
 import { useUserProfile } from '@/src/features/profile/context/profile-context';
 
 export function ParentOnboardingForm({
@@ -57,16 +58,36 @@ export function ParentOnboardingForm({
       const { message } = readAddedChild(response);
       setError('');
       setSuccessMessage(message);
-      toast.success(message);
       await Promise.allSettled([
         queryClient.invalidateQueries({ queryKey: getCurrentAccountStatusQueryKey() }),
         queryClient.invalidateQueries({ queryKey: getMyStudentsQueryKey() }),
         user?.invalidateQuery?.(),
       ]);
       if (inDashboard) {
+        toast.success(message);
         await refreshIdentity();
         router.replace('/dashboard/parent/overview');
       } else {
+        let parentApproved = false;
+        try {
+          const accountStatus = await queryClient.fetchQuery(getCurrentAccountStatusOptions());
+          const status = accountStatus.data;
+          parentApproved =
+            status?.approved_domains?.some(domain => domain === 'parent') ||
+            status?.domain_applications?.some(
+              application => application.domain === 'parent' && application.status === 'APPROVED'
+            ) ||
+            false;
+        } catch {
+          // The awaiting-approval route can retry if status is temporarily unavailable.
+        }
+        if (parentApproved) {
+          toast.success('Your parent profile is approved. Welcome to your dashboard.');
+          router.replace('/dashboard/parent/overview');
+          await refreshIdentity();
+          return;
+        }
+        toast.success(message);
         await routeAfterDomainOnboarding(
           'parent',
           'Parent / Guardian',
@@ -137,9 +158,9 @@ export function ParentOnboardingForm({
         <div>
           <h1 className='text-3xl font-bold'>Add your child</h1>
           <p className='text-muted-foreground mt-2'>
-            Create a learner profile for a child aged 5–17. Their learning will be linked to your
-            parent or guardian account. You can then set up their email and password from Family
-            Hub. They will need to confirm their email before signing in independently.
+            Your parent profile is created when you link your first child. Create a learner profile
+            for a child aged 5–17. Their learning will be linked to your account. Setting up a
+            child&apos;s sign-in is optional and can be done later from Family Hub.
           </p>
         </div>
         <form onSubmit={submit} className='space-y-5'>

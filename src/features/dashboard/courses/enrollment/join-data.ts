@@ -79,9 +79,21 @@ export function useAddClassToCart() {
   const createCart = useMutation(createCartMutation());
   const addItem = useMutation(addItemMutation());
 
-  const startNewCart = (variantCode: string, destination: string) =>
+  const startNewCart = (variantCode: string, destination: string, studentUuid?: string) =>
     createCart.mutate(
-      { body: { currency_code: 'KES', region_code: 'KE', items: [{ variant_id: variantCode, quantity: 1 }] } },
+      {
+        body: {
+          currency_code: 'KES',
+          region_code: 'KE',
+          items: [
+            {
+              variant_id: variantCode,
+              quantity: 1,
+              ...(studentUuid ? { student_uuid: studentUuid } : {}),
+            },
+          ],
+        },
+      },
       {
         onSuccess: data => {
           const id = data?.data?.id ?? null;
@@ -95,22 +107,33 @@ export function useAddClassToCart() {
       }
     );
 
-  const add = (variantCode: string | null | undefined, destination: string) => {
+  const add = (
+    variantCode: string | null | undefined,
+    destination: string,
+    studentUuid?: string
+  ) => {
     if (!variantCode) {
       toast.error('This class is not on sale yet');
       return;
     }
     if (!savedCartId) {
-      startNewCart(variantCode, destination);
+      startNewCart(variantCode, destination, studentUuid);
       return;
     }
     addItem.mutate(
-      { path: { cartId: savedCartId }, body: { variant_id: variantCode, quantity: 1 } },
+      {
+        path: { cartId: savedCartId },
+        body: {
+          variant_id: variantCode,
+          quantity: 1,
+          ...(studentUuid ? { student_uuid: studentUuid } : {}),
+        },
+      },
       {
         onSuccess: data => {
           if ((data?.data?.status ?? 'OPEN').toUpperCase() !== 'OPEN') {
             clearCart();
-            startNewCart(variantCode, destination);
+            startNewCart(variantCode, destination, studentUuid);
             return;
           }
           void qc.invalidateQueries({ queryKey: getCartQueryKey({ path: { cartId: savedCartId } }) });
@@ -118,7 +141,7 @@ export function useAddClassToCart() {
         },
         onError: () => {
           clearCart();
-          startNewCart(variantCode, destination);
+          startNewCart(variantCode, destination, studentUuid);
         },
       }
     );

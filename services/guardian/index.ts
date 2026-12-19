@@ -2,13 +2,13 @@
 
 import { type UseQueryOptions, useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
+import { STALE_TIMES } from '@/lib/query-client';
+import { fetchClient } from '@/services/api/fetch-client';
+import type { paths } from '@/services/api/schema';
 import {
   getMyStudentsOptions,
   getMyStudentsQueryKey,
 } from '@/services/client/@tanstack/react-query.gen';
-import { STALE_TIMES } from '@/lib/query-client';
-import { fetchClient } from '@/services/api/fetch-client';
-import type { paths } from '@/services/api/schema';
 
 const guardianShareScopeSchema = z.enum(['FULL', 'ACADEMICS', 'ATTENDANCE']).catch('FULL');
 const guardianLinkStatusSchema = z.enum(['ACTIVE', 'PENDING', 'REVOKED']).catch('ACTIVE');
@@ -18,6 +18,8 @@ const guardianStudentSchema = z
     link_uuid: z.string().optional(),
     student_uuid: z.string(),
     student_name: z.string(),
+    dob: z.string().nullish(),
+    date_of_birth: z.string().nullish(),
     relationship: z.string().optional(),
     relationship_type: z.string().optional(),
     gender: z.enum(['MALE', 'FEMALE', 'OTHER', 'PREFER_NOT_TO_SAY']).nullish(),

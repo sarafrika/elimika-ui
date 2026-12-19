@@ -27,6 +27,7 @@ import {
   payWithMpesaMutation,
   selectPaymentSessionMutation,
 } from '@/services/client/@tanstack/react-query.gen';
+import { useUserDomain } from '@/src/features/dashboard/context/user-domain-context';
 import { invalidateEnrollmentSuccessQueries } from '@/src/features/dashboard/courses/shared/enrollment-query-invalidation';
 import { useCartStore } from '@/store/cart-store';
 import { AwaitingConfirmation } from './awaiting-confirmation';
@@ -70,6 +71,7 @@ export function CheckoutPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const profile = useUserProfile();
+  const { activeDomain } = useUserDomain();
   const { paymentRequired } = usePaymentMode();
   const { cartId, clearCart } = useCartStore();
   // `?order=` resumes paying for an order already placed, e.g. from the cart's unpaid-order notice.
@@ -109,26 +111,47 @@ export function CheckoutPage() {
   const classLines = useMemo(
     () =>
       cartItems
-        .map(item => ({ item, classUuid: classUuidOf(item) }))
-        .filter((entry): entry is { item: CartItemResponse; classUuid: string } => Boolean(entry.classUuid)),
-    [cartItems]
+        .map(item => ({
+          item,
+          classUuid: classUuidOf(item),
+          studentUuid:
+            typeof item.metadata?.student_uuid === 'string'
+              ? item.metadata.student_uuid
+              : studentUuid,
+        }))
+        .filter((entry): entry is { item: CartItemResponse; classUuid: string; studentUuid?: string } => Boolean(entry.classUuid)),
+    [cartItems, studentUuid]
   );
   const eligibility = useQueries({
     queries: classLines.slice(0, MAX_ELIGIBILITY_CHECKS).map(entry => ({
       ...getClassEnrolmentEligibilityOptions({
-        path: { classDefinitionUuid: entry.classUuid, studentUuid: studentUuid ?? 'unset' },
+        path: { classDefinitionUuid: entry.classUuid, studentUuid: entry.studentUuid ?? 'unset' },
       }),
-      enabled: Boolean(studentUuid),
+      enabled: Boolean(entry.studentUuid),
       retry: 1,
     })),
   });
-  const blockers = classLines.flatMap((entry, index) => {
-    const result = eligibility[index]?.data?.data;
-    return result && result.eligible === false
-      ? [{ title: entry.item.title ?? 'This class', reason: result.reason ?? 'This class cannot be joined right now.' }]
-      : [];
-  });
-  const checkingEligibility = Boolean(studentUuid) && eligibility.some(q => q.isLoading);
+  const blockers = [
+    ...classLines.flatMap((entry, index) => {
+      const result = eligibility[index]?.data?.data;
+      return result && result.eligible === false
+        ? [{ title: entry.item.title ?? 'This class', reason: result.reason ?? 'This class cannot be joined right now.' }]
+        : [];
+    }),
+    ...(activeDomain === 'parent'
+      ? cartItems
+          .filter(
+            item =>
+              typeof item.metadata?.student_uuid !== 'string' ||
+              item.metadata.student_uuid.length === 0
+          )
+          .map(item => ({
+            title: item.title ?? 'This class',
+            reason: 'Choose a linked child for this enrollment before paying.',
+          }))
+      : []),
+  ];
+  const checkingEligibility = classLines.some(entry => Boolean(entry.studentUuid)) && eligibility.some(q => q.isLoading);
 
   const resumed = useQuery({
     ...getOrderOptions({ path: { orderId: resumeOrderId ?? 'unset' } }),
@@ -139,7 +162,9 @@ export function CheckoutPage() {
     const data = resumed.data?.data;
     if (!data?.id || order) return;
     if ((data.payment_status ?? '').toUpperCase() !== 'AWAITING_PAYMENT') {
-      router.replace('/dashboard/student/wallet');
+      router.replace(
+        activeDomain === 'parent' ? '/dashboard/parent/billing' : '/dashboard/student/wallet'
+      );
       return;
     }
     setOrder({
@@ -274,7 +299,8 @@ export function CheckoutPage() {
           amountLabel={amountLabel}
           orderNumber={order?.number}
           receiptEmail={email}
-          classHref='/dashboard/student/learning-hub'
+          classHref={activeDomain === 'parent' ? '/dashboard/parent/courses' : '/dashboard/student/learning-hub'}
+          receiptHref={activeDomain === 'parent' ? '/dashboard/parent/billing' : '/dashboard/student/wallet'}
         />
       </main>
     );

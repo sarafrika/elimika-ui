@@ -21,7 +21,7 @@ export function ageOnDate(dob: string, today = new Date()): number {
 
 const name = z.string().trim().min(1, 'Enter a name.');
 export const childIdentitySchema = z.object({
-  gender: z.enum(['MALE', 'FEMALE', 'PREFER_NOT_TO_SAY'], {
+  gender: z.enum(['MALE', 'FEMALE'], {
     errorMap: () => ({ message: 'Select your child’s gender.' }),
   }),
 });

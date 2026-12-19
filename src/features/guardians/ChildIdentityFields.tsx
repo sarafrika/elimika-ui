@@ -37,7 +37,6 @@ export function ChildIdentityFields({
         </option>
         <option value='MALE'>Male</option>
         <option value='FEMALE'>Female</option>
-        <option value='PREFER_NOT_TO_SAY'>Prefer not to say</option>
       </select>
       {error && (
         <p id={`${id}-gender-error`} role='alert' className='text-destructive text-sm'>

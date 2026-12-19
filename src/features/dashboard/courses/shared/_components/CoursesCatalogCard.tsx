@@ -1,11 +1,11 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
-import { useUserDomain } from '@/src/features/dashboard/context/user-domain-context';
-import type { CoursesCatalogCardData } from '@/src/features/dashboard/courses/shared/_components/courses-data';
 import { Award, BookOpen, Calendar, Search, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Button } from '@/components/ui/button';
+import { useUserDomain } from '@/src/features/dashboard/context/user-domain-context';
+import type { CoursesCatalogCardData } from '@/src/features/dashboard/courses/shared/_components/courses-data';
 import { StudentCourseAction } from '../../components/StudentCourseAction';
 import { CourseCatalogCardLayout } from './CourseCatalogCardLayout';
 import { getEnrollHref } from './courses-data';
@@ -31,6 +31,7 @@ export function CoursesCatalogCard({ card, type }: CoursesCatalogCardProps) {
   const { activeDomain } = useUserDomain();
   const isTrainingApplication = card.ctaKind === 'apply-course' || card.ctaKind === 'apply-program';
   const classesPath = getEnrollHref('student', card.contentKind, card.id);
+  const noClasses = card.activeClasses === 0;
 
   return (
     <CourseCatalogCardLayout
@@ -67,10 +68,17 @@ export function CoursesCatalogCard({ card, type }: CoursesCatalogCardProps) {
         Search Instructor
       </StudentCourseAction>
 
-      <StudentCourseAction href={classesPath} className='h-9 w-full rounded-lg text-sm shadow-none'>
-        <Calendar className='size-4' />
-        Join Class
-      </StudentCourseAction>
+      {noClasses ? (
+        <Button type='button' disabled className='h-9 w-full rounded-lg text-sm shadow-none'>
+          <Calendar className='size-4' />
+          No classes yet
+        </Button>
+      ) : (
+        <StudentCourseAction href={classesPath} className='h-9 w-full rounded-lg text-sm shadow-none'>
+          <Calendar className='size-4' />
+          Join Class
+        </StudentCourseAction>
+      )}
 
       {/* {activeDomain === 'instructor' && isTrainingApplication && (
         <Button
