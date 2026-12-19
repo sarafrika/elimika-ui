@@ -1,12 +1,12 @@
 'use client';
 
+import { useState } from 'react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import type { GuardianLinkedStudent } from '@/services/guardian';
-import { useState } from 'react';
 import { ChildSignInCard } from './ChildSignInCard';
 
 const signInLabels = {
@@ -44,6 +44,8 @@ export function LinkedChildrenCard({
           {students.map(student => {
             const selected = selectedId === student.student_uuid;
             const relationship = student.relationship_type ?? student.relationship;
+            const dob = student.dob ?? student.date_of_birth;
+            const age = dob ? calculateAge(dob) : null;
             return (
               <Card
                 key={student.student_uuid}
@@ -77,10 +79,15 @@ export function LinkedChildrenCard({
                       <span className='block text-base font-semibold break-words'>
                         {student.student_name}
                       </span>
-                      <span className='text-muted-foreground block text-xs capitalize'>
-                        {relationship?.toLowerCase() ?? 'Linked learner'}
+                      <span className='text-muted-foreground block text-xs'>
+                        {age !== null ? `Age ${age} · Linked learner` : 'Linked learner'}
                         {student.grade_level ? ` · ${student.grade_level}` : ''}
                       </span>
+                      {relationship ? (
+                        <span className='text-muted-foreground block text-xs'>
+                          You: {relationship.toLowerCase()}
+                        </span>
+                      ) : null}
                     </span>
                   </span>
                   <span className='flex flex-wrap gap-2'>
@@ -99,6 +106,11 @@ export function LinkedChildrenCard({
                   {student.sign_in_email && (
                     <span className='block text-sm break-all'>{student.sign_in_email}</span>
                   )}
+                  {student.sign_in_status === 'NONE' ? (
+                    <span className='text-muted-foreground block text-xs'>
+                      Sign-in is optional for young learners.
+                    </span>
+                  ) : null}
                 </Button>
 
                 <div className='mt-auto px-4 pb-4 pt-2'>
@@ -111,4 +123,16 @@ export function LinkedChildrenCard({
       </CardContent>
     </Card>
   );
+}
+
+function calculateAge(dob: string): number | null {
+  const date = new Date(`${dob.slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(date.getTime()) || date > new Date()) return null;
+  const today = new Date();
+  let age = today.getFullYear() - date.getFullYear();
+  if (
+    today.getMonth() < date.getMonth() ||
+    (today.getMonth() === date.getMonth() && today.getDate() < date.getDate())
+  ) age--;
+  return age;
 }

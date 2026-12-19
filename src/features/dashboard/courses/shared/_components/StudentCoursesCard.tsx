@@ -11,6 +11,7 @@ import {
   Users,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { StudentCourseAction } from '../../components/StudentCourseAction';
 import { CourseCatalogCardLayout } from './CourseCatalogCardLayout';
 import type { CoursesCatalogCardData } from './courses-data';
@@ -82,10 +83,17 @@ export function StudentCoursesCard({ card }: StudentCoursesCardProps) {
         </>
       }
     >
-      <StudentCourseAction href={card.enrollHref} size='sm' className='w-full rounded-lg'>
-        <Users className='mr-1 h-3 w-3' />
-        Join Class
-      </StudentCourseAction>
+      {card.activeClasses === 0 ? (
+        <Button type='button' size='sm' className='w-full rounded-lg' disabled>
+          <CalendarDays className='mr-1 h-3 w-3' />
+          No classes yet
+        </Button>
+      ) : (
+        <StudentCourseAction href={card.enrollHref} size='sm' className='w-full rounded-lg'>
+          <Users className='mr-1 h-3 w-3' />
+          Join Class
+        </StudentCourseAction>
+      )}
 
       <StudentCourseAction
         href={card.instructorHref}

@@ -2,8 +2,10 @@
 
 import { Check, Minus } from 'lucide-react';
 import { useState } from 'react';
+import Link from 'next/link';
 
 import { AsyncSection } from '@/components/data/async-section';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -36,6 +38,8 @@ import {
 interface ClassesTabProps extends CourseBlockAsyncProps {
   /** From the API. Supplies the tab's heading copy through the capability map. */
   access: CourseAccess;
+  /** Course route used to start enrollment for a student. */
+  courseUuid?: string;
   /** Every class on the course the viewer may see. */
   classes?: readonly CourseClassRow[];
   /** Controlled selection. Leave unset to let the block hold it. */
@@ -57,6 +61,7 @@ const ALMOST_FULL_PERCENT = 75;
 
 export function ClassesTab({
   access,
+  courseUuid,
   classes,
   selectedClassUuid,
   defaultSelectedClassUuid,
@@ -127,6 +132,8 @@ export function ClassesTab({
             <ClassPickerRow
               key={row.uuid}
               row={row}
+              access={access}
+              courseUuid={courseUuid}
               selected={row.uuid === current}
               onSelect={() => select(row)}
             />
@@ -144,17 +151,19 @@ export function ClassesTab({
  * ────────────────────────────────────────────────────────────────────────── */
 
 /**
- * The whole row is the control, exactly as the artboard draws it — including the
- * call to action, which is a mark inside the row rather than a button of its own
- * (a button inside a button is not valid markup, and the row's click already
- * carries the intent).
+ * The row lets viewers select a class and gives students a separate action to
+ * enroll or open their class.
  */
 function ClassPickerRow({
   row,
+  access,
+  courseUuid,
   selected,
   onSelect,
 }: {
   row: CourseClassRow;
+  access: CourseAccess;
+  courseUuid?: string;
   selected: boolean;
   onSelect: () => void;
 }) {
@@ -162,24 +171,36 @@ function ClassPickerRow({
   const price = formatCourseMoney(row.price, row.currency);
   const where = [row.host, row.place].filter(Boolean).join(' · ');
   const enrolment = enrolmentChip(row);
+  const studentActionHref =
+    access !== 'student' || !courseUuid
+      ? undefined
+      : row.enrolled
+        ? `/dashboard/student/learning/${encodeURIComponent(row.uuid)}`
+        : `/dashboard/student/courses/available-classes/${encodeURIComponent(courseUuid)}/enroll?id=${encodeURIComponent(row.uuid)}`;
 
   return (
-    <button
-      type='button'
+    <div
+      role='group'
+      aria-label={row.title}
       onClick={onSelect}
-      aria-pressed={selected}
       className={cn(
-        'w-full rounded-xl border px-[18px] py-4 text-left transition-colors',
+        'w-full cursor-pointer rounded-xl border px-[18px] py-4 text-left transition-colors',
         selected
           ? 'border-primary bg-primary/10 ring-primary ring-1'
           : 'border-border bg-card hover:bg-muted/40 shadow-sm'
       )}
     >
       <span className='grid grid-cols-[22px_minmax(0,1fr)] items-start gap-x-3.5 gap-y-3.5 lg:grid-cols-[22px_minmax(0,1fr)_150px_132px_118px] lg:items-center'>
-        <span
-          aria-hidden
+        <button
+          type='button'
+          aria-label={`Select ${row.title}`}
+          aria-pressed={selected}
+          onClick={event => {
+            event.stopPropagation();
+            onSelect();
+          }}
           className={cn(
-            'mt-0.5 inline-flex size-[18px] flex-none rounded-full border-2 lg:mt-0',
+            'mt-0.5 inline-flex size-[18px] flex-none cursor-pointer rounded-full border-2 lg:mt-0',
             selected ? 'border-primary bg-primary' : 'border-input'
           )}
         />
@@ -242,19 +263,34 @@ function ClassPickerRow({
               {row.priceNote}
             </span>
           ) : null}
-          <span
-            className={cn(
-              'mt-2 inline-flex h-[30px] items-center justify-center rounded-[10px] border px-[13px] text-[12.5px] font-semibold',
-              row.enrolled
-                ? 'border-border bg-card text-foreground'
-                : 'border-primary bg-primary text-primary-foreground'
-            )}
-          >
-            {row.enrolled ? 'Go to my class' : 'Enroll'}
-          </span>
+
+          {studentActionHref ? (
+            row.openForEnrolment === false && !row.enrolled ? (
+              <Button type='button' size='sm' className='mt-2' disabled>
+                Enrollment closed
+              </Button>
+            ) : (
+              <Button asChild size='sm' variant={row.enrolled ? 'outline' : 'default'} className='mt-2'>
+                <Link href={studentActionHref} onClick={event => event.stopPropagation()}>
+                  {row.enrolled ? 'Go to my class' : 'Enroll'}
+                </Link>
+              </Button>
+            )
+          ) : (
+            <span
+              className={cn(
+                'mt-2 inline-flex h-[30px] items-center justify-center rounded-[10px] border px-[13px] text-[12.5px] font-semibold',
+                row.enrolled
+                  ? 'border-border bg-card text-foreground'
+                  : 'border-primary bg-primary text-primary-foreground'
+              )}
+            >
+              {row.enrolled ? 'Go to my class' : 'Enroll'}
+            </span>
+          )}
         </span>
       </span>
-    </button>
+    </div>
   );
 }
 

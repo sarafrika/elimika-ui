@@ -1,8 +1,24 @@
 // @ts-nocheck -- pre-existing @hey-api generated-client type drift (see memory: elimika-ui-typecheck)
 'use client';
 
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { format } from 'date-fns';
+import { AlertCircle, ArrowLeft, Calendar, Clock, Users, Zap } from 'lucide-react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import useBundledClassInfo from '@/hooks/use-course-classes';
 import {
   enrollStudentMutation,
@@ -11,16 +27,11 @@ import {
   joinWaitlistMutation
 } from '@/services/client/@tanstack/react-query.gen';
 import { allCourseTrainingRequirementsOptions } from '@/services/course-training-requirements';
+import { useGuardianStudents } from '@/services/guardian';
 import { useUserDomain } from '@/src/features/dashboard/context/user-domain-context';
 import { StudentEnrollmentGate } from '@/src/features/dashboard/courses/components/StudentEnrollmentGate';
 import { invalidateEnrollmentSuccessQueries } from '@/src/features/dashboard/courses/shared/enrollment-query-invalidation';
 import { roleScopedDashboardPath } from '@/src/features/dashboard/lib/active-domain-storage';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { format } from 'date-fns';
-import { AlertCircle, ArrowLeft, Calendar, Clock, Users, Zap } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
-import { toast } from 'sonner';
 import { useOrganisationsByIds } from '../../../../../hooks/use-batched-lookups';
 import { useDifficultyLevels } from '../../../../../hooks/use-difficultyLevels';
 import { useUserProfile } from '../../../profile/context/profile-context';
@@ -39,7 +50,12 @@ function formatAgeRange(lower?: number | null, upper?: number | null): string | 
 }
 
 // ─── Main Page ─────────────────────────────────────────────────────────────
-export default function ClassEnrollmentPage(props: { courseId: string; classId: string }) {
+export default function ClassEnrollmentPage(
+  props: { courseId: string; classId: string; guardianEnrollment?: boolean }
+) {
+  if (props.guardianEnrollment) {
+    return <ClassEnrollmentContent {...props} />;
+  }
   return (
     <StudentEnrollmentGate>
       <ClassEnrollmentContent {...props} />
@@ -50,15 +66,39 @@ export default function ClassEnrollmentPage(props: { courseId: string; classId: 
 function ClassEnrollmentContent({
   courseId,
   classId,
+  guardianEnrollment = false,
 }: {
   courseId: string;
   classId: string;
+  guardianEnrollment?: boolean;
 }) {
   const router = useRouter();
   const qc = useQueryClient();
   const { activeDomain } = useUserDomain();
   const user = useUserProfile();
-  const student = user?.student;
+  const [selectedLearnerUuid, setSelectedLearnerUuid] = useState<string | null>(() =>
+    typeof window === 'undefined' ? null : window.localStorage.getItem('guardian-dashboard:selected-student')
+  );
+  const guardianStudentsQuery = useGuardianStudents({ enabled: guardianEnrollment });
+  const guardianStudents = (guardianStudentsQuery.data ?? []).filter(student => student.status === 'ACTIVE');
+  const selectedLearner = guardianStudents.find(student => student.student_uuid === selectedLearnerUuid);
+  const student = guardianEnrollment
+    ? selectedLearner
+      ? { uuid: selectedLearner.student_uuid }
+      : undefined
+    : user?.student;
+  const studentUuid = student?.uuid;
+
+  useEffect(() => {
+    if (!guardianEnrollment || guardianStudents.length === 0) return;
+    if (guardianStudents.some(link => link.student_uuid === selectedLearnerUuid)) return;
+    setSelectedLearnerUuid(guardianStudents[0]?.student_uuid ?? null);
+  }, [guardianEnrollment, guardianStudents, selectedLearnerUuid]);
+
+  useEffect(() => {
+    if (!guardianEnrollment || !selectedLearnerUuid) return;
+    window.localStorage.setItem('guardian-dashboard:selected-student', selectedLearnerUuid);
+  }, [guardianEnrollment, selectedLearnerUuid]);
 
   const [enrollmentError, setEnrollmentError] = useState(false);
   const [termsOk, setTermsOk] = useState(false);
@@ -72,9 +112,9 @@ function ClassEnrollmentContent({
   // this rather than asking them to vouch for themselves. Checkout enforces the same rule.
   const eligibilityQuery = useQuery({
     ...getClassEnrolmentEligibilityOptions({
-      path: { classDefinitionUuid: classId, studentUuid: student?.uuid as string },
+      path: { classDefinitionUuid: classId, studentUuid: studentUuid as string },
     }),
-    enabled: Boolean(classId && student?.uuid),
+    enabled: Boolean(classId && studentUuid),
   });
   const eligibility = eligibilityQuery.data?.data ?? null;
   const eligibilityKnown = Boolean(eligibility);
@@ -107,8 +147,8 @@ function ClassEnrollmentContent({
   // Derived from the enrollments already fetched for this class — no new
   // endpoint required, just a client-side membership check.
   const alreadyEnrolled = useMemo(
-    () => (student?.uuid ? activeEnrollments.some(e => e.student_uuid === student.uuid) : false),
-    [activeEnrollments, student?.uuid]
+    () => (studentUuid ? activeEnrollments.some(e => e.student_uuid === studentUuid) : false),
+    [activeEnrollments, studentUuid]
   );
 
   const maxParticipants = enrollingClass?.max_participants ?? 0;
@@ -163,7 +203,7 @@ function ClassEnrollmentContent({
   const cart = useAddClassToCart();
   const handleCreateCartAndPay = (cls: BundledClass | undefined, destination = '/dashboard/checkout') => {
     if (!cls) return;
-    cart.add(cls.catalogue?.variant_code, destination);
+    cart.add(cls.catalogue?.variant_code, destination, guardianEnrollment ? studentUuid : undefined);
   };
 
   // ── Enrollment mutations ───────────────────────────────────────────────
@@ -181,16 +221,16 @@ function ClassEnrollmentContent({
   ) => {
     await invalidateStudentEnrollmentData();
     toast.success(data?.message || successText);
-    router.push('/dashboard/courses');
+    router.push(guardianEnrollment ? '/dashboard/parent/overview' : '/dashboard/courses');
   };
 
   const handleWaitlist = () => {
-    if (!student?.uuid) {
+    if (!studentUuid) {
       toast.error('Student not found, log into your student profile or create a new one');
       return;
     }
     waitlistStudent.mutate(
-      { body: { class_definition_uuid: classId, student_uuid: student.uuid } },
+      { body: { class_definition_uuid: classId, student_uuid: studentUuid } },
       {
         onSuccess: data => handleEnrollmentSuccess(data, 'Student added to waitlist successfully'),
         onError: err => toast.error(getErrorMessage(err, 'Failed to join the waitlist')),
@@ -204,7 +244,7 @@ function ClassEnrollmentContent({
   };
 
   const handleEnrollStudent = () => {
-    if (!student?.uuid)
+    if (!studentUuid)
       return toast.error('Student not found, log into your student profile or create a new one');
     if (!classId) return toast.error('Class not found');
 
@@ -221,7 +261,7 @@ function ClassEnrollmentContent({
     }
 
     enrollStudent.mutate(
-      { body: { class_definition_uuid: classId, student_uuid: student.uuid } },
+      { body: { class_definition_uuid: classId, student_uuid: studentUuid } },
       {
         onSuccess: data => handleEnrollmentSuccess(data, 'You are enrolled in this class'),
         onError: err => {
@@ -248,6 +288,41 @@ function ClassEnrollmentContent({
         title='Preparing your class enrollment'
         description='We are loading the class schedule, instructor details, and seat availability so you can review everything before joining.'
       />
+    );
+  }
+
+  if (guardianEnrollment && guardianStudentsQuery.isLoading) {
+    return (
+      <EnrollmentLoadingState
+        title='Loading your linked learners'
+        description='Choose the child who will attend this class.'
+      />
+    );
+  }
+
+  if (guardianEnrollment && guardianStudents.length === 0) {
+    return (
+      <div className='mx-auto w-full max-w-3xl px-6 py-12'>
+        <EmptyState
+          title={guardianStudentsQuery.isError ? 'Could not load linked learners' : 'Add a child first'}
+          description={
+            guardianStudentsQuery.isError
+              ? 'Retry loading your family before enrolling a learner.'
+              : 'Link a child to your parent account before choosing who this class is for.'
+          }
+          action={
+            guardianStudentsQuery.isError ? (
+              <Button variant='outline' onClick={() => void guardianStudentsQuery.refetch()}>
+                Try again
+              </Button>
+            ) : (
+              <Button asChild>
+                <Link href='/dashboard/parent/add-child'>Add a child</Link>
+              </Button>
+            )
+          }
+        />
+      </div>
     );
   }
 
@@ -281,6 +356,7 @@ function ClassEnrollmentContent({
       : (enrollingClass.location_name ?? organisation?.name ?? 'In person');
 
   const blockers = [
+    guardianEnrollment && !studentUuid ? 'Choose a linked learner to continue.' : null,
     alreadyEnrolled ? 'You are already enrolled in this class.' : null,
     eligibilityKnown && !eligibleToJoin && !isClassFull ? (eligibility?.reason ?? 'You cannot join this class right now.') : null,
     enrollmentError ? 'Something went wrong. Refresh and try again.' : null,
@@ -296,6 +372,30 @@ function ClassEnrollmentContent({
   }));
 
   return (
+    <div className='mx-auto w-full max-w-6xl space-y-4 px-4 sm:px-6'>
+    {guardianEnrollment ? (
+      <Card className='border-border/70 bg-card space-y-3 rounded-xl border p-4'>
+        <div>
+          <h2 className='text-base font-semibold'>Who is this for?</h2>
+          <p className='text-muted-foreground text-sm'>The class and enrollment will belong to the selected learner.</p>
+        </div>
+        <div className='space-y-2'>
+          <Label htmlFor='enrollment-learner'>Choose a child</Label>
+          <Select value={selectedLearnerUuid ?? ''} onValueChange={setSelectedLearnerUuid}>
+            <SelectTrigger id='enrollment-learner' className='w-full sm:max-w-md'>
+              <SelectValue placeholder='Select a linked child' />
+            </SelectTrigger>
+            <SelectContent>
+              {guardianStudents.map(learner => (
+                <SelectItem key={learner.student_uuid} value={learner.student_uuid}>
+                  {learner.student_name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </Card>
+    ) : null}
     <ClassJoinView
       onBack={handleCancel}
       title={enrollingClass.title || enrollingClass.course?.name || 'Class'}
@@ -378,5 +478,6 @@ function ClassEnrollmentContent({
       }}
       secondary={hasFee && !isClassFull ? { label: 'Add to cart', onClick: () => handleCreateCartAndPay(enrollingClass, '/dashboard/cart') } : null}
     />
+    </div>
   );
 }

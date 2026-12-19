@@ -646,7 +646,14 @@ export function CourseRecordPage({
           />
         );
       case 'classes':
-        return <ClassesTab access={access} classes={classRows} {...asyncProps(record.classes)} />;
+        return (
+          <ClassesTab
+            access={access}
+            courseUuid={courseUuid}
+            classes={classRows}
+            {...asyncProps(record.classes)}
+          />
+        );
       case 'commercials':
         // The block returns null once the response resolves without an `owner`
         // block. Leaving the panel out then keeps the tab row from advertising

@@ -49,6 +49,21 @@ import { LearnerSkillGoalsCard } from '@/src/features/skills/learner-skill-goals
 
 const STUDENT_SELECTION_KEY = 'guardian-dashboard:selected-student';
 
+function ageFromDateOfBirth(value?: string | null): number | null {
+  if (!value) return null;
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number);
+  if (!year || !month || !day) return null;
+  const today = new Date();
+  let age = today.getFullYear() - year;
+  if (
+    today.getMonth() + 1 < month ||
+    (today.getMonth() + 1 === month && today.getDate() < day)
+  ) {
+    age -= 1;
+  }
+  return age >= 0 && age <= 120 ? age : null;
+}
+
 export function ParentOverviewContent() {
   const { replaceBreadcrumbs } = useBreadcrumb();
   const queryClient = useQueryClient();
@@ -250,6 +265,7 @@ export function ParentOverviewContent() {
           <CourseRecommendationsCard
             key={activeStudent.student_uuid}
             studentUuid={activeStudent.student_uuid}
+            learnerAge={ageFromDateOfBirth(activeStudent.dob ?? activeStudent.date_of_birth)}
             title={`Suggested courses for ${snapshot.student_name ?? activeStudent.student_name ?? 'this learner'}`}
             courseHref={uuid => `/dashboard/parent/courses/${uuid}`}
           />

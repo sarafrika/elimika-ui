@@ -148,6 +148,7 @@ export default function DashboardTopBar() {
     : null;
   const isStudent = activeDomain === 'student';
   const canUseStudentCart = isStudent && Boolean(profile?.student?.uuid);
+  const canUseParentCart = activeDomain === 'parent';
 
   const profileName = getProfileName(profile);
   const profileInitials = getInitials(profileName);
@@ -232,7 +233,7 @@ export default function DashboardTopBar() {
               activeDomain={activeDomain}
             />
 
-            {canUseStudentCart && <DashboardCartButton />}
+            {(canUseStudentCart || canUseParentCart) && <DashboardCartButton />}
 
             <DashboardWalletMenu
               walletBalance={walletBalanceDisplay as string}

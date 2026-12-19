@@ -5,14 +5,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, GraduationCap, Lock, ShoppingCart, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { PageHeader } from '@/components/dashboard/page-header';
 import { AsyncSection } from '@/components/data/async-section';
 import { surfaceTheme } from '@/components/data-display/page-shell';
 import { statusToneClass } from '@/components/data-display/tone';
 import { Button } from '@/components/ui/button';
-import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useUserProfile } from '@/context/profile-context';
 import { usePaymentMode } from '@/hooks/use-payment-mode';
@@ -31,6 +31,7 @@ import { invalidateEnrollmentSuccessQueries } from '@/src/features/dashboard/cou
 import { roleScopedDashboardPath } from '@/src/features/dashboard/lib/active-domain-storage';
 import { useCartStore } from '@/store/cart-store';
 import { useUserDomain } from '../../../context/user-domain-context';
+import { useGuardianStudents } from '@/services/guardian';
 
 /** What the line actually pays for, read from the schedule the cart priced it against. */
 function lineChips(item: CartItemResponse): string[] {
@@ -46,6 +47,11 @@ function lineChips(item: CartItemResponse): string[] {
   return chips;
 }
 
+function learnerUuidOf(item: CartItemResponse): string | null {
+  const value = item.metadata?.student_uuid;
+  return typeof value === 'string' && value.length > 0 ? value : null;
+}
+
 export default function CartPage() {
   const { cartId, clearCart } = useCartStore();
   const queryClient = useQueryClient();
@@ -56,39 +62,19 @@ export default function CartPage() {
   const completeCheckout = useMutation(completeCheckoutMutation());
   const { paymentRequired } = usePaymentMode();
   const [enrolling, setEnrolling] = useState(false);
-  const canUseStudentCart = activeDomain === 'student' && Boolean(profile?.student?.uuid);
-  const dashboardFallbackHref = roleScopedDashboardPath(activeDomain, '/dashboard/overview');
+  const isParentCart = activeDomain === 'parent';
   const browseHref = roleScopedDashboardPath(activeDomain, '/dashboard/courses');
 
-  const cartQuery = useSavedCart({ enabled: canUseStudentCart });
+  const { data: linkedStudents = [] } = useGuardianStudents({ enabled: isParentCart });
+  const cartQuery = useSavedCart();
   const cart = cartQuery?.data?.data ?? null;
   const cartItems: CartItemResponse[] = useMemo(() => cart?.items ?? [], [cart?.items]);
   const isEmpty = cartItems.length === 0;
   const isOpenCart = (cart?.status ?? 'OPEN').toUpperCase() === 'OPEN';
   const currency = cart?.currency_code ?? 'KES';
   const totalLabel = formatAmount(cart?.total, currency);
-
-  useEffect(() => {
-    if (profile?.isLoading || !activeDomain || canUseStudentCart) return;
-    router.replace(dashboardFallbackHref);
-  }, [activeDomain, canUseStudentCart, dashboardFallbackHref, profile?.isLoading, router]);
-
-  if (!canUseStudentCart) {
-    return (
-      <main className={cn(surfaceTheme.page, 'py-10')}>
-        <EmptyState
-          icon={ShoppingCart}
-          title='Student cart only'
-          description='Switch to your student profile to view enrolment cart items.'
-          action={
-            <Button asChild>
-              <Link href={dashboardFallbackHref}>Back to dashboard</Link>
-            </Button>
-          }
-        />
-      </main>
-    );
-  }
+  const parentCartMissingLearner =
+    isParentCart && cartItems.some(item => !learnerUuidOf(item));
 
   // Free mode captures on completion, so the cart enrols directly instead of sending anyone to pay.
   const enrolWithoutPayment = async () => {
@@ -109,7 +95,12 @@ export default function CartPage() {
       await invalidateEnrollmentSuccessQueries(queryClient, { cartId });
       toast.success('You are enrolled.');
       clearCart();
-      router.push(roleScopedDashboardPath('student', '/dashboard/learning-hub'));
+      router.push(
+        roleScopedDashboardPath(
+          activeDomain,
+          isParentCart ? '/dashboard/parent/overview' : '/dashboard/student/learning-hub'
+        )
+      );
     } catch (error) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: getCartQueryKey({ path: { cartId } }) }),
@@ -145,14 +136,22 @@ export default function CartPage() {
 
   const initialLoading = cartQuery.isLoading && !cart;
   const primaryAction = paymentRequired ? (
-    <Button asChild size='lg' className='w-full'>
-      <Link href='/dashboard/checkout'>
+    <Button
+      size='lg'
+      className='w-full'
+      disabled={parentCartMissingLearner}
+      onClick={() => router.push('/dashboard/checkout')}
+    >
         <Lock aria-hidden className='size-4' />
         Continue to payment
-      </Link>
     </Button>
   ) : (
-    <Button size='lg' className='w-full' onClick={() => void enrolWithoutPayment()} disabled={enrolling || !isOpenCart}>
+    <Button
+      size='lg'
+      className='w-full'
+      onClick={() => void enrolWithoutPayment()}
+      disabled={enrolling || !isOpenCart || parentCartMissingLearner}
+    >
       {enrolling ? 'Enrolling…' : 'Complete enrolment'}
     </Button>
   );
@@ -177,6 +176,16 @@ export default function CartPage() {
 
         <UnpaidOrdersNotice />
 
+        {parentCartMissingLearner ? (
+          <Alert variant='destructive'>
+            <AlertTitle>Select a child for each enrollment</AlertTitle>
+            <AlertDescription>
+              This cart has an enrollment without a linked child. Remove it and add the class again
+              from the parent dashboard after selecting who it is for.
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
         <AsyncSection
           loading={initialLoading}
           error={cartQuery.error}
@@ -195,7 +204,7 @@ export default function CartPage() {
               </span>
               <strong className='text-base'>Nothing in your cart</strong>
               <p className='text-muted-foreground max-w-sm text-sm'>
-                Orders you started but haven&apos;t paid for wait in your Wallet, ready to finish.
+                Orders you started but haven&apos;t paid for appear here so you can finish payment.
               </p>
               <Button asChild>
                 <Link href={browseHref}>
@@ -232,7 +241,13 @@ export default function CartPage() {
                       ))}
                     </div>
                     <p className='text-muted-foreground text-[13px]'>
-                      Seat for <strong className='text-foreground'>you</strong>
+                      Seat for{' '}
+                      <strong className='text-foreground'>
+                        {isParentCart
+                          ? linkedStudents.find(student => student.student_uuid === learnerUuidOf(item))
+                              ?.student_name ?? 'your child'
+                          : 'you'}
+                      </strong>
                     </p>
                   </div>
                   <div className='ml-auto flex flex-col items-end gap-1'>

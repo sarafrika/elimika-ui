@@ -17,6 +17,7 @@ export function PaidResult({
   orderNumber,
   receiptEmail,
   classHref,
+  receiptHref = '/dashboard/student/wallet',
 }: {
   firstName?: string | null;
   classTitle: string;
@@ -24,6 +25,7 @@ export function PaidResult({
   orderNumber?: string | null;
   receiptEmail?: string | null;
   classHref: string;
+  receiptHref?: string;
 }) {
   return (
     <div className='flex flex-col gap-5'>
@@ -40,7 +42,7 @@ export function PaidResult({
             <Link href={classHref}>Go to my class</Link>
           </Button>
           <Button asChild size='lg' variant='outline' className='border-primary-foreground/40 bg-primary-foreground/15 text-primary-foreground hover:bg-primary-foreground/25 hover:text-primary-foreground'>
-            <Link href='/dashboard/student/wallet'>View receipt</Link>
+            <Link href={receiptHref}>View receipt</Link>
           </Button>
         </div>
       </section>

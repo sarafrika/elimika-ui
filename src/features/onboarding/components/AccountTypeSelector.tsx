@@ -210,6 +210,8 @@ export function AccountTypeSelector() {
               'Open workspace'
             ) : unavailable ? (
               'Setup unavailable'
+            ) : intent?.id === 'child' ? (
+              'Continue: add your child'
             ) : intent?.profileLabel ? (
               `Add ${intent.profileLabel} profile`
             ) : (
