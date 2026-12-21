@@ -1309,6 +1309,12 @@ export const AssessmentRubricSchema = {
       example: 240,
       minimum: 0,
     },
+    locked: {
+      type: 'boolean',
+      description:
+        "**[READ-ONLY]** Whether the rubric's criteria, levels and cells are frozen because graded work or a published course refers to it. Changes then go into a new version.",
+      readOnly: true,
+    },
     created_date: {
       type: 'string',
       format: 'date-time',
@@ -1337,6 +1343,31 @@ export const AssessmentRubricSchema = {
       description:
         '**[READ-ONLY]** Email or username of the user who last modified this rubric. Used for audit trails.',
       example: 'creator@sarafrika.com',
+      readOnly: true,
+    },
+    family_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description: '**[READ-ONLY]** Shared by every version of the rubric.',
+      readOnly: true,
+    },
+    version_number: {
+      type: 'integer',
+      format: 'int32',
+      description: '**[READ-ONLY]** 1 for the first version, counting up within the family.',
+      readOnly: true,
+    },
+    superseded_by_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description: '**[READ-ONLY]** The next version, once one was created; null on the latest.',
+      readOnly: true,
+    },
+    latest_version_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description:
+        "**[READ-ONLY]** The family's latest version when this is not it; null otherwise.",
       readOnly: true,
     },
     is_published: {
@@ -7625,6 +7656,19 @@ export const CourseLearningOutcomeRubricSchema = {
     },
     title: {
       type: 'string',
+    },
+    version_number: {
+      type: 'integer',
+      format: 'int32',
+      description: "**[READ-ONLY]** The linked version's number.",
+      readOnly: true,
+    },
+    latest_version_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description:
+        '**[READ-ONLY]** A newer version of the rubric when one exists; upgrade the course with POST /courses/{uuid}/rubrics/{rubricUuid}/upgrade.',
+      readOnly: true,
     },
   },
 } as const;
@@ -18138,6 +18182,79 @@ export const CourseTrainingApplicationDecisionRequestSchema = {
       description: 'Optional notes captured alongside the decision.',
       maxLength: 2000,
       minLength: 0,
+    },
+  },
+} as const;
+
+export const ApiResponseCourseRubricUpgradeSchema = {
+  type: 'object',
+  properties: {
+    success: {
+      type: 'boolean',
+    },
+    data: {
+      $ref: '#/components/schemas/CourseRubricUpgrade',
+    },
+    message: {
+      type: 'string',
+    },
+    error: {},
+  },
+} as const;
+
+export const CourseRubricUpgradeSchema = {
+  type: 'object',
+  description: 'The result of re-pointing a course from one rubric version to the latest',
+  properties: {
+    course_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description: 'The course that was changed: the draft, on a live course with a pending edit.',
+    },
+    from_rubric_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    from_version: {
+      type: 'integer',
+      format: 'int32',
+    },
+    to_rubric_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    to_version: {
+      type: 'integer',
+      format: 'int32',
+    },
+    competencies: {
+      type: 'integer',
+      format: 'int32',
+      description: 'Competencies whose rubric list now names the new version.',
+    },
+    components: {
+      type: 'integer',
+      format: 'int32',
+    },
+    line_items: {
+      type: 'integer',
+      format: 'int32',
+    },
+    criteria_rows: {
+      type: 'integer',
+      format: 'int32',
+      description: 'Task criteria selections moved to the matching criterion of the new version.',
+    },
+    evidence_rows: {
+      type: 'integer',
+      format: 'int32',
+      description: 'Competency evidence rows moved to the matching criterion of the new version.',
+    },
+    dropped_rows: {
+      type: 'integer',
+      format: 'int32',
+      description:
+        'Selection and evidence rows dropped because the new version has no matching criterion.',
     },
   },
 } as const;
@@ -39904,6 +40021,19 @@ export const CourseLearningOutcomeCompetencyWritableSchema = {
     wallet_eligible: {
       type: 'boolean',
       description: "An attained competency may go to the learner's skills wallet.",
+    },
+  },
+} as const;
+
+export const CourseLearningOutcomeRubricWritableSchema = {
+  type: 'object',
+  properties: {
+    uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    title: {
+      type: 'string',
     },
   },
 } as const;

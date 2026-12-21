@@ -36,7 +36,7 @@ export type CourseOutcomeCompetencyDraft = {
   uuid?: string;
   outcomeKey: string | null;
   name: string;
-  rubrics: { uuid: string; title: string }[];
+  rubrics: { uuid: string; title: string; version?: number; latestUuid?: string | null }[];
   rules: CompetencyRulesDraft;
 };
 

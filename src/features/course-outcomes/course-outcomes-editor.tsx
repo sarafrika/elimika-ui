@@ -3,6 +3,7 @@
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link2, Plus, SlidersHorizontal, Target, Trash2, X } from 'lucide-react';
 import { type Ref, type RefObject, useImperativeHandle, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { RubricChoices } from '@/app/dashboard/course-creator/_components/evaluation-rubric-picker';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,7 @@ import {
   getCourseLearningOutcomesOptions,
   getCourseLearningOutcomesQueryKey,
   replaceCourseLearningOutcomesMutation,
+  upgradeCourseRubricMutation,
 } from '@/services/client/@tanstack/react-query.gen';
 import type { CourseLearningOutcome } from '@/services/client/types.gen';
 import {
@@ -60,7 +62,16 @@ function toDraft(outcomes: readonly CourseLearningOutcome[] | undefined): Course
         outcomeKey: key,
         name: competency.name,
         rubrics: (competency.rubrics ?? []).flatMap(rubric =>
-          rubric.uuid ? [{ uuid: rubric.uuid, title: rubric.title ?? 'Rubric' }] : []
+          rubric.uuid
+            ? [
+                {
+                  uuid: rubric.uuid,
+                  title: rubric.title ?? 'Rubric',
+                  version: rubric.version_number ?? undefined,
+                  latestUuid: rubric.latest_version_uuid ?? null,
+                },
+              ]
+            : []
         ),
         rules: {
           threshold: competency.attainment_threshold_percentage ?? DEFAULT_COMPETENCY_RULES.threshold,
@@ -367,6 +378,8 @@ export function CourseOutcomesEditor({
                       outcomes={current.outcomes}
                       siblings={current.competencies}
                       creatorUuid={creatorUuid}
+                      courseUuid={courseUuid}
+                      upgradeBlocked={dirty ? 'Save the course before upgrading a rubric' : undefined}
                       disabled={busy}
                       onChange={change => patchCompetency(competency.key, change)}
                       onRemove={() =>
@@ -426,6 +439,8 @@ function CompetencyRow({
   outcomes,
   siblings,
   creatorUuid,
+  courseUuid,
+  upgradeBlocked,
   disabled,
   onChange,
   onRemove,
@@ -435,6 +450,9 @@ function CompetencyRow({
   outcomes: readonly CourseOutcomeDraft[];
   siblings: readonly CourseOutcomeCompetencyDraft[];
   creatorUuid?: string;
+  courseUuid?: string;
+  /** Why an upgrade cannot run right now (unsaved changes), or undefined when it can. */
+  upgradeBlocked?: string;
   disabled: boolean;
   onChange: (change: Partial<CourseOutcomeCompetencyDraft>) => void;
   onRemove: () => void;
@@ -494,6 +512,17 @@ function CompetencyRow({
         {competency.rubrics.map(rubric => (
           <Badge key={rubric.uuid} variant='outline' className='max-w-full gap-1'>
             <span className='truncate'>{rubric.title}</span>
+            {rubric.version != null && (
+              <span className='text-muted-foreground'>v{rubric.version}</span>
+            )}
+            {rubric.latestUuid && courseUuid && (
+              <RubricUpgradeButton
+                courseUuid={courseUuid}
+                rubric={rubric}
+                blocked={upgradeBlocked}
+                disabled={disabled}
+              />
+            )}
             <button
               type='button'
               className='hover:text-foreground'
@@ -558,6 +587,55 @@ function CompetencyRow({
         <X className='size-3.5' />
       </Button>
     </li>
+  );
+}
+
+/** Moves the course to a rubric's latest version; the outcomes reload with the new link. */
+function RubricUpgradeButton({
+  courseUuid,
+  rubric,
+  blocked,
+  disabled,
+}: {
+  courseUuid: string;
+  rubric: { uuid: string; title: string };
+  blocked?: string;
+  disabled: boolean;
+}) {
+  const queryClient = useQueryClient();
+  const upgrade = useMutation(upgradeCourseRubricMutation());
+  const run = async () => {
+    try {
+      const response = await upgrade.mutateAsync({ path: { courseUuid, rubricUuid: rubric.uuid } });
+      if (response.error || response.success === false) {
+        throw new Error(getErrorMessage(response, 'Could not upgrade the rubric.'));
+      }
+      const result = response.data;
+      toast.success(
+        `${rubric.title} moved to v${result?.to_version ?? ''}${
+          result?.dropped_rows ? `; ${result.dropped_rows} task mapping${result.dropped_rows === 1 ? '' : 's'} dropped` : ''
+        }.`
+      );
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: getCourseLearningOutcomesQueryKey({ path: { uuid: courseUuid } }) }),
+        queryClient.invalidateQueries({ queryKey: ['getCourseAssessments'] }),
+        queryClient.invalidateQueries({ queryKey: ['getLineItems'] }),
+      ]);
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Could not upgrade the rubric.'));
+    }
+  };
+  return (
+    <button
+      type='button'
+      className='text-primary hover:underline disabled:opacity-50'
+      title={blocked ?? `A newer version of ${rubric.title} exists; move this course to it`}
+      aria-label={`Upgrade ${rubric.title} to its latest version`}
+      disabled={disabled || upgrade.isPending || Boolean(blocked)}
+      onClick={() => void run()}
+    >
+      {upgrade.isPending ? '…' : 'Upgrade'}
+    </button>
   );
 }
 

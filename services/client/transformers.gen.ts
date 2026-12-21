@@ -114,6 +114,7 @@ import type {
   CreateResourceResponse,
   CreateRubricScoringLevelResponse,
   CreateRubricScoringLevelsBatchResponse,
+  CreateRubricVersionResponse,
   CreateRuleResponse,
   CreateStandardRubricScoringLevelsResponse,
   CreateStudentResponse,
@@ -3748,6 +3749,13 @@ export const getAllAssessmentRubricsResponseTransformer = async (
 export const createAssessmentRubricResponseTransformer = async (
   data: any
 ): Promise<CreateAssessmentRubricResponse> => {
+  data = apiResponseAssessmentRubricSchemaResponseTransformer(data);
+  return data;
+};
+
+export const createRubricVersionResponseTransformer = async (
+  data: any
+): Promise<CreateRubricVersionResponse> => {
   data = apiResponseAssessmentRubricSchemaResponseTransformer(data);
   return data;
 };

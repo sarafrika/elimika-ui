@@ -50,6 +50,10 @@ function rubricSummary(item: AssessmentRubric): Rubric {
     uses_custom_levels: item.uses_custom_levels ?? false,
     max_score: item.max_score ?? 0,
     min_passing_score: item.min_passing_score ?? 0,
+    version_number: item.version_number ?? 1,
+    locked: item.locked ?? false,
+    superseded_by_uuid: item.superseded_by_uuid ?? null,
+    latest_version_uuid: item.latest_version_uuid ?? null,
     criteria: [],
     scoringLevels: [],
   };

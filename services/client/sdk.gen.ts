@@ -121,6 +121,7 @@ import {
   createResourceResponseTransformer,
   createRubricScoringLevelResponseTransformer,
   createRubricScoringLevelsBatchResponseTransformer,
+  createRubricVersionResponseTransformer,
   createRuleResponseTransformer,
   createStandardRubricScoringLevelsResponseTransformer,
   createStudentResponseTransformer,
@@ -1087,6 +1088,9 @@ import type {
   CreateRubricScoringLevelsBatchData,
   CreateRubricScoringLevelsBatchErrors,
   CreateRubricScoringLevelsBatchResponses,
+  CreateRubricVersionData,
+  CreateRubricVersionErrors,
+  CreateRubricVersionResponses,
   CreateRuleData,
   CreateRuleErrors,
   CreateRuleResponses,
@@ -3264,6 +3268,9 @@ import type {
   UpdateUserData,
   UpdateUserErrors,
   UpdateUserResponses,
+  UpgradeCourseRubricData,
+  UpgradeCourseRubricErrors,
+  UpgradeCourseRubricResponses,
   UploadAssignmentAttachmentData,
   UploadAssignmentAttachmentErrors,
   UploadAssignmentAttachmentResponses,
@@ -8759,6 +8766,28 @@ export const createAssessmentRubric = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Create the next version of a rubric
+ *
+ * A rubric that graded work or a published course refers to is frozen. This creates the next version: a new rubric in the same family with the criteria, scoring levels and matrix cells copied, ready to edit. The current version then points at it and leaves listings. Only the latest version can be continued (409 otherwise). Courses move to the new version with POST /api/v1/courses/{courseUuid}/rubrics/{rubricUuid}/upgrade.
+ */
+export const createRubricVersion = <ThrowOnError extends boolean = false>(
+  options: Options<CreateRubricVersionData, ThrowOnError>
+) =>
+  (options.client ?? client).post<
+    CreateRubricVersionResponses,
+    CreateRubricVersionErrors,
+    ThrowOnError
+  >({
+    responseTransformer: createRubricVersionResponseTransformer,
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/rubrics/{uuid}/versions',
+    ...options,
+  });
+
+/**
  * Get all scoring levels for a rubric
  *
  * Retrieves all custom scoring levels for the specified rubric, ordered by level order.
@@ -12561,6 +12590,34 @@ export const associateRubric = <ThrowOnError extends boolean = false>(
       'Content-Type': 'application/json',
       ...options.headers,
     },
+  });
+
+/**
+ * Move a course to a rubric's latest version
+ *
+ * Re-points the course from the given rubric version to the latest version of its family: the
+ * competencies, assessment components and line items that list it, the task criteria selections
+ * and competency evidence that name its criteria (matched by position, then by name; a row whose
+ * criterion no longer exists is dropped and counted), and the course's rubric associations.
+ * Evaluations already recorded keep the version they were graded against. Course owner only;
+ * 409 when the rubric is already the latest. On a live, approved course the change lands on the
+ * course's draft and goes through review like any other edit.
+ *
+ */
+export const upgradeCourseRubric = <ThrowOnError extends boolean = false>(
+  options: Options<UpgradeCourseRubricData, ThrowOnError>
+) =>
+  (options.client ?? client).post<
+    UpgradeCourseRubricResponses,
+    UpgradeCourseRubricErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/rubrics/{rubricUuid}/upgrade',
+    ...options,
   });
 
 /**

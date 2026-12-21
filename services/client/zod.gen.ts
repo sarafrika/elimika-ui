@@ -1604,6 +1604,22 @@ export const zApiResponseListCoursePrerequisite = z.object({
 export const zCourseLearningOutcomeRubric = z.object({
   uuid: z.string().uuid().optional(),
   title: z.string().optional(),
+  version_number: z
+    .number()
+    .int()
+    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .describe("**[READ-ONLY]** The linked version's number.")
+    .readonly()
+    .optional(),
+  latest_version_uuid: z
+    .string()
+    .uuid()
+    .describe(
+      '**[READ-ONLY]** A newer version of the rubric when one exists; upgrade the course with POST /courses/{uuid}/rubrics/{rubricUuid}/upgrade.'
+    )
+    .readonly()
+    .optional(),
 });
 
 /**
@@ -3974,6 +3990,82 @@ export const zCourseTrainingApplicationDecisionRequest = z
     review_notes: z.string().min(0).max(2000).nullish(),
   })
   .describe('Payload for approving or rejecting a course training application');
+
+/**
+ * The result of re-pointing a course from one rubric version to the latest
+ */
+export const zCourseRubricUpgrade = z
+  .object({
+    course_uuid: z
+      .string()
+      .uuid()
+      .describe('The course that was changed: the draft, on a live course with a pending edit.')
+      .optional(),
+    from_rubric_uuid: z.string().uuid().optional(),
+    from_version: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .optional(),
+    to_rubric_uuid: z.string().uuid().optional(),
+    to_version: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .optional(),
+    competencies: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .describe('Competencies whose rubric list now names the new version.')
+      .optional(),
+    components: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .optional(),
+    line_items: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .optional(),
+    criteria_rows: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .describe('Task criteria selections moved to the matching criterion of the new version.')
+      .optional(),
+    evidence_rows: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .describe('Competency evidence rows moved to the matching criterion of the new version.')
+      .optional(),
+    dropped_rows: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .describe(
+        'Selection and evidence rows dropped because the new version has no matching criterion.'
+      )
+      .optional(),
+  })
+  .describe('The result of re-pointing a course from one rubric version to the latest');
+
+export const zApiResponseCourseRubricUpgrade = z.object({
+  success: z.boolean().optional(),
+  data: zCourseRubricUpgrade.optional(),
+  message: z.string().optional(),
+  error: z.unknown().optional(),
+});
 
 /**
  * Student review and rating for a course.
@@ -11048,6 +11140,13 @@ export const zAssessmentRubric = z
       .gte(0)
       .describe('**[OPTIONAL]** Minimum score required to pass this rubric assessment.')
       .optional(),
+    locked: z
+      .boolean()
+      .describe(
+        "**[READ-ONLY]** Whether the rubric's criteria, levels and cells are frozen because graded work or a published course refers to it. Changes then go into a new version."
+      )
+      .readonly()
+      .optional(),
     created_date: z
       .string()
       .datetime()
@@ -11076,6 +11175,32 @@ export const zAssessmentRubric = z
       .describe(
         '**[READ-ONLY]** Email or username of the user who last modified this rubric. Used for audit trails.'
       )
+      .readonly()
+      .optional(),
+    family_uuid: z
+      .string()
+      .uuid()
+      .describe('**[READ-ONLY]** Shared by every version of the rubric.')
+      .readonly()
+      .optional(),
+    version_number: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .describe('**[READ-ONLY]** 1 for the first version, counting up within the family.')
+      .readonly()
+      .optional(),
+    superseded_by_uuid: z
+      .string()
+      .uuid()
+      .describe('**[READ-ONLY]** The next version, once one was created; null on the latest.')
+      .readonly()
+      .optional(),
+    latest_version_uuid: z
+      .string()
+      .uuid()
+      .describe("**[READ-ONLY]** The family's latest version when this is not it; null otherwise.")
       .readonly()
       .optional(),
     is_published: z
@@ -23125,6 +23250,11 @@ export const zApiResponseListCourseLearningOutcomeWritable = z.object({
   error: z.unknown().optional(),
 });
 
+export const zCourseLearningOutcomeRubricWritable = z.object({
+  uuid: z.string().uuid().optional(),
+  title: z.string().optional(),
+});
+
 export const zApiResponseCourseTrainingRequirementWritable = z.object({
   success: z.boolean().optional(),
   data: zCourseTrainingRequirementWritable.optional(),
@@ -30353,6 +30483,15 @@ export const zCreateAssessmentRubricBody = zAssessmentRubricWritable;
  */
 export const zCreateAssessmentRubricResponse = zApiResponseAssessmentRubric;
 
+export const zCreateRubricVersionPath = z.object({
+  uuid: z.string().uuid(),
+});
+
+/**
+ * OK
+ */
+export const zCreateRubricVersionResponse = zApiResponseAssessmentRubric;
+
 export const zGetScoringLevelsByRubricPath = z.object({
   rubricUuid: z.string().uuid().describe('UUID of the rubric'),
 });
@@ -32185,6 +32324,16 @@ export const zAssociateRubricPath = z.object({
  * OK
  */
 export const zAssociateRubricResponse = zApiResponseCourseRubricAssociation;
+
+export const zUpgradeCourseRubricPath = z.object({
+  courseUuid: z.string().uuid(),
+  rubricUuid: z.string().uuid(),
+});
+
+/**
+ * OK
+ */
+export const zUpgradeCourseRubricResponse = zApiResponseCourseRubricUpgrade;
 
 export const zGetCourseReviewsPath = z.object({
   courseUuid: z.string().uuid(),
