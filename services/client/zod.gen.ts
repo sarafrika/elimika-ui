@@ -59,6 +59,7 @@ import {
   ItemTypeEnum2,
   LocationTypeEnum,
   LocationTypeEnum2,
+  MandatoryTaskFailureEnum,
   MembershipPreferenceEnum,
   MembershipStatusEnum,
   MethodTypeEnum,
@@ -107,6 +108,7 @@ import {
   SchemaEnum9,
   ScopeEnum,
   ScopeEnum2,
+  SelectedAttemptEnum,
   ServiceTypeEnum,
   ServiceTypeEnum2,
   SessionFormatEnum,
@@ -4033,6 +4035,13 @@ export const zCourseRubricUpgrade = z
       .int()
       .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
       .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .optional(),
+    tasks: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .describe('Assignments and quizzes whose own rubric pointer now names the new version.')
       .optional(),
     criteria_rows: z
       .number()
@@ -15222,6 +15231,20 @@ export const zCourseAssessmentLineItem = z
         "**[OPTIONAL]** The competency evidence this task produces: per row a competency and its source, one of the task's rubric criteria or the task's own mark, with an evidence weight. Omit to leave the mapping as it is; send [] to clear it."
       )
       .optional(),
+    pass_mark_percentage: z
+      .number()
+      .gte(0)
+      .lte(100)
+      .describe(
+        '**[OPTIONAL]** Percentage the learner must reach on this task; omitted falls back to the course pass mark. Acted on only when `mandatory_pass` is true.'
+      )
+      .optional(),
+    mandatory_pass: z
+      .boolean()
+      .describe(
+        "**[OPTIONAL]** Whether the learner must reach the pass mark on this task. What a failure does (block the course result, or count as zero) is the course policy's `mandatory_task_failure`."
+      )
+      .optional(),
     created_date: z.string().datetime().readonly().optional(),
     created_by: z.string().readonly().optional(),
     updated_date: z.string().datetime().readonly().optional(),
@@ -15558,6 +15581,81 @@ export const zCourseAssessmentLineItemRubricEvaluationSet = z
 export const zApiResponseCourseAssessmentLineItemRubricEvaluationSet = z.object({
   success: z.boolean().optional(),
   data: zCourseAssessmentLineItemRubricEvaluationSet.optional(),
+  message: z.string().optional(),
+  error: z.unknown().optional(),
+});
+
+/**
+ * What a must-pass task below its pass mark does: block_completion (default) or zero_task.
+ */
+export const zMandatoryTaskFailureEnum = z
+  .nativeEnum(MandatoryTaskFailureEnum)
+  .describe(
+    'What a must-pass task below its pass mark does: block_completion (default) or zero_task.'
+  );
+
+/**
+ * Which attempt stands: latest (default) or best.
+ */
+export const zSelectedAttemptEnum = z
+  .nativeEnum(SelectedAttemptEnum)
+  .describe('Which attempt stands: latest (default) or best.');
+
+/**
+ * The pass mark, the gates (attendance, must-pass tasks) and the reassessment rules the gradebook enforces
+ */
+export const zCourseAssessmentPolicy = z
+  .object({
+    course_uuid: z.string().uuid().describe('**[READ-ONLY]**').readonly().optional(),
+    pass_mark_percentage: z
+      .number()
+      .gte(0)
+      .lte(100)
+      .describe(
+        'Final grade, in percent, at or above which the course is passed; null means any graded result passes.'
+      )
+      .optional(),
+    minimum_attendance_percentage: z
+      .number()
+      .gte(0)
+      .lte(100)
+      .describe(
+        "The attendance component's percentage must reach this to pass; null for no attendance gate."
+      )
+      .optional(),
+    mandatory_task_failure: zMandatoryTaskFailureEnum.optional(),
+    max_attempts: z
+      .number()
+      .int()
+      .gte(1)
+      .lte(20)
+      .describe(
+        'Grade revisions allowed per task, the first included; null for no limit. A regrade counts as a reassessment.'
+      )
+      .optional(),
+    selected_attempt: zSelectedAttemptEnum.optional(),
+    reassessment_cap_percentage: z
+      .number()
+      .gte(0)
+      .lte(100)
+      .describe("A reassessment's percentage is capped here; 100 (default) for no cap.")
+      .optional(),
+    saved: z
+      .boolean()
+      .describe(
+        '**[READ-ONLY]** Whether the course has saved a policy; false means the defaults apply.'
+      )
+      .readonly()
+      .optional(),
+    updated_date: z.string().datetime().describe('**[READ-ONLY]**').readonly().optional(),
+  })
+  .describe(
+    'The pass mark, the gates (attendance, must-pass tasks) and the reassessment rules the gradebook enforces'
+  );
+
+export const zApiResponseCourseAssessmentPolicy = z.object({
+  success: z.boolean().optional(),
+  data: zCourseAssessmentPolicy.optional(),
   message: z.string().optional(),
   error: z.unknown().optional(),
 });
@@ -23654,6 +23752,20 @@ export const zCourseAssessmentLineItemWritable = z
         "**[OPTIONAL]** The competency evidence this task produces: per row a competency and its source, one of the task's rubric criteria or the task's own mark, with an evidence weight. Omit to leave the mapping as it is; send [] to clear it."
       )
       .optional(),
+    pass_mark_percentage: z
+      .number()
+      .gte(0)
+      .lte(100)
+      .describe(
+        '**[OPTIONAL]** Percentage the learner must reach on this task; omitted falls back to the course pass mark. Acted on only when `mandatory_pass` is true.'
+      )
+      .optional(),
+    mandatory_pass: z
+      .boolean()
+      .describe(
+        "**[OPTIONAL]** Whether the learner must reach the pass mark on this task. What a failure does (block the course result, or count as zero) is the course policy's `mandatory_task_failure`."
+      )
+      .optional(),
   })
   .describe('Gradebook line item nested under a weighted course assessment component');
 
@@ -23849,6 +23961,56 @@ export const zCourseAssessmentLineItemRubricEvaluationSetWritable = z
 export const zApiResponseCourseAssessmentLineItemRubricEvaluationSetWritable = z.object({
   success: z.boolean().optional(),
   data: zCourseAssessmentLineItemRubricEvaluationSetWritable.optional(),
+  message: z.string().optional(),
+  error: z.unknown().optional(),
+});
+
+/**
+ * The pass mark, the gates (attendance, must-pass tasks) and the reassessment rules the gradebook enforces
+ */
+export const zCourseAssessmentPolicyWritable = z
+  .object({
+    pass_mark_percentage: z
+      .number()
+      .gte(0)
+      .lte(100)
+      .describe(
+        'Final grade, in percent, at or above which the course is passed; null means any graded result passes.'
+      )
+      .optional(),
+    minimum_attendance_percentage: z
+      .number()
+      .gte(0)
+      .lte(100)
+      .describe(
+        "The attendance component's percentage must reach this to pass; null for no attendance gate."
+      )
+      .optional(),
+    mandatory_task_failure: zMandatoryTaskFailureEnum.optional(),
+    max_attempts: z
+      .number()
+      .int()
+      .gte(1)
+      .lte(20)
+      .describe(
+        'Grade revisions allowed per task, the first included; null for no limit. A regrade counts as a reassessment.'
+      )
+      .optional(),
+    selected_attempt: zSelectedAttemptEnum.optional(),
+    reassessment_cap_percentage: z
+      .number()
+      .gte(0)
+      .lte(100)
+      .describe("A reassessment's percentage is capped here; 100 (default) for no cap.")
+      .optional(),
+  })
+  .describe(
+    'The pass mark, the gates (attendance, must-pass tasks) and the reassessment rules the gradebook enforces'
+  );
+
+export const zApiResponseCourseAssessmentPolicyWritable = z.object({
+  success: z.boolean().optional(),
+  data: zCourseAssessmentPolicyWritable.optional(),
   message: z.string().optional(),
   error: z.unknown().optional(),
 });
@@ -29573,6 +29735,26 @@ export const zUpsertLineItemRubricEvaluationsPath = z.object({
  */
 export const zUpsertLineItemRubricEvaluationsResponse =
   zApiResponseCourseAssessmentLineItemRubricEvaluationSet;
+
+export const zGetCourseAssessmentPolicyPath = z.object({
+  courseUuid: z.string().uuid(),
+});
+
+/**
+ * OK
+ */
+export const zGetCourseAssessmentPolicyResponse = zApiResponseCourseAssessmentPolicy;
+
+export const zReplaceCourseAssessmentPolicyBody = zCourseAssessmentPolicyWritable;
+
+export const zReplaceCourseAssessmentPolicyPath = z.object({
+  courseUuid: z.string().uuid(),
+});
+
+/**
+ * OK
+ */
+export const zReplaceCourseAssessmentPolicyResponse = zApiResponseCourseAssessmentPolicy;
 
 export const zDeleteCourseCreatorPath = z.object({
   uuid: z.string().uuid(),

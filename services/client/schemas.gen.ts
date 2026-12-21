@@ -8828,6 +8828,19 @@ export const CourseAssessmentLineItemSchema = {
       maxItems: 100,
       minItems: 0,
     },
+    pass_mark_percentage: {
+      type: 'number',
+      description:
+        '**[OPTIONAL]** Percentage the learner must reach on this task; omitted falls back to the course pass mark. Acted on only when `mandatory_pass` is true.',
+      example: 60,
+      maximum: 100,
+      minimum: 0,
+    },
+    mandatory_pass: {
+      type: 'boolean',
+      description:
+        "**[OPTIONAL]** Whether the learner must reach the pass mark on this task. What a failure does (block the course result, or count as zero) is the course policy's `mandatory_task_failure`.",
+    },
     created_date: {
       type: 'string',
       format: 'date-time',
@@ -9477,6 +9490,86 @@ export const ApiResponseCourseAssessmentLineItemRubricEvaluationSetSchema = {
     },
     data: {
       $ref: '#/components/schemas/CourseAssessmentLineItemRubricEvaluationSet',
+    },
+    message: {
+      type: 'string',
+    },
+    error: {},
+  },
+} as const;
+
+export const CourseAssessmentPolicySchema = {
+  type: 'object',
+  description:
+    'The pass mark, the gates (attendance, must-pass tasks) and the reassessment rules the gradebook enforces',
+  properties: {
+    course_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description: '**[READ-ONLY]**',
+      readOnly: true,
+    },
+    pass_mark_percentage: {
+      type: 'number',
+      description:
+        'Final grade, in percent, at or above which the course is passed; null means any graded result passes.',
+      example: 70,
+      maximum: 100,
+      minimum: 0,
+    },
+    minimum_attendance_percentage: {
+      type: 'number',
+      description:
+        "The attendance component's percentage must reach this to pass; null for no attendance gate.",
+      example: 75,
+      maximum: 100,
+      minimum: 0,
+    },
+    mandatory_task_failure: {
+      $ref: '#/components/schemas/MandatoryTaskFailureEnum',
+    },
+    max_attempts: {
+      type: 'integer',
+      format: 'int32',
+      description:
+        'Grade revisions allowed per task, the first included; null for no limit. A regrade counts as a reassessment.',
+      example: 2,
+      maximum: 20,
+      minimum: 1,
+    },
+    selected_attempt: {
+      $ref: '#/components/schemas/SelectedAttemptEnum',
+    },
+    reassessment_cap_percentage: {
+      type: 'number',
+      description: "A reassessment's percentage is capped here; 100 (default) for no cap.",
+      example: 100,
+      maximum: 100,
+      minimum: 0,
+    },
+    saved: {
+      type: 'boolean',
+      description:
+        '**[READ-ONLY]** Whether the course has saved a policy; false means the defaults apply.',
+      readOnly: true,
+    },
+    updated_date: {
+      type: 'string',
+      format: 'date-time',
+      description: '**[READ-ONLY]**',
+      readOnly: true,
+    },
+  },
+} as const;
+
+export const ApiResponseCourseAssessmentPolicySchema = {
+  type: 'object',
+  properties: {
+    success: {
+      type: 'boolean',
+    },
+    data: {
+      $ref: '#/components/schemas/CourseAssessmentPolicy',
     },
     message: {
       type: 'string',
@@ -18239,6 +18332,11 @@ export const CourseRubricUpgradeSchema = {
     line_items: {
       type: 'integer',
       format: 'int32',
+    },
+    tasks: {
+      type: 'integer',
+      format: 'int32',
+      description: 'Assignments and quizzes whose own rubric pointer now names the new version.',
     },
     criteria_rows: {
       type: 'integer',
@@ -35556,6 +35654,19 @@ export const AttendanceStatusEnum2Schema = {
   readOnly: true,
 } as const;
 
+export const MandatoryTaskFailureEnumSchema = {
+  type: 'string',
+  description:
+    'What a must-pass task below its pass mark does: block_completion (default) or zero_task.',
+  enum: ['block_completion', 'zero_task'],
+} as const;
+
+export const SelectedAttemptEnumSchema = {
+  type: 'string',
+  description: 'Which attempt stands: latest (default) or best.',
+  enum: ['latest', 'best'],
+} as const;
+
 export const VerificationStatusEnum3Schema = {
   type: 'string',
   enum: ['DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED', 'REVOKED'],
@@ -40701,6 +40812,19 @@ export const CourseAssessmentLineItemWritableSchema = {
       maxItems: 100,
       minItems: 0,
     },
+    pass_mark_percentage: {
+      type: 'number',
+      description:
+        '**[OPTIONAL]** Percentage the learner must reach on this task; omitted falls back to the course pass mark. Acted on only when `mandatory_pass` is true.',
+      example: 60,
+      maximum: 100,
+      minimum: 0,
+    },
+    mandatory_pass: {
+      type: 'boolean',
+      description:
+        "**[OPTIONAL]** Whether the learner must reach the pass mark on this task. What a failure does (block the course result, or count as zero) is the course policy's `mandatory_task_failure`.",
+    },
   },
   required: ['item_type', 'title'],
 } as const;
@@ -41117,6 +41241,68 @@ export const ApiResponseCourseAssessmentLineItemRubricEvaluationSetWritableSchem
     },
     data: {
       $ref: '#/components/schemas/CourseAssessmentLineItemRubricEvaluationSetWritable',
+    },
+    message: {
+      type: 'string',
+    },
+    error: {},
+  },
+} as const;
+
+export const CourseAssessmentPolicyWritableSchema = {
+  type: 'object',
+  description:
+    'The pass mark, the gates (attendance, must-pass tasks) and the reassessment rules the gradebook enforces',
+  properties: {
+    pass_mark_percentage: {
+      type: 'number',
+      description:
+        'Final grade, in percent, at or above which the course is passed; null means any graded result passes.',
+      example: 70,
+      maximum: 100,
+      minimum: 0,
+    },
+    minimum_attendance_percentage: {
+      type: 'number',
+      description:
+        "The attendance component's percentage must reach this to pass; null for no attendance gate.",
+      example: 75,
+      maximum: 100,
+      minimum: 0,
+    },
+    mandatory_task_failure: {
+      $ref: '#/components/schemas/MandatoryTaskFailureEnum',
+    },
+    max_attempts: {
+      type: 'integer',
+      format: 'int32',
+      description:
+        'Grade revisions allowed per task, the first included; null for no limit. A regrade counts as a reassessment.',
+      example: 2,
+      maximum: 20,
+      minimum: 1,
+    },
+    selected_attempt: {
+      $ref: '#/components/schemas/SelectedAttemptEnum',
+    },
+    reassessment_cap_percentage: {
+      type: 'number',
+      description: "A reassessment's percentage is capped here; 100 (default) for no cap.",
+      example: 100,
+      maximum: 100,
+      minimum: 0,
+    },
+  },
+} as const;
+
+export const ApiResponseCourseAssessmentPolicyWritableSchema = {
+  type: 'object',
+  properties: {
+    success: {
+      type: 'boolean',
+    },
+    data: {
+      $ref: '#/components/schemas/CourseAssessmentPolicyWritable',
     },
     message: {
       type: 'string',

@@ -315,6 +315,7 @@ import {
   getClassSchedulingConflicts,
   getCounts,
   getCourseApprovalStatus,
+  getCourseAssessmentPolicy,
   getCourseAssessments,
   getCourseByUuid,
   getCourseCategories,
@@ -678,6 +679,7 @@ import {
   reorderPracticeActivities,
   reorderQuizQuestions,
   reorderScoringLevels,
+  replaceCourseAssessmentPolicy,
   replaceCourseLearningOutcomes,
   replaceCoursePrerequisites,
   replaceCourseSkills,
@@ -1783,6 +1785,9 @@ import type {
   GetCourseApprovalStatusData,
   GetCourseApprovalStatusError,
   GetCourseApprovalStatusResponse,
+  GetCourseAssessmentPolicyData,
+  GetCourseAssessmentPolicyError,
+  GetCourseAssessmentPolicyResponse,
   GetCourseAssessmentsData,
   GetCourseAssessmentsError,
   GetCourseAssessmentsResponse,
@@ -2871,6 +2876,9 @@ import type {
   ReorderScoringLevelsData,
   ReorderScoringLevelsError,
   ReorderScoringLevelsResponse,
+  ReplaceCourseAssessmentPolicyData,
+  ReplaceCourseAssessmentPolicyError,
+  ReplaceCourseAssessmentPolicyResponse,
   ReplaceCourseLearningOutcomesData,
   ReplaceCourseLearningOutcomesError,
   ReplaceCourseLearningOutcomesResponse,
@@ -7657,6 +7665,63 @@ export const upsertLineItemRubricEvaluationsMutation = (
   > = {
     mutationFn: async fnOptions => {
       const { data } = await upsertLineItemRubricEvaluations({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getCourseAssessmentPolicyQueryKey = (
+  options: Options<GetCourseAssessmentPolicyData>
+) => createQueryKey('getCourseAssessmentPolicy', options);
+
+/**
+ * Read a course's assessment policy
+ *
+ * The pass mark, the attendance gate, what a must-pass task below its pass mark does, and the reassessment rules (attempts, selected attempt, cap). A course that never saved one answers the defaults with `saved` false; they enforce nothing beyond the pass mark.
+ */
+export const getCourseAssessmentPolicyOptions = (options: Options<GetCourseAssessmentPolicyData>) =>
+  queryOptions<
+    GetCourseAssessmentPolicyResponse,
+    GetCourseAssessmentPolicyError,
+    GetCourseAssessmentPolicyResponse,
+    ReturnType<typeof getCourseAssessmentPolicyQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getCourseAssessmentPolicy({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getCourseAssessmentPolicyQueryKey(options),
+  });
+
+/**
+ * Replace a course's assessment policy
+ *
+ * Course owner only. The pass mark is written to the course. Like the grade bands, the policy applies to the live course at once: the next grade recalculation uses it. A regrade counts as a reassessment, so `max_attempts` of 1 also refuses corrections.
+ */
+export const replaceCourseAssessmentPolicyMutation = (
+  options?: Partial<Options<ReplaceCourseAssessmentPolicyData>>
+): UseMutationOptions<
+  ReplaceCourseAssessmentPolicyResponse,
+  ReplaceCourseAssessmentPolicyError,
+  Options<ReplaceCourseAssessmentPolicyData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    ReplaceCourseAssessmentPolicyResponse,
+    ReplaceCourseAssessmentPolicyError,
+    Options<ReplaceCourseAssessmentPolicyData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await replaceCourseAssessmentPolicy({
         ...options,
         ...fnOptions,
         throwOnError: true,

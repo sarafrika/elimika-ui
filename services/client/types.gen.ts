@@ -4289,6 +4289,14 @@ export type CourseAssessmentLineItem = {
    * **[OPTIONAL]** The competency evidence this task produces: per row a competency and its source, one of the task's rubric criteria or the task's own mark, with an evidence weight. Omit to leave the mapping as it is; send [] to clear it.
    */
   evidence?: Array<CourseAssessmentLineItemEvidence>;
+  /**
+   * **[OPTIONAL]** Percentage the learner must reach on this task; omitted falls back to the course pass mark. Acted on only when `mandatory_pass` is true.
+   */
+  pass_mark_percentage?: number;
+  /**
+   * **[OPTIONAL]** Whether the learner must reach the pass mark on this task. What a failure does (block the course result, or count as zero) is the course policy's `mandatory_task_failure`.
+   */
+  mandatory_pass?: boolean;
   readonly created_date?: Date;
   readonly created_by?: string;
   readonly updated_date?: Date;
@@ -4575,6 +4583,49 @@ export type CourseAssessmentLineItemRubricEvaluationSet = {
 export type ApiResponseCourseAssessmentLineItemRubricEvaluationSet = {
   success?: boolean;
   data?: CourseAssessmentLineItemRubricEvaluationSet;
+  message?: string;
+  error?: unknown;
+};
+
+/**
+ * The pass mark, the gates (attendance, must-pass tasks) and the reassessment rules the gradebook enforces
+ */
+export type CourseAssessmentPolicy = {
+  /**
+   * **[READ-ONLY]**
+   */
+  readonly course_uuid?: string;
+  /**
+   * Final grade, in percent, at or above which the course is passed; null means any graded result passes.
+   */
+  pass_mark_percentage?: number;
+  /**
+   * The attendance component's percentage must reach this to pass; null for no attendance gate.
+   */
+  minimum_attendance_percentage?: number;
+  mandatory_task_failure?: MandatoryTaskFailureEnum;
+  /**
+   * Grade revisions allowed per task, the first included; null for no limit. A regrade counts as a reassessment.
+   */
+  max_attempts?: number;
+  selected_attempt?: SelectedAttemptEnum;
+  /**
+   * A reassessment's percentage is capped here; 100 (default) for no cap.
+   */
+  reassessment_cap_percentage?: number;
+  /**
+   * **[READ-ONLY]** Whether the course has saved a policy; false means the defaults apply.
+   */
+  readonly saved?: boolean;
+  /**
+   * **[READ-ONLY]**
+   */
+  readonly updated_date?: Date;
+};
+
+export type ApiResponseCourseAssessmentPolicy = {
+  success?: boolean;
+  data?: CourseAssessmentPolicy;
   message?: string;
   error?: unknown;
 };
@@ -9130,6 +9181,10 @@ export type CourseRubricUpgrade = {
   competencies?: number;
   components?: number;
   line_items?: number;
+  /**
+   * Assignments and quizzes whose own rubric pointer now names the new version.
+   */
+  tasks?: number;
   /**
    * Task criteria selections moved to the matching criterion of the new version.
    */
@@ -18616,6 +18671,30 @@ export const AttendanceStatusEnum2 = {
 export type AttendanceStatusEnum2 =
   (typeof AttendanceStatusEnum2)[keyof typeof AttendanceStatusEnum2];
 
+/**
+ * What a must-pass task below its pass mark does: block_completion (default) or zero_task.
+ */
+export const MandatoryTaskFailureEnum = {
+  BLOCK_COMPLETION: 'block_completion',
+  ZERO_TASK: 'zero_task',
+} as const;
+
+/**
+ * What a must-pass task below its pass mark does: block_completion (default) or zero_task.
+ */
+export type MandatoryTaskFailureEnum =
+  (typeof MandatoryTaskFailureEnum)[keyof typeof MandatoryTaskFailureEnum];
+
+/**
+ * Which attempt stands: latest (default) or best.
+ */
+export const SelectedAttemptEnum = { LATEST: 'latest', BEST: 'best' } as const;
+
+/**
+ * Which attempt stands: latest (default) or best.
+ */
+export type SelectedAttemptEnum = (typeof SelectedAttemptEnum)[keyof typeof SelectedAttemptEnum];
+
 export const VerificationStatusEnum3 = {
   DRAFT: 'DRAFT',
   SUBMITTED: 'SUBMITTED',
@@ -21721,6 +21800,14 @@ export type CourseAssessmentLineItemWritable = {
    * **[OPTIONAL]** The competency evidence this task produces: per row a competency and its source, one of the task's rubric criteria or the task's own mark, with an evidence weight. Omit to leave the mapping as it is; send [] to clear it.
    */
   evidence?: Array<CourseAssessmentLineItemEvidenceWritable>;
+  /**
+   * **[OPTIONAL]** Percentage the learner must reach on this task; omitted falls back to the course pass mark. Acted on only when `mandatory_pass` is true.
+   */
+  pass_mark_percentage?: number;
+  /**
+   * **[OPTIONAL]** Whether the learner must reach the pass mark on this task. What a failure does (block the course result, or count as zero) is the course policy's `mandatory_task_failure`.
+   */
+  mandatory_pass?: boolean;
 };
 
 /**
@@ -21911,6 +21998,37 @@ export type CourseAssessmentLineItemRubricEvaluationSetWritable = {
 export type ApiResponseCourseAssessmentLineItemRubricEvaluationSetWritable = {
   success?: boolean;
   data?: CourseAssessmentLineItemRubricEvaluationSetWritable;
+  message?: string;
+  error?: unknown;
+};
+
+/**
+ * The pass mark, the gates (attendance, must-pass tasks) and the reassessment rules the gradebook enforces
+ */
+export type CourseAssessmentPolicyWritable = {
+  /**
+   * Final grade, in percent, at or above which the course is passed; null means any graded result passes.
+   */
+  pass_mark_percentage?: number;
+  /**
+   * The attendance component's percentage must reach this to pass; null for no attendance gate.
+   */
+  minimum_attendance_percentage?: number;
+  mandatory_task_failure?: MandatoryTaskFailureEnum;
+  /**
+   * Grade revisions allowed per task, the first included; null for no limit. A regrade counts as a reassessment.
+   */
+  max_attempts?: number;
+  selected_attempt?: SelectedAttemptEnum;
+  /**
+   * A reassessment's percentage is capped here; 100 (default) for no cap.
+   */
+  reassessment_cap_percentage?: number;
+};
+
+export type ApiResponseCourseAssessmentPolicyWritable = {
+  success?: boolean;
+  data?: CourseAssessmentPolicyWritable;
   message?: string;
   error?: unknown;
 };
@@ -31182,6 +31300,72 @@ export type UpsertLineItemRubricEvaluationsResponses = {
 
 export type UpsertLineItemRubricEvaluationsResponse =
   UpsertLineItemRubricEvaluationsResponses[keyof UpsertLineItemRubricEvaluationsResponses];
+
+export type GetCourseAssessmentPolicyData = {
+  body?: never;
+  path: {
+    courseUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/assessment-policy';
+};
+
+export type GetCourseAssessmentPolicyErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type GetCourseAssessmentPolicyError =
+  GetCourseAssessmentPolicyErrors[keyof GetCourseAssessmentPolicyErrors];
+
+export type GetCourseAssessmentPolicyResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseCourseAssessmentPolicy;
+};
+
+export type GetCourseAssessmentPolicyResponse =
+  GetCourseAssessmentPolicyResponses[keyof GetCourseAssessmentPolicyResponses];
+
+export type ReplaceCourseAssessmentPolicyData = {
+  body: CourseAssessmentPolicyWritable;
+  path: {
+    courseUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/assessment-policy';
+};
+
+export type ReplaceCourseAssessmentPolicyErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type ReplaceCourseAssessmentPolicyError =
+  ReplaceCourseAssessmentPolicyErrors[keyof ReplaceCourseAssessmentPolicyErrors];
+
+export type ReplaceCourseAssessmentPolicyResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseCourseAssessmentPolicy;
+};
+
+export type ReplaceCourseAssessmentPolicyResponse =
+  ReplaceCourseAssessmentPolicyResponses[keyof ReplaceCourseAssessmentPolicyResponses];
 
 export type DeleteCourseCreatorData = {
   body?: never;

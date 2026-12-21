@@ -30,8 +30,7 @@ export const COURSE_BUILDER_STEPS = [
   {
     key: 'policy',
     title: 'Assessment Policy',
-    description: 'Configure mandatory gates, reassessment and verification rules',
-    comingSoon: true,
+    description: 'Pass mark, attendance gate, must-pass tasks and reassessment rules',
   },
   {
     key: 'preview',

@@ -108,7 +108,11 @@ export function TaskGradingSetup({
             : (existing.item.rubric_uuids?.length ?? existing.component.rubric_uuids?.length)
               ? 'whole rubrics'
               : 'raw score'
-        }${existing.item.evidence?.length ? ` · ${existing.item.evidence.length} evidence` : ''}`
+        }${existing.item.evidence?.length ? ` · ${existing.item.evidence.length} evidence` : ''}${
+          existing.item.mandatory_pass
+            ? ` · must pass${existing.item.pass_mark_percentage != null ? ` ≥${existing.item.pass_mark_percentage}%` : ''}`
+            : ''
+        }`
       : 'Not graded under a component yet';
 
   return (
@@ -195,6 +199,11 @@ function GradingForm({
   const [weight, setWeight] = useState(
     existing?.item.weight_percentage != null ? String(existing.item.weight_percentage) : ''
   );
+  const [mustPass, setMustPass] = useState(Boolean(existing?.item.mandatory_pass));
+  const [passMark, setPassMark] = useState(
+    existing?.item.pass_mark_percentage != null ? String(existing.item.pass_mark_percentage) : ''
+  );
+  const passMarkOk = passMark.trim() === '' || (Number(passMark) >= 0 && Number(passMark) <= 100);
   const [selection, setSelection] = useState<Selection>(() =>
     Object.fromEntries(
       (existing?.item.criteria ?? []).flatMap(row =>
@@ -285,7 +294,7 @@ function GradingForm({
     });
 
   const save = async () => {
-    if (!component || !totalOk || !weightOk || evidenceProblem) return;
+    if (!component || !totalOk || !weightOk || !passMarkOk || evidenceProblem) return;
     const rubricUuids = [...new Set(selected.map(([, row]) => row.rubricUuid))];
     const body = {
       course_assessment_uuid: component.uuid,
@@ -301,6 +310,8 @@ function GradingForm({
       display_order: existing?.item.display_order ?? 1,
       active: true,
       rubric_uuids: rubricUuids.length ? rubricUuids : (existing?.item.rubric_uuids ?? []),
+      mandatory_pass: mustPass,
+      pass_mark_percentage: passMark.trim() === '' ? undefined : Number(passMark),
       criteria: selected.map(([criteriaUuid, row], index) => ({
         rubric_uuid: row.rubricUuid,
         criteria_uuid: criteriaUuid,
@@ -395,6 +406,44 @@ function GradingForm({
               <span className='text-muted-foreground text-sm'>%</span>
             </div>
           </div>
+        )}
+      </div>
+
+      <div className='flex flex-wrap items-end gap-3'>
+        <label className='flex items-center gap-2 text-sm'>
+          <Checkbox
+            checked={mustPass}
+            disabled={disabled || saving}
+            aria-label={`${task.title} must be passed`}
+            onCheckedChange={checked => setMustPass(checked === true)}
+          />
+          Must pass
+        </label>
+        {mustPass && (
+          <div className='space-y-1'>
+            <p className='text-muted-foreground text-xs font-medium'>Task pass mark (%)</p>
+            <div className='flex items-center gap-1'>
+              <Input
+                type='number'
+                min={0}
+                max={100}
+                step={1}
+                className='h-8 w-28'
+                placeholder='Course pass mark'
+                value={passMark}
+                aria-label={`Pass mark for ${task.title}`}
+                aria-invalid={!passMarkOk}
+                disabled={disabled || saving}
+                onChange={event => setPassMark(event.target.value)}
+              />
+              <span className='text-muted-foreground text-sm'>%</span>
+            </div>
+          </div>
+        )}
+        {mustPass && (
+          <p className='text-muted-foreground text-xs'>
+            Below the pass mark the course policy decides: block the result, or count the task as zero.
+          </p>
         )}
       </div>
 
@@ -580,8 +629,9 @@ function GradingForm({
       <div className='flex flex-wrap items-center justify-end gap-2'>
         {!totalOk && <p className='text-destructive text-xs'>Criterion weights must add up to 100%.</p>}
         {!weightOk && <p className='text-destructive text-xs'>Give the task a weight between 0 and 100.</p>}
+        {!passMarkOk && <p className='text-destructive text-xs'>The task pass mark must be between 0 and 100.</p>}
         {evidenceProblem && <p className='text-destructive text-xs'>{evidenceProblem}</p>}
-        <Button type='button' size='sm' disabled={disabled || saving || !component || !totalOk || !weightOk || Boolean(evidenceProblem)} onClick={() => void save()}>
+        <Button type='button' size='sm' disabled={disabled || saving || !component || !totalOk || !weightOk || !passMarkOk || Boolean(evidenceProblem)} onClick={() => void save()}>
           {saving ? <Spinner /> : null}
           Save grading
         </Button>
