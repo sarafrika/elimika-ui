@@ -196,6 +196,7 @@ import type {
   GetClassSchedulesResponse,
   GetClassSchedulingConflictsResponse,
   GetCountsResponse,
+  GetCourseAssessmentPolicyResponse,
   GetCourseAssessmentsResponse,
   GetCourseByUuidResponse,
   GetCourseCategoriesResponse,
@@ -478,6 +479,7 @@ import type {
   RemoveItemResponse,
   RemovePayoutBatchWithdrawalResponse,
   ReopenSessionReportResponse,
+  ReplaceCourseAssessmentPolicyResponse,
   ReplaceLearnerSkillGoalsResponse,
   ReplaceOrganisationDocumentResponse,
   RequestOrganisationVerificationResponse,
@@ -2374,6 +2376,34 @@ export const upsertLineItemRubricEvaluationsResponseTransformer = async (
   data: any
 ): Promise<UpsertLineItemRubricEvaluationsResponse> => {
   data = apiResponseCourseAssessmentLineItemRubricEvaluationSetSchemaResponseTransformer(data);
+  return data;
+};
+
+const courseAssessmentPolicySchemaResponseTransformer = (data: any) => {
+  if (data.updated_date) {
+    data.updated_date = new Date(data.updated_date);
+  }
+  return data;
+};
+
+const apiResponseCourseAssessmentPolicySchemaResponseTransformer = (data: any) => {
+  if (data.data) {
+    data.data = courseAssessmentPolicySchemaResponseTransformer(data.data);
+  }
+  return data;
+};
+
+export const getCourseAssessmentPolicyResponseTransformer = async (
+  data: any
+): Promise<GetCourseAssessmentPolicyResponse> => {
+  data = apiResponseCourseAssessmentPolicySchemaResponseTransformer(data);
+  return data;
+};
+
+export const replaceCourseAssessmentPolicyResponseTransformer = async (
+  data: any
+): Promise<ReplaceCourseAssessmentPolicyResponse> => {
+  data = apiResponseCourseAssessmentPolicySchemaResponseTransformer(data);
   return data;
 };
 

@@ -203,6 +203,7 @@ import {
   getClassSchedulesResponseTransformer,
   getClassSchedulingConflictsResponseTransformer,
   getCountsResponseTransformer,
+  getCourseAssessmentPolicyResponseTransformer,
   getCourseAssessmentsResponseTransformer,
   getCourseByUuidResponseTransformer,
   getCourseCategoriesResponseTransformer,
@@ -485,6 +486,7 @@ import {
   removeItemResponseTransformer,
   removePayoutBatchWithdrawalResponseTransformer,
   reopenSessionReportResponseTransformer,
+  replaceCourseAssessmentPolicyResponseTransformer,
   replaceLearnerSkillGoalsResponseTransformer,
   replaceOrganisationDocumentResponseTransformer,
   requestOrganisationVerificationResponseTransformer,
@@ -1598,6 +1600,9 @@ import type {
   GetCourseApprovalStatusData,
   GetCourseApprovalStatusErrors,
   GetCourseApprovalStatusResponses,
+  GetCourseAssessmentPolicyData,
+  GetCourseAssessmentPolicyErrors,
+  GetCourseAssessmentPolicyResponses,
   GetCourseAssessmentsData,
   GetCourseAssessmentsErrors,
   GetCourseAssessmentsResponses,
@@ -2687,6 +2692,9 @@ import type {
   ReorderScoringLevelsData,
   ReorderScoringLevelsErrors,
   ReorderScoringLevelsResponses,
+  ReplaceCourseAssessmentPolicyData,
+  ReplaceCourseAssessmentPolicyErrors,
+  ReplaceCourseAssessmentPolicyResponses,
   ReplaceCourseLearningOutcomesData,
   ReplaceCourseLearningOutcomesErrors,
   ReplaceCourseLearningOutcomesResponses,
@@ -6658,6 +6666,54 @@ export const upsertLineItemRubricEvaluations = <ThrowOnError extends boolean = f
       { scheme: 'bearer', type: 'http' },
     ],
     url: '/api/v1/courses/{courseUuid}/assessments/{assessmentUuid}/line-items/{lineItemUuid}/rubric-evaluation-sets/{enrollmentUuid}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Read a course's assessment policy
+ *
+ * The pass mark, the attendance gate, what a must-pass task below its pass mark does, and the reassessment rules (attempts, selected attempt, cap). A course that never saved one answers the defaults with `saved` false; they enforce nothing beyond the pass mark.
+ */
+export const getCourseAssessmentPolicy = <ThrowOnError extends boolean = false>(
+  options: Options<GetCourseAssessmentPolicyData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    GetCourseAssessmentPolicyResponses,
+    GetCourseAssessmentPolicyErrors,
+    ThrowOnError
+  >({
+    responseTransformer: getCourseAssessmentPolicyResponseTransformer,
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/assessment-policy',
+    ...options,
+  });
+
+/**
+ * Replace a course's assessment policy
+ *
+ * Course owner only. The pass mark is written to the course. Like the grade bands, the policy applies to the live course at once: the next grade recalculation uses it. A regrade counts as a reassessment, so `max_attempts` of 1 also refuses corrections.
+ */
+export const replaceCourseAssessmentPolicy = <ThrowOnError extends boolean = false>(
+  options: Options<ReplaceCourseAssessmentPolicyData, ThrowOnError>
+) =>
+  (options.client ?? client).put<
+    ReplaceCourseAssessmentPolicyResponses,
+    ReplaceCourseAssessmentPolicyErrors,
+    ThrowOnError
+  >({
+    responseTransformer: replaceCourseAssessmentPolicyResponseTransformer,
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/assessment-policy',
     ...options,
     headers: {
       'Content-Type': 'application/json',
