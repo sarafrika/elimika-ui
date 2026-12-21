@@ -57,6 +57,8 @@ export interface CourseClassRow {
   price?: number;
   /** ISO currency for {@link CourseClassRow.price}. */
   currency?: string;
+  /** Rate basis used to calculate the class price, e.g. `per_hour`. */
+  priceBasis?: string;
   /** The line under the price, e.g. "full course". */
   priceNote?: string;
   /** True for the one class the signed-in learner is enrolled on. */

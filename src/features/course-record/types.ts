@@ -820,9 +820,13 @@ export function fillCourseCopy(
       const value = vars[key];
       return value === undefined || value === null ? '' : String(value);
     })
+    .replace(/\s*-\s*$/g, '')
+    .replace(/^\s*-\s*/g, '')
+    .replace(/\s+-\s+(?=[.,;:!?]|$)/g, '')
     .replace(/\s{2,}/g, ' ')
     .trim();
 }
+
 
 /* Re-exported so consumers of this feature import one module, not four. */
 export type {
