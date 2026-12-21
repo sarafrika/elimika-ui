@@ -2200,6 +2200,8 @@ export {
   type CourseAssessment,
   type CourseAssessmentGradeRevision,
   type CourseAssessmentLineItem,
+  type CourseAssessmentLineItemCriterion,
+  type CourseAssessmentLineItemCriterionWritable,
   type CourseAssessmentLineItemRubricEvaluation,
   type CourseAssessmentLineItemRubricEvaluationRow,
   type CourseAssessmentLineItemRubricEvaluationRowWritable,
