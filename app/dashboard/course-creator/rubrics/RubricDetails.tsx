@@ -1,27 +1,36 @@
 'use client';
 
-import { Edit2, Trash2 } from 'lucide-react';
+import { Edit2, GitBranchPlus, Lock, Trash2 } from 'lucide-react';
+import Link from 'next/link';
 import { useMemo } from 'react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import type { Rubric } from './rubric-chaining';
 
 const RUBRIC_AUTHOR_ONLY = 'Only the rubric’s author can change it';
+const RUBRIC_FROZEN =
+  'Graded work or a published course refers to this version, so its criteria, levels and cells are frozen. Create a new version to change it.';
 type MatrixCells = Record<string, Rubric['criteria'][number]['scoring'][number]>;
 
 export function RubricDetails({
   rubric,
   canEdit,
   isDeleting,
+  isCreatingVersion = false,
   onEdit,
   onDelete,
+  onNewVersion,
 }: {
   rubric: Rubric;
   canEdit: boolean;
   isDeleting: boolean;
+  isCreatingVersion?: boolean;
   onEdit: () => void;
   onDelete: () => void;
+  onNewVersion?: () => void;
 }) {
+  const editBlocked = !canEdit ? RUBRIC_AUTHOR_ONLY : rubric.locked ? RUBRIC_FROZEN : undefined;
   const { sortedLevels, sortedCriteria, matrixCells } = useMemo(() => {
     const sortedLevels = [...rubric.scoringLevels].sort((a, b) => a.level_order - b.level_order);
     const sortedCriteria = [...rubric.criteria].sort((a, b) => a.display_order - b.display_order);
@@ -41,9 +50,32 @@ export function RubricDetails({
         <div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'>
           {/* Left: title + meta */}
           <div className='flex flex-col gap-1.5'>
-            <h1 className='text-foreground text-2xl font-bold'>
-              {rubric.title || 'Untitled Rubric'}
-            </h1>
+            <div className='flex flex-wrap items-center gap-2'>
+              <h1 className='text-foreground text-2xl font-bold'>
+                {rubric.title || 'Untitled Rubric'}
+              </h1>
+              <Badge variant='secondary'>v{rubric.version_number}</Badge>
+              {rubric.locked && (
+                <Badge variant='outline' className='gap-1' title={RUBRIC_FROZEN}>
+                  <Lock className='size-3' /> In use · frozen
+                </Badge>
+              )}
+            </div>
+            {rubric.latest_version_uuid && (
+              <p className='text-muted-foreground text-sm'>
+                A newer version exists.{' '}
+                <Link
+                  href={`/dashboard/course-creator/rubrics/${encodeURIComponent(rubric.latest_version_uuid)}`}
+                  className='text-primary underline-offset-2 hover:underline'
+                >
+                  Open the latest version
+                </Link>
+                . Courses still on this one can upgrade from their competencies step.
+              </p>
+            )}
+            {rubric.locked && !rubric.latest_version_uuid && (
+              <p className='text-muted-foreground text-sm'>{RUBRIC_FROZEN}</p>
+            )}
             {rubric.description && (
               <p className='text-muted-foreground max-w-2xl text-sm whitespace-pre-wrap'>
                 {rubric.description}
@@ -78,12 +110,24 @@ export function RubricDetails({
 
           {/* Right: action buttons */}
           <div className='flex shrink-0 items-center gap-2'>
+            {rubric.locked && !rubric.latest_version_uuid && onNewVersion && (
+              <Button
+                variant='default'
+                size='sm'
+                onClick={() => onNewVersion()}
+                disabled={!canEdit || isCreatingVersion}
+                title={canEdit ? 'Copy this rubric into an editable next version' : RUBRIC_AUTHOR_ONLY}
+                className='gap-1.5'
+              >
+                <GitBranchPlus size={13} /> New version
+              </Button>
+            )}
             <Button
               variant='outline'
               size='sm'
               onClick={() => onEdit()}
-              disabled={!canEdit}
-              title={canEdit ? undefined : RUBRIC_AUTHOR_ONLY}
+              disabled={Boolean(editBlocked)}
+              title={editBlocked}
               className='gap-1.5'
             >
               <Edit2 size={13} /> Edit
@@ -92,8 +136,8 @@ export function RubricDetails({
               variant='outline'
               size='sm'
               onClick={() => onDelete()}
-              disabled={isDeleting || !canEdit}
-              title={canEdit ? undefined : RUBRIC_AUTHOR_ONLY}
+              disabled={isDeleting || Boolean(editBlocked)}
+              title={editBlocked}
               className='text-destructive hover:bg-destructive hover:text-destructive-foreground gap-1.5'
             >
               <Trash2 size={13} /> Delete

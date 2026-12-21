@@ -1,7 +1,7 @@
 'use client';
 
-import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, ChevronUp, SlidersHorizontal } from 'lucide-react';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronDown, ChevronUp, Plus, SlidersHorizontal, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
@@ -17,6 +17,7 @@ import {
   createLineItemMutation,
   deleteLineItemMutation,
   getCourseEvaluationPlanQueryKey,
+  getCourseLearningOutcomesOptions,
   getLineItemsOptions,
   getLineItemsQueryKey,
   getRubricMatrixOptions,
@@ -37,6 +38,11 @@ export type GradableTask = {
 };
 
 type Selection = Record<string, { rubricUuid: string; weight: string }>;
+
+/** One piece of competency evidence being edited; `criteriaUuid` null means the task's own mark. */
+type EvidenceRow = { key: string; competencyUuid: string; criteriaUuid: string | null; weight: string; final: boolean };
+
+const TASK_MARK = '__task__';
 
 const MAX_LOOKUPS = 12;
 
@@ -76,6 +82,7 @@ export function TaskGradingSetup({
     })),
   });
   const lineItemsLoading = lineItemQueries.some(query => query.isPending);
+  const lineItemsFailed = lineItemQueries.some(query => query.isError);
   const existing = useMemo(() => {
     for (const [index, query] of lineItemQueries.entries()) {
       const component = gradable[index];
@@ -90,7 +97,9 @@ export function TaskGradingSetup({
 
   const summary = lineItemsLoading
     ? 'Loading grading…'
-    : existing
+    : lineItemsFailed && !existing
+      ? 'Could not load the grading; try again shortly'
+      : existing
       ? `${existing.component.title}${
           existing.item.weight_percentage != null ? ` · ${existing.item.weight_percentage}% of it` : ''
         } · ${
@@ -99,7 +108,7 @@ export function TaskGradingSetup({
             : (existing.item.rubric_uuids?.length ?? existing.component.rubric_uuids?.length)
               ? 'whole rubrics'
               : 'raw score'
-        }`
+        }${existing.item.evidence?.length ? ` · ${existing.item.evidence.length} evidence` : ''}`
       : 'Not graded under a component yet';
 
   return (
@@ -202,6 +211,65 @@ function GradingForm({
   const totalOk = selected.length === 0 || Math.abs(total - 100) < 0.005;
   const weightOk = !weighted || (Number(weight) > 0 && Number(weight) <= 100);
 
+  // The course's competencies, the targets of the task's evidence.
+  const outcomesQuery = useQuery({
+    ...getCourseLearningOutcomesOptions({ path: { uuid: courseUuid } }),
+    enabled: Boolean(courseUuid),
+    staleTime: STALE_TIMES.entity,
+  });
+  const competencies = useMemo(
+    () =>
+      (outcomesQuery.data?.data ?? []).flatMap((outcome, outcomeIndex) =>
+        (outcome.competencies ?? []).flatMap(competency =>
+          competency.uuid && competency.name
+            ? [{ uuid: competency.uuid, name: competency.name, label: `${competency.name} (outcome ${outcomeIndex + 1})` }]
+            : []
+        )
+      ),
+    [outcomesQuery.data]
+  );
+  const [evidence, setEvidence] = useState<EvidenceRow[]>(() =>
+    (existing?.item.evidence ?? []).flatMap(row =>
+      row.competency_uuid
+        ? [
+            {
+              key: crypto.randomUUID(),
+              competencyUuid: row.competency_uuid,
+              criteriaUuid: row.criteria_uuid ?? null,
+              weight: String(row.evidence_weight ?? 1),
+              final: Boolean(row.counts_as_final),
+            },
+          ]
+        : []
+    )
+  );
+  // Evidence may come from the task's own mark or from a criterion it is marked on.
+  const sources = useMemo(
+    () =>
+      rubrics.flatMap(rubric =>
+        rubric.criteria
+          .filter(criterion => selected.length === 0 || selection[criterion.uuid])
+          .map(criterion => ({ uuid: criterion.uuid, label: `${criterion.name} · ${rubric.title}` }))
+      ),
+    [rubrics, selection, selected.length]
+  );
+  const evidenceProblem = (() => {
+    const seen = new Set<string>();
+    for (const row of evidence) {
+      if (!row.competencyUuid) return 'Choose a competency for every evidence row.';
+      if (!(Number(row.weight) > 0)) return 'Give every evidence row a positive weight.';
+      if (row.criteriaUuid && !sources.some(source => source.uuid === row.criteriaUuid)) {
+        return 'An evidence row points at a criterion this task is no longer marked on.';
+      }
+      const key = `${row.competencyUuid}|${row.criteriaUuid ?? ''}`;
+      if (seen.has(key)) return 'Each criterion, or the task mark, can feed a competency once.';
+      seen.add(key);
+    }
+    return null;
+  })();
+  const patchEvidence = (key: string, change: Partial<EvidenceRow>) =>
+    setEvidence(current => current.map(row => (row.key === key ? { ...row, ...change } : row)));
+
   const create = useMutation(createLineItemMutation());
   const update = useMutation(updateLineItemMutation());
   const remove = useMutation(deleteLineItemMutation());
@@ -217,7 +285,7 @@ function GradingForm({
     });
 
   const save = async () => {
-    if (!component || !totalOk || !weightOk) return;
+    if (!component || !totalOk || !weightOk || evidenceProblem) return;
     const rubricUuids = [...new Set(selected.map(([, row]) => row.rubricUuid))];
     const body = {
       course_assessment_uuid: component.uuid,
@@ -226,7 +294,8 @@ function GradingForm({
       item_type: existing?.item.item_type ?? (task.kind === 'Quiz' ? ('quiz' as const) : ('practical' as const)),
       quiz_uuid: task.kind === 'Quiz' ? task.uuid : undefined,
       assignment_uuid: task.kind === 'Assignment' ? task.uuid : undefined,
-      lesson_uuid: existing?.item.lesson_uuid ?? task.lessonUuid,
+      // A saved task keeps its binding (possibly none: another task may hold the lesson's cell).
+      lesson_uuid: existing ? (existing.item.lesson_uuid ?? undefined) : task.lessonUuid,
       max_score: existing?.item.max_score ?? 100,
       weight_percentage: weighted ? Number(weight) : (existing?.item.weight_percentage ?? undefined),
       display_order: existing?.item.display_order ?? 1,
@@ -238,35 +307,50 @@ function GradingForm({
         weight_percentage: Number(row.weight),
         display_order: index + 1,
       })),
+      evidence: evidence.map(row => ({
+        competency_uuid: row.competencyUuid,
+        criteria_uuid: row.criteriaUuid ?? undefined,
+        evidence_weight: Number(row.weight),
+        counts_as_final: row.final,
+      })),
     };
     const failed = (response: unknown) =>
       response && typeof response === 'object' && (('error' in response && response.error) || ('success' in response && response.success === false));
+    type Payload = Omit<typeof body, 'lesson_uuid'> & { lesson_uuid?: string };
+    // The client throws on a 4xx, so a refusal arrives either way: as a thrown error or an error body.
+    const send = async (payload: Payload) => {
+      try {
+        const response =
+          existing && existing.component.uuid === component.uuid && existing.item.uuid
+            ? await update.mutateAsync({
+                path: { courseUuid, assessmentUuid: component.uuid, lineItemUuid: existing.item.uuid },
+                body: payload,
+              })
+            : await create.mutateAsync({ path: { courseUuid, assessmentUuid: component.uuid }, body: payload });
+        if (failed(response)) throw new Error(getErrorMessage(response, 'Could not save the grading.'));
+      } catch (error) {
+        throw new Error(getErrorMessage(error, 'Could not save the grading.'));
+      }
+    };
     try {
       const affected = [component.uuid];
-      if (existing && existing.component.uuid === component.uuid && existing.item.uuid) {
-        const response = await update.mutateAsync({
-          path: { courseUuid, assessmentUuid: component.uuid, lineItemUuid: existing.item.uuid },
-          body,
+      if (existing?.item.uuid && existing.component.uuid !== component.uuid) {
+        // Moving between components: the gradebook keys the item by its component.
+        const dropped = await remove.mutateAsync({
+          path: { courseUuid, assessmentUuid: existing.component.uuid, lineItemUuid: existing.item.uuid },
         });
-        if (failed(response)) throw new Error(getErrorMessage(response, 'Could not save the grading.'));
-      } else {
-        if (existing?.item.uuid) {
-          // Moving between components: the gradebook keys the item by its component.
-          const dropped = await remove.mutateAsync({
-            path: { courseUuid, assessmentUuid: existing.component.uuid, lineItemUuid: existing.item.uuid },
-          });
-          if (failed(dropped)) throw new Error(getErrorMessage(dropped, 'Could not move the task.'));
-          affected.push(existing.component.uuid);
+        if (failed(dropped)) throw new Error(getErrorMessage(dropped, 'Could not move the task.'));
+        affected.push(existing.component.uuid);
+      }
+      try {
+        await send(body);
+      } catch (error) {
+        // The component already grades this lesson through another task; keep this task unbound to the lesson.
+        if (body.lesson_uuid && /cell for lesson/i.test(getErrorMessage(error, ''))) {
+          await send({ ...body, lesson_uuid: undefined });
+        } else {
+          throw error;
         }
-        let response = await create.mutateAsync({ path: { courseUuid, assessmentUuid: component.uuid }, body });
-        if (failed(response) && /cell for lesson/i.test(getErrorMessage(response, ''))) {
-          // The component already grades this lesson through another task; keep the task unbound to the lesson.
-          response = await create.mutateAsync({
-            path: { courseUuid, assessmentUuid: component.uuid },
-            body: { ...body, lesson_uuid: undefined },
-          });
-        }
-        if (failed(response)) throw new Error(getErrorMessage(response, 'Could not save the grading.'));
       }
       toast.success('Grading saved.');
       await onSaved(affected);
@@ -393,10 +477,111 @@ function GradingForm({
         )}
       </div>
 
+      <div className='space-y-2'>
+        <div className='flex flex-wrap items-baseline justify-between gap-2'>
+          <p className='text-muted-foreground text-xs font-medium'>Competency evidence this task produces</p>
+          <Button
+            type='button'
+            variant='outline'
+            size='sm'
+            className='h-7'
+            disabled={disabled || saving || competencies.length === 0}
+            onClick={() =>
+              setEvidence(current => [
+                ...current,
+                { key: crypto.randomUUID(), competencyUuid: competencies[0]?.uuid ?? '', criteriaUuid: null, weight: '1', final: false },
+              ])
+            }
+          >
+            <Plus className='h-3.5 w-3.5' />
+            Add evidence
+          </Button>
+        </div>
+        {outcomesQuery.isLoading ? (
+          <Skeleton className='h-8 w-full' />
+        ) : competencies.length === 0 ? (
+          <p className='text-muted-foreground text-sm'>No competencies yet: add them under the learning outcomes on step 3.</p>
+        ) : evidence.length === 0 ? (
+          <p className='text-muted-foreground text-xs'>
+            Nothing mapped: this task counts for the course grade only, not for any competency.
+          </p>
+        ) : (
+          <ul className='space-y-1.5'>
+            {evidence.map(row => (
+              <li key={row.key} className='grid items-center gap-1.5 rounded-md border px-2 py-1.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_5.5rem_auto_auto]'>
+                <Select value={row.competencyUuid} disabled={disabled || saving} onValueChange={value => patchEvidence(row.key, { competencyUuid: value })}>
+                  <SelectTrigger className='h-8 w-full' aria-label='Competency the evidence counts for'>
+                    <SelectValue placeholder='Competency…' />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {competencies.map(competency => (
+                      <SelectItem key={competency.uuid} value={competency.uuid}>
+                        {competency.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select
+                  value={row.criteriaUuid ?? TASK_MARK}
+                  disabled={disabled || saving}
+                  onValueChange={value => patchEvidence(row.key, { criteriaUuid: value === TASK_MARK ? null : value })}
+                >
+                  <SelectTrigger className='h-8 w-full' aria-label='Source of the evidence'>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={TASK_MARK}>The task&apos;s own mark</SelectItem>
+                    {sources.map(source => (
+                      <SelectItem key={source.uuid} value={source.uuid}>
+                        {source.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <span className='flex items-center gap-1'>
+                  <Input
+                    type='number'
+                    min={0.01}
+                    step={0.01}
+                    className='h-8'
+                    value={row.weight}
+                    aria-label='Evidence weight'
+                    disabled={disabled || saving}
+                    onChange={event => patchEvidence(row.key, { weight: event.target.value })}
+                  />
+                  <span className='text-muted-foreground text-xs'>×</span>
+                </span>
+                <label className='flex items-center gap-1.5 text-xs'>
+                  <Checkbox
+                    checked={row.final}
+                    disabled={disabled || saving}
+                    aria-label='Final assessment evidence'
+                    onCheckedChange={checked => patchEvidence(row.key, { final: checked === true })}
+                  />
+                  Final
+                </label>
+                <Button
+                  type='button'
+                  variant='ghost'
+                  size='icon'
+                  className='h-7 w-7'
+                  aria-label='Remove this evidence row'
+                  disabled={disabled || saving}
+                  onClick={() => setEvidence(current => current.filter(item => item.key !== row.key))}
+                >
+                  <X className='h-3.5 w-3.5' />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
       <div className='flex flex-wrap items-center justify-end gap-2'>
         {!totalOk && <p className='text-destructive text-xs'>Criterion weights must add up to 100%.</p>}
         {!weightOk && <p className='text-destructive text-xs'>Give the task a weight between 0 and 100.</p>}
-        <Button type='button' size='sm' disabled={disabled || saving || !component || !totalOk || !weightOk} onClick={() => void save()}>
+        {evidenceProblem && <p className='text-destructive text-xs'>{evidenceProblem}</p>}
+        <Button type='button' size='sm' disabled={disabled || saving || !component || !totalOk || !weightOk || Boolean(evidenceProblem)} onClick={() => void save()}>
           {saving ? <Spinner /> : null}
           Save grading
         </Button>

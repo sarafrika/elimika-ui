@@ -52,6 +52,7 @@ import {
   addRubricScoringMutation,
   createAssessmentRubricMutation,
   createRubricScoringLevelMutation,
+  createRubricVersionMutation,
   createStandardRubricScoringLevelsMutation,
   deleteAssessmentRubricMutation,
   deleteRubricCriterionMutation,
@@ -204,6 +205,10 @@ const createEmptyRubric = (): EditableRubric => ({
   uses_custom_levels: false,
   max_score: 100,
   min_passing_score: 50,
+  version_number: 1,
+  locked: false,
+  superseded_by_uuid: null,
+  latest_version_uuid: null,
   scoringLevels: DEFAULT_LEVEL_NAMES.map((name, idx) => ({
     name,
     description: name,
@@ -407,6 +412,7 @@ const RubricManager: React.FC<{ rubricUuid?: string }> = ({ rubricUuid }) => {
   const createRubric = useMutation(createAssessmentRubricMutation());
   const updateRubric = useMutation(updateAssessmentRubricMutation());
   const deleteRubric = useMutation(deleteAssessmentRubricMutation());
+  const createVersion = useMutation(createRubricVersionMutation());
 
   const addCriteria = useMutation(addRubricCriterionMutation());
   const updateCriteria = useMutation(updateRubricCriterionMutation());
@@ -434,6 +440,25 @@ const RubricManager: React.FC<{ rubricUuid?: string }> = ({ rubricUuid }) => {
     setDeletedScoringLevels([]);
   };
 
+  /** A frozen rubric continues in a new version: copied, editable, and the one courses can upgrade to. */
+  const handleNewVersion = async (rubric: Rubric) => {
+    if (!rubric?.uuid || !canChangeRubric(rubric)) {
+      toast.error(RUBRIC_AUTHOR_ONLY);
+      return;
+    }
+    try {
+      const response = await createVersion.mutateAsync({ path: { uuid: rubric.uuid } });
+      if (response.error || response.success === false || !response.data?.uuid) {
+        throw new Error(getErrorMessage(response, 'Could not create the new version.'));
+      }
+      toast.success(`Version ${response.data.version_number ?? ''} created. Edit it, then upgrade your courses to it.`);
+      await refetchAll();
+      router.push(`${RUBRICS_HREF}/${encodeURIComponent(response.data.uuid)}`);
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Could not create the new version.'));
+    }
+  };
+
   const handleEditRubric = (rubric: Rubric) => {
     if (!rubric?.uuid) {
       toast.error('Invalid rubric data');
@@ -441,6 +466,10 @@ const RubricManager: React.FC<{ rubricUuid?: string }> = ({ rubricUuid }) => {
     }
     if (!canChangeRubric(rubric)) {
       toast.error(RUBRIC_AUTHOR_ONLY);
+      return;
+    }
+    if (rubric.locked) {
+      toast.error('This version is frozen; create a new version to change it.');
       return;
     }
     const clonedRubric: EditableRubric = {
@@ -1475,8 +1504,10 @@ const RubricManager: React.FC<{ rubricUuid?: string }> = ({ rubricUuid }) => {
             rubric={rubric}
             canEdit={canChangeRubric(rubric)}
             isDeleting={deleteRubric.isPending}
+            isCreatingVersion={createVersion.isPending}
             onEdit={() => handleEditRubric(rubric)}
             onDelete={() => setDeletingUuid(rubric.uuid)}
+            onNewVersion={() => void handleNewVersion(rubric)}
           />
         )}
         {deletingUuid && (

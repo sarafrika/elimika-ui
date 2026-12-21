@@ -1,7 +1,7 @@
-import { getRubricCriteria, getRubricScoring, getScoringLevelsByRubric } from '@/services/client';
-import { searchAssessmentRubricsOptions } from '@/services/client/@tanstack/react-query.gen';
 import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { withQ } from '@/lib/search/params';
+import { getRubricCriteria, getRubricScoring, getScoringLevelsByRubric } from '@/services/client';
+import { searchAssessmentRubricsOptions } from '@/services/client/@tanstack/react-query.gen';
 
 export type RubricScoringLevel = {
   color_code?: string;
@@ -90,6 +90,14 @@ export type Rubric = {
   uses_custom_levels: boolean;
   max_score: number;
   min_passing_score: number;
+  /** 1 for the first version, counting up within the rubric's family. */
+  version_number: number;
+  /** Frozen: graded work or a published course refers to it, so its structure can no longer change. */
+  locked: boolean;
+  /** The next version, once one was created. */
+  superseded_by_uuid: string | null;
+  /** The family's latest version when this is not it. */
+  latest_version_uuid: string | null;
   criteria: Criterion[];
   scoringLevels: RubricScoringLevel[];
 };
@@ -230,6 +238,10 @@ export const useRubricsData = (courseCreatorUuid?: string, refetchTrigger = 0, q
       is_public: rubric.is_public,
       is_published: rubric.is_published,
       active: rubric.active,
+      version_number: rubric.version_number,
+      locked: rubric.locked,
+      superseded_by_uuid: rubric.superseded_by_uuid,
+      latest_version_uuid: rubric.latest_version_uuid,
       status: rubric.status,
       usage_status: rubric.usage_status,
       total_weight: rubric.total_weight,

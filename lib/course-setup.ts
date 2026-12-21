@@ -36,7 +36,32 @@ export type CourseOutcomeCompetencyDraft = {
   uuid?: string;
   outcomeKey: string | null;
   name: string;
-  rubrics: { uuid: string; title: string }[];
+  rubrics: { uuid: string; title: string; version?: number; latestUuid?: string | null }[];
+  rules: CompetencyRulesDraft;
+};
+
+export const competencyEvidenceAggregations = ['weighted', 'mean', 'latest'] as const;
+export type CompetencyEvidenceAggregation = (typeof competencyEvidenceAggregations)[number];
+
+/** When a learner has attained the competency, from the evidence its tasks map onto it. */
+export type CompetencyRulesDraft = {
+  /** Evidence score, in percent, at or above which it is attained. */
+  threshold: number;
+  /** Distinct tasks that must have graded evidence before it is decided. */
+  minimumTasks: number;
+  aggregation: CompetencyEvidenceAggregation;
+  requiredForCompletion: boolean;
+  finalEvidenceRequired: boolean;
+  walletEligible: boolean;
+};
+
+export const DEFAULT_COMPETENCY_RULES: CompetencyRulesDraft = {
+  threshold: 70,
+  minimumTasks: 1,
+  aggregation: 'weighted',
+  requiredForCompletion: true,
+  finalEvidenceRequired: false,
+  walletEligible: true,
 };
 
 /** Outcomes and competencies are staged together; each competency names its outcome by key. */

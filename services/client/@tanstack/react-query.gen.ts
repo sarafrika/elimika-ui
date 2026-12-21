@@ -144,6 +144,7 @@ import {
   createResource,
   createRubricScoringLevel,
   createRubricScoringLevelsBatch,
+  createRubricVersion,
   createRule,
   createStandardRubricScoringLevels,
   createStudent,
@@ -366,6 +367,7 @@ import {
   getDomainOnboarding,
   getDownloadableCertificates,
   getEnrollment,
+  getEnrollmentCompetencyAttainment,
   getEnrollmentCount,
   getEnrollmentFeedback,
   getEnrollmentGradeBook,
@@ -870,6 +872,7 @@ import {
   updateTrainingBranch1,
   updateTrainingProgram,
   updateUser,
+  upgradeCourseRubric,
   uploadAssignmentAttachment,
   uploadCertificatePdf,
   uploadClassPromotionalVideo,
@@ -1312,6 +1315,9 @@ import type {
   CreateRubricScoringLevelsBatchData,
   CreateRubricScoringLevelsBatchError,
   CreateRubricScoringLevelsBatchResponse,
+  CreateRubricVersionData,
+  CreateRubricVersionError,
+  CreateRubricVersionResponse,
   CreateRuleData,
   CreateRuleError,
   CreateRuleResponse,
@@ -1931,6 +1937,9 @@ import type {
   GetDownloadableCertificatesData,
   GetDownloadableCertificatesError,
   GetDownloadableCertificatesResponse,
+  GetEnrollmentCompetencyAttainmentData,
+  GetEnrollmentCompetencyAttainmentError,
+  GetEnrollmentCompetencyAttainmentResponse,
   GetEnrollmentCountData,
   GetEnrollmentCountError,
   GetEnrollmentCountResponse,
@@ -3443,6 +3452,9 @@ import type {
   UpdateUserData,
   UpdateUserError,
   UpdateUserResponse,
+  UpgradeCourseRubricData,
+  UpgradeCourseRubricError,
+  UpgradeCourseRubricResponse,
   UploadAssignmentAttachmentData,
   UploadAssignmentAttachmentError,
   UploadAssignmentAttachmentResponse,
@@ -10590,6 +10602,35 @@ export const createAssessmentRubricMutation = (
   return mutationOptions;
 };
 
+/**
+ * Create the next version of a rubric
+ *
+ * A rubric that graded work or a published course refers to is frozen. This creates the next version: a new rubric in the same family with the criteria, scoring levels and matrix cells copied, ready to edit. The current version then points at it and leaves listings. Only the latest version can be continued (409 otherwise). Courses move to the new version with POST /api/v1/courses/{courseUuid}/rubrics/{rubricUuid}/upgrade.
+ */
+export const createRubricVersionMutation = (
+  options?: Partial<Options<CreateRubricVersionData>>
+): UseMutationOptions<
+  CreateRubricVersionResponse,
+  CreateRubricVersionError,
+  Options<CreateRubricVersionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    CreateRubricVersionResponse,
+    CreateRubricVersionError,
+    Options<CreateRubricVersionData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await createRubricVersion({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const getScoringLevelsByRubricQueryKey = (options: Options<GetScoringLevelsByRubricData>) =>
   createQueryKey('getScoringLevelsByRubric', options);
 
@@ -16401,6 +16442,42 @@ export const associateRubricMutation = (
   > = {
     mutationFn: async fnOptions => {
       const { data } = await associateRubric({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Move a course to a rubric's latest version
+ *
+ * Re-points the course from the given rubric version to the latest version of its family: the
+ * competencies, assessment components and line items that list it, the task criteria selections
+ * and competency evidence that name its criteria (matched by position, then by name; a row whose
+ * criterion no longer exists is dropped and counted), and the course's rubric associations.
+ * Evaluations already recorded keep the version they were graded against. Course owner only;
+ * 409 when the rubric is already the latest. On a live, approved course the change lands on the
+ * course's draft and goes through review like any other edit.
+ *
+ */
+export const upgradeCourseRubricMutation = (
+  options?: Partial<Options<UpgradeCourseRubricData>>
+): UseMutationOptions<
+  UpgradeCourseRubricResponse,
+  UpgradeCourseRubricError,
+  Options<UpgradeCourseRubricData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    UpgradeCourseRubricResponse,
+    UpgradeCourseRubricError,
+    Options<UpgradeCourseRubricData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await upgradeCourseRubric({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -30697,6 +30774,36 @@ export const getProgressReportOptions = (options: Options<GetProgressReportData>
       return data;
     },
     queryKey: getProgressReportQueryKey(options),
+  });
+
+export const getEnrollmentCompetencyAttainmentQueryKey = (
+  options: Options<GetEnrollmentCompetencyAttainmentData>
+) => createQueryKey('getEnrollmentCompetencyAttainment', options);
+
+/**
+ * Get enrollment competency attainment
+ *
+ * Where the learner stands on each competency of the course: the rules, the evidence its tasks have produced so far and the decision (attained, not attained, insufficient evidence).
+ */
+export const getEnrollmentCompetencyAttainmentOptions = (
+  options: Options<GetEnrollmentCompetencyAttainmentData>
+) =>
+  queryOptions<
+    GetEnrollmentCompetencyAttainmentResponse,
+    GetEnrollmentCompetencyAttainmentError,
+    GetEnrollmentCompetencyAttainmentResponse,
+    ReturnType<typeof getEnrollmentCompetencyAttainmentQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getEnrollmentCompetencyAttainment({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getEnrollmentCompetencyAttainmentQueryKey(options),
   });
 
 export const getCourseEnrollmentsQueryKey = (options: Options<GetCourseEnrollmentsData>) =>

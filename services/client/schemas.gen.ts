@@ -1309,6 +1309,12 @@ export const AssessmentRubricSchema = {
       example: 240,
       minimum: 0,
     },
+    locked: {
+      type: 'boolean',
+      description:
+        "**[READ-ONLY]** Whether the rubric's criteria, levels and cells are frozen because graded work or a published course refers to it. Changes then go into a new version.",
+      readOnly: true,
+    },
     created_date: {
       type: 'string',
       format: 'date-time',
@@ -1337,6 +1343,31 @@ export const AssessmentRubricSchema = {
       description:
         '**[READ-ONLY]** Email or username of the user who last modified this rubric. Used for audit trails.',
       example: 'creator@sarafrika.com',
+      readOnly: true,
+    },
+    family_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description: '**[READ-ONLY]** Shared by every version of the rubric.',
+      readOnly: true,
+    },
+    version_number: {
+      type: 'integer',
+      format: 'int32',
+      description: '**[READ-ONLY]** 1 for the first version, counting up within the family.',
+      readOnly: true,
+    },
+    superseded_by_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description: '**[READ-ONLY]** The next version, once one was created; null on the latest.',
+      readOnly: true,
+    },
+    latest_version_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description:
+        "**[READ-ONLY]** The family's latest version when this is not it; null otherwise.",
       readOnly: true,
     },
     is_published: {
@@ -7420,6 +7451,41 @@ export const CourseLearningOutcomesRequestCompetencySchema = {
       maxItems: 20,
       minItems: 0,
     },
+    attainment_threshold_percentage: {
+      type: 'number',
+      description:
+        '**[OPTIONAL]** Evidence score, in percent, at or above which the competency is attained. 70 when omitted.',
+      example: 70,
+      maximum: 100,
+      minimum: 0,
+    },
+    minimum_qualifying_tasks: {
+      type: 'integer',
+      format: 'int32',
+      description:
+        '**[OPTIONAL]** Distinct tasks that must have graded evidence before the competency is decided. 1 when omitted.',
+      example: 1,
+      maximum: 100,
+      minimum: 1,
+    },
+    evidence_aggregation: {
+      $ref: '#/components/schemas/EvidenceAggregationEnum',
+    },
+    required_for_completion: {
+      type: 'boolean',
+      description:
+        '**[OPTIONAL]** Whether a learner must attain the competency to pass the course. True when omitted.',
+    },
+    final_evidence_required: {
+      type: 'boolean',
+      description:
+        '**[OPTIONAL]** Whether at least one graded piece of evidence must come from a final assessment. False when omitted.',
+    },
+    wallet_eligible: {
+      type: 'boolean',
+      description:
+        '**[OPTIONAL]** Whether an attained competency may go to the skills wallet. True when omitted.',
+    },
   },
   required: ['name'],
 } as const;
@@ -7545,6 +7611,33 @@ export const CourseLearningOutcomeCompetencySchema = {
       },
       readOnly: true,
     },
+    attainment_threshold_percentage: {
+      type: 'number',
+      description: 'Evidence score, in percent, at or above which the competency is attained.',
+      example: 70,
+    },
+    minimum_qualifying_tasks: {
+      type: 'integer',
+      format: 'int32',
+      description:
+        'Distinct tasks that must have graded evidence before the competency is decided.',
+      example: 1,
+    },
+    evidence_aggregation: {
+      $ref: '#/components/schemas/EvidenceAggregationEnum',
+    },
+    required_for_completion: {
+      type: 'boolean',
+      description: 'A learner must attain the competency to pass the course.',
+    },
+    final_evidence_required: {
+      type: 'boolean',
+      description: 'At least one graded piece of evidence must come from a final assessment.',
+    },
+    wallet_eligible: {
+      type: 'boolean',
+      description: "An attained competency may go to the learner's skills wallet.",
+    },
     display_order: {
       type: 'integer',
       format: 'int32',
@@ -7563,6 +7656,19 @@ export const CourseLearningOutcomeRubricSchema = {
     },
     title: {
       type: 'string',
+    },
+    version_number: {
+      type: 'integer',
+      format: 'int32',
+      description: "**[READ-ONLY]** The linked version's number.",
+      readOnly: true,
+    },
+    latest_version_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description:
+        '**[READ-ONLY]** A newer version of the rubric when one exists; upgrade the course with POST /courses/{uuid}/rubrics/{rubricUuid}/upgrade.',
+      readOnly: true,
     },
   },
 } as const;
@@ -8712,6 +8818,16 @@ export const CourseAssessmentLineItemSchema = {
       maxItems: 50,
       minItems: 0,
     },
+    evidence: {
+      type: 'array',
+      description:
+        "**[OPTIONAL]** The competency evidence this task produces: per row a competency and its source, one of the task's rubric criteria or the task's own mark, with an evidence weight. Omit to leave the mapping as it is; send [] to clear it.",
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentLineItemEvidence',
+      },
+      maxItems: 100,
+      minItems: 0,
+    },
     created_date: {
       type: 'string',
       format: 'date-time',
@@ -8779,6 +8895,63 @@ export const CourseAssessmentLineItemCriterionSchema = {
     },
   },
   required: ['criteria_uuid', 'rubric_uuid', 'weight_percentage'],
+} as const;
+
+export const CourseAssessmentLineItemEvidenceSchema = {
+  type: 'object',
+  description:
+    "A competency the task evidences, from one of its rubric criteria or from the task's own mark, with the weight that evidence carries for the competency",
+  properties: {
+    competency_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description: "**[REQUIRED]** The competency, one of the course's outcome competencies.",
+    },
+    competency_name: {
+      type: 'string',
+      description: "**[READ-ONLY]** The competency's name.",
+      readOnly: true,
+    },
+    rubric_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description:
+        "**[READ-ONLY]** The rubric the criterion belongs to; null when the task's own mark is the evidence.",
+      readOnly: true,
+    },
+    criteria_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description:
+        "**[OPTIONAL]** The criterion whose rating is the evidence; one of the task's rubric criteria (and, when the task selects criteria, one of those). Omit to use the task's own mark.",
+    },
+    criteria_name: {
+      type: 'string',
+      description: "**[READ-ONLY]** The criterion's name.",
+      readOnly: true,
+    },
+    evidence_weight: {
+      type: 'number',
+      description:
+        "**[OPTIONAL]** Relative weight among the competency's evidence under weighted aggregation. Positive; 1 when omitted.",
+      example: 1,
+      minimum: 0.01,
+    },
+    counts_as_final: {
+      type: 'boolean',
+      description: '**[OPTIONAL]** Whether this is final-assessment evidence. False when omitted.',
+    },
+    display_order: {
+      type: 'integer',
+      format: 'int32',
+      description: "**[READ-ONLY]** Position in the task's list, from 1.",
+      readOnly: true,
+    },
+    final: {
+      type: 'boolean',
+    },
+  },
+  required: ['competency_uuid'],
 } as const;
 
 export const CourseEvaluationPlanSchema = {
@@ -18009,6 +18182,79 @@ export const CourseTrainingApplicationDecisionRequestSchema = {
       description: 'Optional notes captured alongside the decision.',
       maxLength: 2000,
       minLength: 0,
+    },
+  },
+} as const;
+
+export const ApiResponseCourseRubricUpgradeSchema = {
+  type: 'object',
+  properties: {
+    success: {
+      type: 'boolean',
+    },
+    data: {
+      $ref: '#/components/schemas/CourseRubricUpgrade',
+    },
+    message: {
+      type: 'string',
+    },
+    error: {},
+  },
+} as const;
+
+export const CourseRubricUpgradeSchema = {
+  type: 'object',
+  description: 'The result of re-pointing a course from one rubric version to the latest',
+  properties: {
+    course_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description: 'The course that was changed: the draft, on a live course with a pending edit.',
+    },
+    from_rubric_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    from_version: {
+      type: 'integer',
+      format: 'int32',
+    },
+    to_rubric_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    to_version: {
+      type: 'integer',
+      format: 'int32',
+    },
+    competencies: {
+      type: 'integer',
+      format: 'int32',
+      description: 'Competencies whose rubric list now names the new version.',
+    },
+    components: {
+      type: 'integer',
+      format: 'int32',
+    },
+    line_items: {
+      type: 'integer',
+      format: 'int32',
+    },
+    criteria_rows: {
+      type: 'integer',
+      format: 'int32',
+      description: 'Task criteria selections moved to the matching criterion of the new version.',
+    },
+    evidence_rows: {
+      type: 'integer',
+      format: 'int32',
+      description: 'Competency evidence rows moved to the matching criterion of the new version.',
+    },
+    dropped_rows: {
+      type: 'integer',
+      format: 'int32',
+      description:
+        'Selection and evidence rows dropped because the new version has no matching criterion.',
     },
   },
 } as const;
@@ -30029,6 +30275,125 @@ export const ApiResponseListCourseEnrollmentFeedbackSchema = {
   },
 } as const;
 
+export const ApiResponseListCourseCompetencyAttainmentSchema = {
+  type: 'object',
+  properties: {
+    success: {
+      type: 'boolean',
+    },
+    data: {
+      type: 'array',
+      items: {
+        $ref: '#/components/schemas/CourseCompetencyAttainment',
+      },
+    },
+    message: {
+      type: 'string',
+    },
+    error: {},
+  },
+} as const;
+
+export const CourseCompetencyAttainmentSchema = {
+  type: 'object',
+  description:
+    "A learner's standing on one competency: the rules, the evidence gathered so far and the decision",
+  properties: {
+    competency_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    competency_name: {
+      type: 'string',
+    },
+    outcome_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    outcome_description: {
+      type: 'string',
+    },
+    attainment_threshold_percentage: {
+      type: 'number',
+    },
+    minimum_qualifying_tasks: {
+      type: 'integer',
+      format: 'int32',
+    },
+    evidence_aggregation: {
+      $ref: '#/components/schemas/EvidenceAggregationEnum',
+    },
+    required_for_completion: {
+      type: 'boolean',
+    },
+    final_evidence_required: {
+      type: 'boolean',
+    },
+    wallet_eligible: {
+      type: 'boolean',
+    },
+    score_percentage: {
+      type: 'number',
+      description: 'The aggregated evidence score, in percent; null until any evidence is graded.',
+    },
+    qualifying_tasks: {
+      type: 'integer',
+      format: 'int32',
+      description: 'Distinct tasks with graded evidence for the competency.',
+    },
+    final_evidence_present: {
+      type: 'boolean',
+    },
+    status: {
+      $ref: '#/components/schemas/StatusEnum29',
+    },
+    evidence: {
+      type: 'array',
+      items: {
+        $ref: '#/components/schemas/CourseCompetencyAttainmentEvidence',
+      },
+    },
+  },
+} as const;
+
+export const CourseCompetencyAttainmentEvidenceSchema = {
+  type: 'object',
+  properties: {
+    line_item_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    line_item_title: {
+      type: 'string',
+    },
+    rubric_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    criteria_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    criteria_name: {
+      type: 'string',
+    },
+    evidence_weight: {
+      type: 'number',
+    },
+    counts_as_final: {
+      type: 'boolean',
+    },
+    percentage: {
+      type: 'number',
+      description: "The learner's result on this evidence, in percent; null until graded.",
+    },
+    graded_at: {
+      type: 'string',
+      format: 'date-time',
+    },
+  },
+} as const;
+
 export const ApiResponsePagedDTOCourseEnrollmentSchema = {
   type: 'object',
   properties: {
@@ -31400,7 +31765,7 @@ export const ClassProgrammeProgressSchema = {
   description: 'Programme marks and skill levels for the learners of one programme class',
   properties: {
     status: {
-      $ref: '#/components/schemas/StatusEnum29',
+      $ref: '#/components/schemas/StatusEnum30',
     },
     class_definition_uuid: {
       type: 'string',
@@ -35127,6 +35492,12 @@ export const ProvidedByEnumSchema = {
   example: 'organisation',
 } as const;
 
+export const EvidenceAggregationEnumSchema = {
+  type: 'string',
+  description: '**[OPTIONAL]** weighted (default), mean or latest.',
+  enum: ['weighted', 'mean', 'latest'],
+} as const;
+
 export const StatusEnum8Schema = {
   type: 'string',
   description: '**[READ-ONLY]** Current status of the application.',
@@ -35847,6 +36218,11 @@ export const ResultStatusEnumSchema = {
 } as const;
 
 export const StatusEnum29Schema = {
+  type: 'string',
+  enum: ['ATTAINED', 'NOT_ATTAINED', 'INSUFFICIENT_EVIDENCE', 'NO_EVIDENCE_MAPPED'],
+} as const;
+
+export const StatusEnum30Schema = {
   type: 'string',
   description:
     'READY with data; NO_PROGRAMME or PROGRAMME_CHOICE_REQUIRED with empty skills and learners',
@@ -39619,6 +39995,46 @@ export const CourseLearningOutcomeCompetencyWritableSchema = {
         format: 'uuid',
       },
     },
+    attainment_threshold_percentage: {
+      type: 'number',
+      description: 'Evidence score, in percent, at or above which the competency is attained.',
+      example: 70,
+    },
+    minimum_qualifying_tasks: {
+      type: 'integer',
+      format: 'int32',
+      description:
+        'Distinct tasks that must have graded evidence before the competency is decided.',
+      example: 1,
+    },
+    evidence_aggregation: {
+      $ref: '#/components/schemas/EvidenceAggregationEnum',
+    },
+    required_for_completion: {
+      type: 'boolean',
+      description: 'A learner must attain the competency to pass the course.',
+    },
+    final_evidence_required: {
+      type: 'boolean',
+      description: 'At least one graded piece of evidence must come from a final assessment.',
+    },
+    wallet_eligible: {
+      type: 'boolean',
+      description: "An attained competency may go to the learner's skills wallet.",
+    },
+  },
+} as const;
+
+export const CourseLearningOutcomeRubricWritableSchema = {
+  type: 'object',
+  properties: {
+    uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    title: {
+      type: 'string',
+    },
   },
 } as const;
 
@@ -40275,6 +40691,16 @@ export const CourseAssessmentLineItemWritableSchema = {
       maxItems: 50,
       minItems: 0,
     },
+    evidence: {
+      type: 'array',
+      description:
+        "**[OPTIONAL]** The competency evidence this task produces: per row a competency and its source, one of the task's rubric criteria or the task's own mark, with an evidence weight. Omit to leave the mapping as it is; send [] to clear it.",
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentLineItemEvidenceWritable',
+      },
+      maxItems: 100,
+      minItems: 0,
+    },
   },
   required: ['item_type', 'title'],
 } as const;
@@ -40303,6 +40729,40 @@ export const CourseAssessmentLineItemCriterionWritableSchema = {
     },
   },
   required: ['criteria_uuid', 'rubric_uuid', 'weight_percentage'],
+} as const;
+
+export const CourseAssessmentLineItemEvidenceWritableSchema = {
+  type: 'object',
+  description:
+    "A competency the task evidences, from one of its rubric criteria or from the task's own mark, with the weight that evidence carries for the competency",
+  properties: {
+    competency_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description: "**[REQUIRED]** The competency, one of the course's outcome competencies.",
+    },
+    criteria_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description:
+        "**[OPTIONAL]** The criterion whose rating is the evidence; one of the task's rubric criteria (and, when the task selects criteria, one of those). Omit to use the task's own mark.",
+    },
+    evidence_weight: {
+      type: 'number',
+      description:
+        "**[OPTIONAL]** Relative weight among the competency's evidence under weighted aggregation. Positive; 1 when omitted.",
+      example: 1,
+      minimum: 0.01,
+    },
+    counts_as_final: {
+      type: 'boolean',
+      description: '**[OPTIONAL]** Whether this is final-assessment evidence. False when omitted.',
+    },
+    final: {
+      type: 'boolean',
+    },
+  },
+  required: ['competency_uuid'],
 } as const;
 
 export const CourseEvaluationPlanWritableSchema = {

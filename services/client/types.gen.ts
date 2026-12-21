@@ -647,6 +647,10 @@ export type AssessmentRubric = {
    */
   min_passing_score?: number;
   /**
+   * **[READ-ONLY]** Whether the rubric's criteria, levels and cells are frozen because graded work or a published course refers to it. Changes then go into a new version.
+   */
+  readonly locked?: boolean;
+  /**
    * **[READ-ONLY]** Timestamp when the rubric was created. Automatically set by the system.
    */
   readonly created_date?: Date;
@@ -662,6 +666,22 @@ export type AssessmentRubric = {
    * **[READ-ONLY]** Email or username of the user who last modified this rubric. Used for audit trails.
    */
   readonly updated_by?: string;
+  /**
+   * **[READ-ONLY]** Shared by every version of the rubric.
+   */
+  readonly family_uuid?: string;
+  /**
+   * **[READ-ONLY]** 1 for the first version, counting up within the family.
+   */
+  readonly version_number?: number;
+  /**
+   * **[READ-ONLY]** The next version, once one was created; null on the latest.
+   */
+  readonly superseded_by_uuid?: string;
+  /**
+   * **[READ-ONLY]** The family's latest version when this is not it; null otherwise.
+   */
+  readonly latest_version_uuid?: string;
   /**
    * **[READ-ONLY]** Indicates if the rubric is published and available for use.
    */
@@ -3592,6 +3612,27 @@ export type CourseLearningOutcomesRequestCompetency = {
    * **[OPTIONAL]** Rubrics that evidence the competency, in order. Omit or [] for none.
    */
   rubric_uuids?: Array<string>;
+  /**
+   * **[OPTIONAL]** Evidence score, in percent, at or above which the competency is attained. 70 when omitted.
+   */
+  attainment_threshold_percentage?: number;
+  /**
+   * **[OPTIONAL]** Distinct tasks that must have graded evidence before the competency is decided. 1 when omitted.
+   */
+  minimum_qualifying_tasks?: number;
+  evidence_aggregation?: EvidenceAggregationEnum;
+  /**
+   * **[OPTIONAL]** Whether a learner must attain the competency to pass the course. True when omitted.
+   */
+  required_for_completion?: boolean;
+  /**
+   * **[OPTIONAL]** Whether at least one graded piece of evidence must come from a final assessment. False when omitted.
+   */
+  final_evidence_required?: boolean;
+  /**
+   * **[OPTIONAL]** Whether an attained competency may go to the skills wallet. True when omitted.
+   */
+  wallet_eligible?: boolean;
 };
 
 export type CourseLearningOutcomesRequestItem = {
@@ -3663,6 +3704,27 @@ export type CourseLearningOutcomeCompetency = {
    */
   readonly rubrics?: Array<CourseLearningOutcomeRubric>;
   /**
+   * Evidence score, in percent, at or above which the competency is attained.
+   */
+  attainment_threshold_percentage?: number;
+  /**
+   * Distinct tasks that must have graded evidence before the competency is decided.
+   */
+  minimum_qualifying_tasks?: number;
+  evidence_aggregation?: EvidenceAggregationEnum;
+  /**
+   * A learner must attain the competency to pass the course.
+   */
+  required_for_completion?: boolean;
+  /**
+   * At least one graded piece of evidence must come from a final assessment.
+   */
+  final_evidence_required?: boolean;
+  /**
+   * An attained competency may go to the learner's skills wallet.
+   */
+  wallet_eligible?: boolean;
+  /**
    * **[READ-ONLY]** Position under the outcome, from 1.
    */
   readonly display_order?: number;
@@ -3671,6 +3733,14 @@ export type CourseLearningOutcomeCompetency = {
 export type CourseLearningOutcomeRubric = {
   uuid?: string;
   title?: string;
+  /**
+   * **[READ-ONLY]** The linked version's number.
+   */
+  readonly version_number?: number;
+  /**
+   * **[READ-ONLY]** A newer version of the rubric when one exists; upgrade the course with POST /courses/{uuid}/rubrics/{rubricUuid}/upgrade.
+   */
+  readonly latest_version_uuid?: string;
 };
 
 export type ApiResponseCourseTrainingRequirement = {
@@ -4215,6 +4285,10 @@ export type CourseAssessmentLineItem = {
    * **[OPTIONAL]** The criteria this task is marked on, picked from its rubrics, each with its share of the task's mark (adding up to 100). Absent on write keeps the current selection; an empty list clears it, so the task is marked on every criterion of its rubrics, equally.
    */
   criteria?: Array<CourseAssessmentLineItemCriterion>;
+  /**
+   * **[OPTIONAL]** The competency evidence this task produces: per row a competency and its source, one of the task's rubric criteria or the task's own mark, with an evidence weight. Omit to leave the mapping as it is; send [] to clear it.
+   */
+  evidence?: Array<CourseAssessmentLineItemEvidence>;
   readonly created_date?: Date;
   readonly created_by?: string;
   readonly updated_date?: Date;
@@ -4250,6 +4324,45 @@ export type CourseAssessmentLineItemCriterion = {
    * **[READ-ONLY]** Position in the task's list, from 1.
    */
   readonly display_order?: number;
+};
+
+/**
+ * A competency the task evidences, from one of its rubric criteria or from the task's own mark, with the weight that evidence carries for the competency
+ */
+export type CourseAssessmentLineItemEvidence = {
+  /**
+   * **[REQUIRED]** The competency, one of the course's outcome competencies.
+   */
+  competency_uuid: string;
+  /**
+   * **[READ-ONLY]** The competency's name.
+   */
+  readonly competency_name?: string;
+  /**
+   * **[READ-ONLY]** The rubric the criterion belongs to; null when the task's own mark is the evidence.
+   */
+  readonly rubric_uuid?: string;
+  /**
+   * **[OPTIONAL]** The criterion whose rating is the evidence; one of the task's rubric criteria (and, when the task selects criteria, one of those). Omit to use the task's own mark.
+   */
+  criteria_uuid?: string;
+  /**
+   * **[READ-ONLY]** The criterion's name.
+   */
+  readonly criteria_name?: string;
+  /**
+   * **[OPTIONAL]** Relative weight among the competency's evidence under weighted aggregation. Positive; 1 when omitted.
+   */
+  evidence_weight?: number;
+  /**
+   * **[OPTIONAL]** Whether this is final-assessment evidence. False when omitted.
+   */
+  counts_as_final?: boolean;
+  /**
+   * **[READ-ONLY]** Position in the task's list, from 1.
+   */
+  readonly display_order?: number;
+  final?: boolean;
 };
 
 /**
@@ -8990,6 +9103,45 @@ export type CourseTrainingApplicationDecisionRequest = {
    * Optional notes captured alongside the decision.
    */
   review_notes?: string | null;
+};
+
+export type ApiResponseCourseRubricUpgrade = {
+  success?: boolean;
+  data?: CourseRubricUpgrade;
+  message?: string;
+  error?: unknown;
+};
+
+/**
+ * The result of re-pointing a course from one rubric version to the latest
+ */
+export type CourseRubricUpgrade = {
+  /**
+   * The course that was changed: the draft, on a live course with a pending edit.
+   */
+  course_uuid?: string;
+  from_rubric_uuid?: string;
+  from_version?: number;
+  to_rubric_uuid?: string;
+  to_version?: number;
+  /**
+   * Competencies whose rubric list now names the new version.
+   */
+  competencies?: number;
+  components?: number;
+  line_items?: number;
+  /**
+   * Task criteria selections moved to the matching criterion of the new version.
+   */
+  criteria_rows?: number;
+  /**
+   * Competency evidence rows moved to the matching criterion of the new version.
+   */
+  evidence_rows?: number;
+  /**
+   * Selection and evidence rows dropped because the new version has no matching criterion.
+   */
+  dropped_rows?: number;
 };
 
 /**
@@ -15266,6 +15418,55 @@ export type ApiResponseListCourseEnrollmentFeedback = {
   error?: unknown;
 };
 
+export type ApiResponseListCourseCompetencyAttainment = {
+  success?: boolean;
+  data?: Array<CourseCompetencyAttainment>;
+  message?: string;
+  error?: unknown;
+};
+
+/**
+ * A learner's standing on one competency: the rules, the evidence gathered so far and the decision
+ */
+export type CourseCompetencyAttainment = {
+  competency_uuid?: string;
+  competency_name?: string;
+  outcome_uuid?: string;
+  outcome_description?: string;
+  attainment_threshold_percentage?: number;
+  minimum_qualifying_tasks?: number;
+  evidence_aggregation?: EvidenceAggregationEnum;
+  required_for_completion?: boolean;
+  final_evidence_required?: boolean;
+  wallet_eligible?: boolean;
+  /**
+   * The aggregated evidence score, in percent; null until any evidence is graded.
+   */
+  score_percentage?: number;
+  /**
+   * Distinct tasks with graded evidence for the competency.
+   */
+  qualifying_tasks?: number;
+  final_evidence_present?: boolean;
+  status?: StatusEnum29;
+  evidence?: Array<CourseCompetencyAttainmentEvidence>;
+};
+
+export type CourseCompetencyAttainmentEvidence = {
+  line_item_uuid?: string;
+  line_item_title?: string;
+  rubric_uuid?: string;
+  criteria_uuid?: string;
+  criteria_name?: string;
+  evidence_weight?: number;
+  counts_as_final?: boolean;
+  /**
+   * The learner's result on this evidence, in percent; null until graded.
+   */
+  percentage?: number;
+  graded_at?: Date;
+};
+
 export type ApiResponsePagedDtoCourseEnrollment = {
   success?: boolean;
   data?: PagedDtoCourseEnrollment;
@@ -15833,7 +16034,7 @@ export type ClassProgrammeOption = {
  * Programme marks and skill levels for the learners of one programme class
  */
 export type ClassProgrammeProgress = {
-  status?: StatusEnum29;
+  status?: StatusEnum30;
   class_definition_uuid?: string;
   /**
    * Null unless status is READY
@@ -18307,6 +18508,21 @@ export const ProvidedByEnum = {
 export type ProvidedByEnum = (typeof ProvidedByEnum)[keyof typeof ProvidedByEnum];
 
 /**
+ * **[OPTIONAL]** weighted (default), mean or latest.
+ */
+export const EvidenceAggregationEnum = {
+  WEIGHTED: 'weighted',
+  MEAN: 'mean',
+  LATEST: 'latest',
+} as const;
+
+/**
+ * **[OPTIONAL]** weighted (default), mean or latest.
+ */
+export type EvidenceAggregationEnum =
+  (typeof EvidenceAggregationEnum)[keyof typeof EvidenceAggregationEnum];
+
+/**
  * **[READ-ONLY]** Current status of the application.
  */
 export const StatusEnum8 = {
@@ -19448,10 +19664,19 @@ export const ResultStatusEnum = {
  */
 export type ResultStatusEnum = (typeof ResultStatusEnum)[keyof typeof ResultStatusEnum];
 
+export const StatusEnum29 = {
+  ATTAINED: 'ATTAINED',
+  NOT_ATTAINED: 'NOT_ATTAINED',
+  INSUFFICIENT_EVIDENCE: 'INSUFFICIENT_EVIDENCE',
+  NO_EVIDENCE_MAPPED: 'NO_EVIDENCE_MAPPED',
+} as const;
+
+export type StatusEnum29 = (typeof StatusEnum29)[keyof typeof StatusEnum29];
+
 /**
  * READY with data; NO_PROGRAMME or PROGRAMME_CHOICE_REQUIRED with empty skills and learners
  */
-export const StatusEnum29 = {
+export const StatusEnum30 = {
   READY: 'READY',
   NO_PROGRAMME: 'NO_PROGRAMME',
   PROGRAMME_CHOICE_REQUIRED: 'PROGRAMME_CHOICE_REQUIRED',
@@ -19460,7 +19685,7 @@ export const StatusEnum29 = {
 /**
  * READY with data; NO_PROGRAMME or PROGRAMME_CHOICE_REQUIRED with empty skills and learners
  */
-export type StatusEnum29 = (typeof StatusEnum29)[keyof typeof StatusEnum29];
+export type StatusEnum30 = (typeof StatusEnum30)[keyof typeof StatusEnum30];
 
 /**
  * Status of the instructor's existing application, when they have one
@@ -21187,6 +21412,32 @@ export type CourseLearningOutcomeCompetencyWritable = {
    * Rubrics that evidence the competency, in order. Together across the course's outcomes these are the course's master rubric: the only rubrics an assessment component or line item may newly attach.
    */
   rubric_uuids?: Array<string>;
+  /**
+   * Evidence score, in percent, at or above which the competency is attained.
+   */
+  attainment_threshold_percentage?: number;
+  /**
+   * Distinct tasks that must have graded evidence before the competency is decided.
+   */
+  minimum_qualifying_tasks?: number;
+  evidence_aggregation?: EvidenceAggregationEnum;
+  /**
+   * A learner must attain the competency to pass the course.
+   */
+  required_for_completion?: boolean;
+  /**
+   * At least one graded piece of evidence must come from a final assessment.
+   */
+  final_evidence_required?: boolean;
+  /**
+   * An attained competency may go to the learner's skills wallet.
+   */
+  wallet_eligible?: boolean;
+};
+
+export type CourseLearningOutcomeRubricWritable = {
+  uuid?: string;
+  title?: string;
 };
 
 export type ApiResponseCourseTrainingRequirementWritable = {
@@ -21466,6 +21717,10 @@ export type CourseAssessmentLineItemWritable = {
    * **[OPTIONAL]** The criteria this task is marked on, picked from its rubrics, each with its share of the task's mark (adding up to 100). Absent on write keeps the current selection; an empty list clears it, so the task is marked on every criterion of its rubrics, equally.
    */
   criteria?: Array<CourseAssessmentLineItemCriterionWritable>;
+  /**
+   * **[OPTIONAL]** The competency evidence this task produces: per row a competency and its source, one of the task's rubric criteria or the task's own mark, with an evidence weight. Omit to leave the mapping as it is; send [] to clear it.
+   */
+  evidence?: Array<CourseAssessmentLineItemEvidenceWritable>;
 };
 
 /**
@@ -21484,6 +21739,29 @@ export type CourseAssessmentLineItemCriterionWritable = {
    * **[REQUIRED]** Share of the task's mark, in percent. A task's criteria add up to 100.
    */
   weight_percentage: number;
+};
+
+/**
+ * A competency the task evidences, from one of its rubric criteria or from the task's own mark, with the weight that evidence carries for the competency
+ */
+export type CourseAssessmentLineItemEvidenceWritable = {
+  /**
+   * **[REQUIRED]** The competency, one of the course's outcome competencies.
+   */
+  competency_uuid: string;
+  /**
+   * **[OPTIONAL]** The criterion whose rating is the evidence; one of the task's rubric criteria (and, when the task selects criteria, one of those). Omit to use the task's own mark.
+   */
+  criteria_uuid?: string;
+  /**
+   * **[OPTIONAL]** Relative weight among the competency's evidence under weighted aggregation. Positive; 1 when omitted.
+   */
+  evidence_weight?: number;
+  /**
+   * **[OPTIONAL]** Whether this is final-assessment evidence. False when omitted.
+   */
+  counts_as_final?: boolean;
+  final?: boolean;
 };
 
 /**
@@ -34064,6 +34342,38 @@ export type CreateAssessmentRubricResponses = {
 export type CreateAssessmentRubricResponse =
   CreateAssessmentRubricResponses[keyof CreateAssessmentRubricResponses];
 
+export type CreateRubricVersionData = {
+  body?: never;
+  path: {
+    uuid: string;
+  };
+  query?: never;
+  url: '/api/v1/rubrics/{uuid}/versions';
+};
+
+export type CreateRubricVersionErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type CreateRubricVersionError = CreateRubricVersionErrors[keyof CreateRubricVersionErrors];
+
+export type CreateRubricVersionResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseAssessmentRubric;
+};
+
+export type CreateRubricVersionResponse =
+  CreateRubricVersionResponses[keyof CreateRubricVersionResponses];
+
 export type GetScoringLevelsByRubricData = {
   body?: never;
   path: {
@@ -39859,6 +40169,39 @@ export type AssociateRubricResponses = {
 };
 
 export type AssociateRubricResponse = AssociateRubricResponses[keyof AssociateRubricResponses];
+
+export type UpgradeCourseRubricData = {
+  body?: never;
+  path: {
+    courseUuid: string;
+    rubricUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/rubrics/{rubricUuid}/upgrade';
+};
+
+export type UpgradeCourseRubricErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type UpgradeCourseRubricError = UpgradeCourseRubricErrors[keyof UpgradeCourseRubricErrors];
+
+export type UpgradeCourseRubricResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseCourseRubricUpgrade;
+};
+
+export type UpgradeCourseRubricResponse =
+  UpgradeCourseRubricResponses[keyof UpgradeCourseRubricResponses];
 
 export type GetCourseReviewsData = {
   body?: never;
@@ -52230,6 +52573,40 @@ export type GetProgressReportResponses = {
 
 export type GetProgressReportResponse =
   GetProgressReportResponses[keyof GetProgressReportResponses];
+
+export type GetEnrollmentCompetencyAttainmentData = {
+  body?: never;
+  path: {
+    courseUuid: string;
+    enrollmentUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/gradebook/enrollments/{enrollmentUuid}/competencies';
+};
+
+export type GetEnrollmentCompetencyAttainmentErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type GetEnrollmentCompetencyAttainmentError =
+  GetEnrollmentCompetencyAttainmentErrors[keyof GetEnrollmentCompetencyAttainmentErrors];
+
+export type GetEnrollmentCompetencyAttainmentResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseListCourseCompetencyAttainment;
+};
+
+export type GetEnrollmentCompetencyAttainmentResponse =
+  GetEnrollmentCompetencyAttainmentResponses[keyof GetEnrollmentCompetencyAttainmentResponses];
 
 export type GetCourseEnrollmentsData = {
   body?: never;
