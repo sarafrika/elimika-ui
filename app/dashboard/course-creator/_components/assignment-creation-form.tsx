@@ -1,9 +1,5 @@
 'use client';
 
-import { getErrorMessage } from '@/lib/error-utils';
-
-import { RubricCombobox } from './rubric-combobox';
-import { SimpleEditor } from '@/components/tiptap-templates/simple/simple-editor-lazy';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -17,6 +13,8 @@ import {
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { SimpleEditor } from '@/components/tiptap-templates/simple/simple-editor-lazy';
+import { getErrorMessage } from '@/lib/error-utils';
 import { Button } from '../../../../components/ui/button';
 import { DeleteConfirmationDialog } from '../../../../components/ui/delete-confirmation-dialog';
 import { Input } from '../../../../components/ui/input';
@@ -34,10 +32,10 @@ import { useCourseCreator } from '../../../../context/course-creator-context';
 import { cn } from '../../../../lib/utils';
 import {
   deleteAssignmentAttachmentMutation,
+  getAssessmentRubricByUuidOptions,
   getAssignmentAttachmentsOptions,
   getAssignmentAttachmentsQueryKey,
   getAssignmentByUuidOptions,
-  getAssessmentRubricByUuidOptions,
   uploadAssignmentAttachmentMutation,
 } from '../../../../services/client/@tanstack/react-query.gen';
 import type {
@@ -49,6 +47,8 @@ import type {
   ResponseDtoVoid,
   SubmissionTypesEnum,
 } from '../../../../services/client/types.gen';
+import { RubricCombobox } from './rubric-combobox';
+import { TaskRubricsSummary } from './task-rubrics-summary';
 
 type AssignmentCreationFormProps = {
   courseId: string;
@@ -556,6 +556,7 @@ export const AssignmentCreationForm = (props: AssignmentCreationFormProps) => {
             </p>
 
             <>
+                <TaskRubricsSummary courseUuid={courseId} assignmentUuid={assignmentId || undefined} />
                 <RubricCombobox
                   creatorUuid={creator?.profile?.uuid}
                   value={assignmentData.rubric_uuid}
