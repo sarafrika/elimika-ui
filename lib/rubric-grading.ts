@@ -1,5 +1,8 @@
 export type RubricGradeSelections = Record<string, string>;
 
+/** A task's share per criterion (percent); criteria absent from it are not marked on this task. */
+export type RubricCriteriaWeights = Record<string, number>;
+
 type ScoringMatrix = {
   criteria: ReadonlyArray<{ uuid?: string }>;
   scoring_levels: ReadonlyArray<{ uuid?: string; points: number }>;
@@ -8,12 +11,25 @@ type ScoringMatrix = {
 /**
  * The workbook rule: each criterion adds its selected level's points, out of the rubric's own maximum
  * (top level x criteria). Never scaled to another maximum; the server keeps the same plain sum.
+ *
+ * With `weights` (a task-specific selection), only the weighted criteria count and each contributes
+ * `weight/100 × points` out of `weight/100 × top points`, so the percentage is the weighted average of
+ * the ratings, as the server computes it.
  */
-export function calculateRubricGrade(matrix: ScoringMatrix, selections: RubricGradeSelections) {
-  const { criteria, scoring_levels: levels } = matrix;
+export function calculateRubricGrade(
+  matrix: ScoringMatrix,
+  selections: RubricGradeSelections,
+  weights?: RubricCriteriaWeights
+) {
+  const { scoring_levels: levels } = matrix;
+  const criteria = weights
+    ? matrix.criteria.filter(criterion => criterion.uuid && weights[criterion.uuid] != null)
+    : matrix.criteria;
   const validLevels = levels.filter(level => Number.isFinite(level.points) && level.points >= 0);
   const highestPoints = validLevels.reduce((highest, level) => Math.max(highest, level.points), 0);
-  const rawMaximum = highestPoints * criteria.length;
+  const share = (criterion: { uuid?: string }) =>
+    weights && criterion.uuid ? (weights[criterion.uuid] ?? 0) / 100 : 1;
+  const rawMaximum = criteria.reduce((sum, criterion) => sum + share(criterion) * highestPoints, 0);
   const isValid =
     criteria.length > 0 &&
     criteria.every(criterion => Boolean(criterion.uuid)) &&
@@ -30,7 +46,7 @@ export function calculateRubricGrade(matrix: ScoringMatrix, selections: RubricGr
     const levelId = criterion.uuid ? selections[criterion.uuid] : undefined;
     const level = levelId ? validLevels.find(item => item.uuid === levelId) : undefined;
     if (level) {
-      rawScore += level.points;
+      rawScore += share(criterion) * level.points;
       gradedCriteria += 1;
     }
   }
@@ -45,5 +61,7 @@ export function calculateRubricGrade(matrix: ScoringMatrix, selections: RubricGr
     percentage: Math.round(ratio * 100),
     gradedCriteria,
     allRowsGraded: isValid && gradedCriteria === criteria.length,
+    /** The criteria this task is marked on, in matrix order. */
+    criteria,
   };
 }

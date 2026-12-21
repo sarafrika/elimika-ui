@@ -286,6 +286,8 @@ export type JsonNode = {
   long?: boolean;
   number?: boolean;
   container?: boolean;
+  integralNumber?: boolean;
+  floatingPointNumber?: boolean;
   nodeType?: NodeTypeEnum;
   string?: boolean;
   missingNode?: boolean;
@@ -301,8 +303,6 @@ export type JsonNode = {
   textual?: boolean;
   boolean?: boolean;
   binary?: boolean;
-  integralNumber?: boolean;
-  floatingPointNumber?: boolean;
   array?: boolean;
   empty?: boolean;
   null?: boolean;
@@ -973,13 +973,13 @@ export type RubricScoring = {
    */
   readonly score_range?: string;
   /**
-   * **[READ-ONLY]** Feedback category for constructive assessment guidance.
-   */
-  readonly feedback_category?: string;
-  /**
    * **[READ-ONLY]** Indicates if this scoring level represents passing performance.
    */
   readonly is_passing_level?: boolean;
+  /**
+   * **[READ-ONLY]** Feedback category for constructive assessment guidance.
+   */
+  readonly feedback_category?: string;
 };
 
 export type ApiResponseRubricScoring = {
@@ -2551,13 +2551,13 @@ export type Instructor = {
    */
   readonly is_profile_complete?: boolean;
   /**
-   * **[READ-ONLY]** Indicates if the instructor has both latitude and longitude coordinates configured.
-   */
-  readonly has_location_coordinates?: boolean;
-  /**
    * **[READ-ONLY]** Formatted location coordinates as a string. Returns null if location coordinates are not available.
    */
   readonly formatted_location?: string | null;
+  /**
+   * **[READ-ONLY]** Indicates if the instructor has both latitude and longitude coordinates configured.
+   */
+  readonly has_location_coordinates?: boolean;
 };
 
 /**
@@ -3023,6 +3023,7 @@ export type InstructorDocument = {
    * **[READ-ONLY]** Email or username of the user who last modified this document record.
    */
   readonly updated_by?: string;
+  verification_status?: VerificationStatusEnum2;
   /**
    * **[READ-ONLY]** API-relative URL for previewing or downloading the uploaded document.
    */
@@ -3031,7 +3032,6 @@ export type InstructorDocument = {
    * **[READ-ONLY]** Indicates if the document has expired based on the expiry date.
    */
   readonly is_expired?: boolean;
-  verification_status?: VerificationStatusEnum2;
   /**
    * **[READ-ONLY]** Indicates if the document has an expiry date configured.
    */
@@ -4211,11 +4211,45 @@ export type CourseAssessmentLineItem = {
    * **[OPTIONAL]** Rubrics replacing the component's for this item, in marking order. Empty or absent means the item uses the component's rubrics.
    */
   rubric_uuids?: Array<string>;
+  /**
+   * **[OPTIONAL]** The criteria this task is marked on, picked from its rubrics, each with its share of the task's mark (adding up to 100). Absent on write keeps the current selection; an empty list clears it, so the task is marked on every criterion of its rubrics, equally.
+   */
+  criteria?: Array<CourseAssessmentLineItemCriterion>;
   readonly created_date?: Date;
   readonly created_by?: string;
   readonly updated_date?: Date;
   readonly updated_by?: string;
   readonly item_type_display?: string;
+};
+
+/**
+ * A criterion of one of the task's rubrics and its share of the task's mark
+ */
+export type CourseAssessmentLineItemCriterion = {
+  /**
+   * **[REQUIRED]** The rubric the criterion belongs to; one of the task's rubrics.
+   */
+  rubric_uuid: string;
+  /**
+   * **[READ-ONLY]** The rubric's title.
+   */
+  readonly rubric_title?: string;
+  /**
+   * **[REQUIRED]** The criterion.
+   */
+  criteria_uuid: string;
+  /**
+   * **[READ-ONLY]** The criterion's name.
+   */
+  readonly criteria_name?: string;
+  /**
+   * **[REQUIRED]** Share of the task's mark, in percent. A task's criteria add up to 100.
+   */
+  weight_percentage: number;
+  /**
+   * **[READ-ONLY]** Position in the task's list, from 1.
+   */
+  readonly display_order?: number;
 };
 
 /**
@@ -4657,6 +4691,7 @@ export type CourseCreatorDocumentDto = {
   readonly created_by?: string;
   readonly updated_date?: Date;
   readonly updated_by?: string;
+  verification_status?: VerificationStatusEnum2;
   /**
    * **[READ-ONLY]** API-relative URL for previewing or downloading the uploaded document.
    */
@@ -4665,7 +4700,6 @@ export type CourseCreatorDocumentDto = {
    * **[READ-ONLY]** Indicates if the document has expired based on the expiry date.
    */
   readonly is_expired?: boolean;
-  verification_status?: VerificationStatusEnum2;
   /**
    * **[READ-ONLY]** Indicates if the document has an expiry date configured.
    */
@@ -4935,13 +4969,13 @@ export type ContentType = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Indicates if this content type is for media files.
-   */
-  readonly is_media_type?: boolean;
-  /**
    * **[READ-ONLY]** Category for organizing uploads in the user interface.
    */
   readonly upload_category?: string;
+  /**
+   * **[READ-ONLY]** Indicates if this content type is for media files.
+   */
+  readonly is_media_type?: boolean;
   /**
    * **[READ-ONLY]** Human-readable list of supported file formats.
    */
@@ -5441,13 +5475,13 @@ export type ClassDefinition = {
    */
   readonly duration_minutes?: bigint;
   /**
-   * **[READ-ONLY]** Human-readable formatted duration.
-   */
-  readonly duration_formatted?: string;
-  /**
    * **[READ-ONLY]** Human-readable capacity information including waitlist availability.
    */
   readonly capacity_info?: string;
+  /**
+   * **[READ-ONLY]** Human-readable formatted duration.
+   */
+  readonly duration_formatted?: string;
   /**
    * **[READ-ONLY]** Indicates if this is a standalone class not associated with any course.
    */
@@ -5929,13 +5963,13 @@ export type Certificate = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Indicates if the certificate can be downloaded by the student.
-   */
-  readonly is_downloadable?: boolean;
-  /**
    * **[READ-ONLY]** Type of certificate based on completion achievement.
    */
   readonly certificate_type?: string;
+  /**
+   * **[READ-ONLY]** Indicates if the certificate can be downloaded by the student.
+   */
+  readonly is_downloadable?: boolean;
   /**
    * **[READ-ONLY]** Letter grade representation of the final grade.
    */
@@ -6953,18 +6987,6 @@ export type ScheduledInstance = {
    */
   readonly duration_minutes?: bigint;
   /**
-   * **[READ-ONLY]** Indicates if the scheduled instance can be cancelled.
-   */
-  readonly can_be_cancelled?: boolean;
-  /**
-   * **[READ-ONLY]** Indicates if the scheduled instance can be explicitly started.
-   */
-  readonly can_be_started?: boolean;
-  /**
-   * **[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.
-   */
-  readonly can_be_ended?: boolean;
-  /**
    * **[READ-ONLY]** Human-readable date and time range.
    */
   readonly time_range?: string;
@@ -6976,6 +6998,18 @@ export type ScheduledInstance = {
    * **[READ-ONLY]** Indicates if the scheduled instance is currently active (ongoing).
    */
   readonly is_currently_active?: boolean;
+  /**
+   * **[READ-ONLY]** Indicates if the scheduled instance can be cancelled.
+   */
+  readonly can_be_cancelled?: boolean;
+  /**
+   * **[READ-ONLY]** Indicates if the scheduled instance can be explicitly started.
+   */
+  readonly can_be_started?: boolean;
+  /**
+   * **[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.
+   */
+  readonly can_be_ended?: boolean;
 };
 
 export type AggregatesDto = {
@@ -8852,10 +8886,6 @@ export type Enrollment = {
    */
   readonly attendance_comment?: string;
   /**
-   * **[READ-ONLY]** Indicates if the enrollment can be cancelled.
-   */
-  readonly can_be_cancelled?: boolean;
-  /**
    * **[READ-ONLY]** Indicates if the student attended the class.
    */
   readonly did_attend?: boolean;
@@ -8867,6 +8897,10 @@ export type Enrollment = {
    * **[READ-ONLY]** Human-readable description of the enrollment status.
    */
   readonly status_description?: string;
+  /**
+   * **[READ-ONLY]** Indicates if the enrollment can be cancelled.
+   */
+  readonly can_be_cancelled?: boolean;
   /**
    * **[READ-ONLY]** Indicates if the enrollment is still active (not cancelled).
    */
@@ -11401,10 +11435,10 @@ export type PageSessionReportSummary = {
 };
 
 export type PageableObject = {
+  unpaged?: boolean;
   paged?: boolean;
   pageNumber?: number;
   pageSize?: number;
-  unpaged?: boolean;
   offset?: bigint;
   sort?: SortObject;
 };
@@ -11432,8 +11466,8 @@ export type SessionReportSummary = {
 };
 
 export type SortObject = {
-  sorted?: boolean;
   unsorted?: boolean;
+  sorted?: boolean;
   empty?: boolean;
 };
 
@@ -12528,21 +12562,21 @@ export type ProgramEnrollment = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Formatted category of the enrollment based on current status.
+   * **[READ-ONLY]** Comprehensive summary of the enrollment status with relevant details.
    */
-  readonly enrollment_category?: string;
-  /**
-   * **[READ-ONLY]** Formatted display of the student's progress in the program.
-   */
-  readonly progress_display?: string;
+  readonly status_summary?: string;
   /**
    * **[READ-ONLY]** Duration of the enrollment from start to completion or current date.
    */
   readonly enrollment_duration?: string;
   /**
-   * **[READ-ONLY]** Comprehensive summary of the enrollment status with relevant details.
+   * **[READ-ONLY]** Formatted display of the student's progress in the program.
    */
-  readonly status_summary?: string;
+  readonly progress_display?: string;
+  /**
+   * **[READ-ONLY]** Formatted category of the enrollment based on current status.
+   */
+  readonly enrollment_category?: string;
   /**
    * **[READ-ONLY]** Indicates if the enrollment is currently active and ongoing.
    */
@@ -15293,21 +15327,21 @@ export type CourseEnrollment = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Formatted category of the enrollment based on current status.
+   * **[READ-ONLY]** Comprehensive summary of the enrollment status with relevant details.
    */
-  readonly enrollment_category?: string;
-  /**
-   * **[READ-ONLY]** Formatted display of the student's progress in the course.
-   */
-  readonly progress_display?: string;
+  readonly status_summary?: string;
   /**
    * **[READ-ONLY]** Duration of the enrollment from start to completion or current date.
    */
   readonly enrollment_duration?: string;
   /**
-   * **[READ-ONLY]** Comprehensive summary of the enrollment status with relevant details.
+   * **[READ-ONLY]** Formatted display of the student's progress in the course.
    */
-  readonly status_summary?: string;
+  readonly progress_display?: string;
+  /**
+   * **[READ-ONLY]** Formatted category of the enrollment based on current status.
+   */
+  readonly enrollment_category?: string;
   /**
    * **[READ-ONLY]** Indicates if the enrollment is currently active and ongoing.
    */
@@ -21428,6 +21462,28 @@ export type CourseAssessmentLineItemWritable = {
    * **[OPTIONAL]** Rubrics replacing the component's for this item, in marking order. Empty or absent means the item uses the component's rubrics.
    */
   rubric_uuids?: Array<string>;
+  /**
+   * **[OPTIONAL]** The criteria this task is marked on, picked from its rubrics, each with its share of the task's mark (adding up to 100). Absent on write keeps the current selection; an empty list clears it, so the task is marked on every criterion of its rubrics, equally.
+   */
+  criteria?: Array<CourseAssessmentLineItemCriterionWritable>;
+};
+
+/**
+ * A criterion of one of the task's rubrics and its share of the task's mark
+ */
+export type CourseAssessmentLineItemCriterionWritable = {
+  /**
+   * **[REQUIRED]** The rubric the criterion belongs to; one of the task's rubrics.
+   */
+  rubric_uuid: string;
+  /**
+   * **[REQUIRED]** The criterion.
+   */
+  criteria_uuid: string;
+  /**
+   * **[REQUIRED]** Share of the task's mark, in percent. A task's criteria add up to 100.
+   */
+  weight_percentage: number;
 };
 
 /**

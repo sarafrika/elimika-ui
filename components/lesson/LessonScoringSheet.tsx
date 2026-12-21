@@ -21,6 +21,7 @@ import { formatDateTime } from '@/lib/date';
 import { getErrorMessage } from '@/lib/error-utils';
 import { STALE_TIMES } from '@/lib/query-client';
 import { richTextOrUndefined } from '@/lib/rich-text';
+import { calculateRubricGrade, type RubricCriteriaWeights } from '@/lib/rubric-grading';
 import {
   getEnrollmentGradeBookOptions,
   getEnrollmentGradeBookQueryKey,
@@ -95,10 +96,22 @@ function LessonScoring({
       );
       const rubricUuid = entry?.line_item?.rubric_uuid ?? component.assessment.rubric_uuid;
       if (entry?.line_item?.uuid && rubricUuid) {
+        // The task's own criteria selection for this rubric, if it has one.
+        const rows = (entry.line_item.criteria ?? []).filter(row => row.rubric_uuid === rubricUuid);
+        const weights = rows.length
+          ? Object.fromEntries(
+              rows.flatMap(row =>
+                row.criteria_uuid && row.weight_percentage != null
+                  ? [[row.criteria_uuid, row.weight_percentage]]
+                  : []
+              )
+            )
+          : undefined;
         return {
           assessmentUuid: component.assessment.uuid,
           lineItemUuid: entry.line_item.uuid,
           rubricUuid,
+          weights,
           title: component.assessment.title,
         };
       }
@@ -140,6 +153,7 @@ function RubricCell({
   assessmentUuid,
   lineItemUuid,
   rubricUuid,
+  weights,
   title,
   passMark,
   onSaved,
@@ -149,6 +163,7 @@ function RubricCell({
   assessmentUuid: string;
   lineItemUuid: string;
   rubricUuid: string;
+  weights?: RubricCriteriaWeights;
   title?: string;
   passMark?: number | null;
   onSaved?: () => Promise<unknown>;
@@ -254,6 +269,7 @@ function RubricCell({
         key={`${evaluation?.uuid ?? 'new'}-${evaluation?.status ?? ''}-${evaluation?.score ?? ''}`}
         title={title}
         matrix={viewMatrix}
+        weights={weights}
         initialSelections={Object.fromEntries(
           (evaluation?.criteria_selections ?? []).flatMap(row =>
             row.criteria_uuid && row.scoring_level_uuid
@@ -286,6 +302,7 @@ function bandFor(bands: Band[], pct: number) {
 function ScoreForm({
   title,
   matrix,
+  weights,
   initialSelections,
   initialComments,
   submitted,
@@ -297,6 +314,7 @@ function ScoreForm({
 }: {
   title?: string;
   matrix: Parameters<typeof RubricGradingMatrix>[0]['matrix'];
+  weights?: RubricCriteriaWeights;
   initialSelections: Record<string, string>;
   initialComments: string;
   submitted: boolean;
@@ -313,15 +331,15 @@ function ScoreForm({
   const [selections, setSelections] = useState(initialSelections);
   const [comments, setComments] = useState(initialComments);
   const [confirming, setConfirming] = useState(false);
-  const everyCriterionScored = matrix.criteria.every(criterion => Boolean(selections[criterion.uuid]));
-
-  // A preview while picking; the server saves the official total, the same plain sum.
-  const levelPoints = new Map(matrix.scoring_levels.map(level => [level.uuid, Number(level.points ?? 0)]));
-  const topPoints = Math.max(0, ...matrix.scoring_levels.map(level => Number(level.points ?? 0)));
-  const liveMax = topPoints * matrix.criteria.length;
-  const liveTotal = matrix.criteria.reduce((sum, criterion) => sum + (levelPoints.get(selections[criterion.uuid] ?? '') ?? 0), 0);
+  // A preview while picking; the server saves the official total with the same rule (plain sum, or
+  // the task's weighted average when it selects criteria).
+  const grade = calculateRubricGrade(matrix, selections, weights);
+  const everyCriterionScored = grade.allRowsGraded;
+  const liveMax = Math.round(grade.rawMaximum * 100) / 100;
+  const liveTotal = grade.totalScore;
   const livePct = liveMax > 0 ? (liveTotal / liveMax) * 100 : 0;
-  const scoredCount = matrix.criteria.filter(criterion => selections[criterion.uuid]).length;
+  const scoredCount = grade.gradedCriteria;
+  const criteriaCount = grade.criteria.length;
   const band = everyCriterionScored ? bandFor(bands, livePct) : null;
   const low = everyCriterionScored && passMark != null && livePct < passMark;
   const passPoints = passMark != null ? Math.ceil((passMark / 100) * liveMax) : null;
@@ -364,7 +382,7 @@ function ScoreForm({
         </div>
         <div className='text-muted-foreground mt-2 flex flex-wrap justify-between gap-2 text-xs'>
           <span>
-            {scoredCount}/{matrix.criteria.length} criteria scored · {Math.round(livePct)}% of the lesson
+            {scoredCount}/{criteriaCount} criteria scored · {Math.round(livePct)}% of the lesson
           </span>
           <span>
             {savedScore.score != null ? `Last submitted ${savedScore.score} / ${savedScore.maxScore ?? liveMax}` : 'Nothing submitted yet'}
@@ -380,6 +398,7 @@ function ScoreForm({
       <RubricGradingMatrix
         matrix={matrix}
         selections={selections}
+        weights={weights}
         showScoreSummary={false}
         onChange={(criteriaUuid, levelUuid) => {
           setConfirming(false);

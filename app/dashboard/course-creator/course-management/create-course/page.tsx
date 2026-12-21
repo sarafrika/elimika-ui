@@ -72,6 +72,7 @@ import {
 } from '../../_components/loading-state';
 import { PracticeActivityManager } from '../../_components/practice-activity-management';
 import { QuizPreviewSheet } from '../../_components/QuizPreviewSheet';
+import { TaskGradingSetup } from '../../_components/task-grading-setup';
 import {
     createEmptyDraftsByProvider,
     type Provider,
@@ -1236,6 +1237,14 @@ export default function CreateCoursePage() {
                                                                                                 </p>
                                                                                             </div>
                                                                                         </div>
+
+                                                                                        {resolvedCourseId && (
+                                                                                            <TaskGradingSetup
+                                                                                                courseUuid={resolvedCourseId}
+                                                                                                task={{ kind: item.kind, uuid: item.uuid, lessonUuid: item.lessonUuid, title: item.title }}
+                                                                                                components={courseAssessments}
+                                                                                            />
+                                                                                        )}
 
                                                                                         <div
                                                                                             className='flex flex-row flex-wrap items-end justify-end gap-2'
