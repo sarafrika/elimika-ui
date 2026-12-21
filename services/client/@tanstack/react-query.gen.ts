@@ -316,6 +316,7 @@ import {
   getCounts,
   getCourseApprovalStatus,
   getCourseAssessmentPolicy,
+  getCourseAssessmentPreview,
   getCourseAssessments,
   getCourseByUuid,
   getCourseCategories,
@@ -766,6 +767,7 @@ import {
   setPrimaryRubric,
   settleObligation,
   setUpChildSignIn,
+  simulateCourseAssessment,
   skills,
   startQuizAttempt,
   startScheduledInstance,
@@ -1788,6 +1790,9 @@ import type {
   GetCourseAssessmentPolicyData,
   GetCourseAssessmentPolicyError,
   GetCourseAssessmentPolicyResponse,
+  GetCourseAssessmentPreviewData,
+  GetCourseAssessmentPreviewError,
+  GetCourseAssessmentPreviewResponse,
   GetCourseAssessmentsData,
   GetCourseAssessmentsError,
   GetCourseAssessmentsResponse,
@@ -3136,6 +3141,9 @@ import type {
   SetUpChildSignInData,
   SetUpChildSignInError,
   SetUpChildSignInResponse,
+  SimulateCourseAssessmentData,
+  SimulateCourseAssessmentError,
+  SimulateCourseAssessmentResponse,
   SkillsData,
   SkillsError,
   SkillsResponse,
@@ -17273,6 +17281,35 @@ export const createLineItemMutation = (
   return mutationOptions;
 };
 
+/**
+ * Simulate a learner through the course's assessment
+ *
+ * Runs an imagined learner through the configuration with the gradebook's own rules: component aggregation, the final grade, the pass mark, the attendance gate, must-pass tasks and the competency rules (a task's percentage stands for every criterion rating on it). Nothing is stored.
+ */
+export const simulateCourseAssessmentMutation = (
+  options?: Partial<Options<SimulateCourseAssessmentData>>
+): UseMutationOptions<
+  SimulateCourseAssessmentResponse,
+  SimulateCourseAssessmentError,
+  Options<SimulateCourseAssessmentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    SimulateCourseAssessmentResponse,
+    SimulateCourseAssessmentError,
+    Options<SimulateCourseAssessmentData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await simulateCourseAssessment({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const getAllCourseCreatorsQueryKey = (options: Options<GetAllCourseCreatorsData>) =>
   createQueryKey('getAllCourseCreators', options);
 
@@ -31221,6 +31258,36 @@ export const getLineItemRevisionsOptions = (options: Options<GetLineItemRevision
       return data;
     },
     queryKey: getLineItemRevisionsQueryKey(options),
+  });
+
+export const getCourseAssessmentPreviewQueryKey = (
+  options: Options<GetCourseAssessmentPreviewData>
+) => createQueryKey('getCourseAssessmentPreview', options);
+
+/**
+ * Preview and validate a course's assessment
+ *
+ * The components and their tasks (weights, rubrics, criteria, evidence, must-pass), each competency's coverage (which tasks feed it, whether enough do), the policy, and every configuration problem found: errors (unbalanced weights, empty required components, incomplete rubrics, competencies that cannot be decided) and warnings (lessons without a task, outdated rubric versions, no pass mark). `ready` is true when there is no error.
+ */
+export const getCourseAssessmentPreviewOptions = (
+  options: Options<GetCourseAssessmentPreviewData>
+) =>
+  queryOptions<
+    GetCourseAssessmentPreviewResponse,
+    GetCourseAssessmentPreviewError,
+    GetCourseAssessmentPreviewResponse,
+    ReturnType<typeof getCourseAssessmentPreviewQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getCourseAssessmentPreview({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getCourseAssessmentPreviewQueryKey(options),
   });
 
 export const searchTrainingApplicationsQueryKey = (

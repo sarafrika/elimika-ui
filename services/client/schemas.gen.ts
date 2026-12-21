@@ -18515,6 +18515,235 @@ export const ApiResponseCourseEnrollmentFeedbackSchema = {
   },
 } as const;
 
+export const CourseAssessmentSimulationRequestSchema = {
+  type: 'object',
+  description:
+    'What the imagined learner scores: a default percentage for every task, per-task overrides, and attendance',
+  properties: {
+    default_percentage: {
+      type: 'number',
+      description: 'Percentage every task scores unless overridden. 100 when omitted.',
+      example: 75,
+      maximum: 100,
+      minimum: 0,
+    },
+    task_percentages: {
+      type: 'object',
+      additionalProperties: {
+        type: 'number',
+      },
+      description: 'Per-task percentages by line item uuid.',
+    },
+    attendance_percentage: {
+      type: 'number',
+      description: 'Percentage on the attendance component; the default percentage when omitted.',
+      maximum: 100,
+      minimum: 0,
+    },
+  },
+} as const;
+
+export const ApiResponseCourseAssessmentSimulationSchema = {
+  type: 'object',
+  properties: {
+    success: {
+      type: 'boolean',
+    },
+    data: {
+      $ref: '#/components/schemas/CourseAssessmentSimulation',
+    },
+    message: {
+      type: 'string',
+    },
+    error: {},
+  },
+} as const;
+
+export const CourseAssessmentSimulationSchema = {
+  type: 'object',
+  description:
+    'The grade, result and competency standing the configuration would give the imagined learner',
+  properties: {
+    components: {
+      type: 'array',
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentSimulationComponent',
+      },
+    },
+    final_grade: {
+      type: 'number',
+    },
+    pass_mark_percentage: {
+      type: 'number',
+    },
+    result: {
+      $ref: '#/components/schemas/ResultEnum',
+    },
+    reasons: {
+      type: 'array',
+      description: 'Why the result is what it is, in order of the rules applied.',
+      items: {
+        type: 'string',
+      },
+    },
+    competencies: {
+      type: 'array',
+      items: {
+        $ref: '#/components/schemas/CourseCompetencyAttainment',
+      },
+    },
+  },
+} as const;
+
+export const CourseAssessmentSimulationComponentSchema = {
+  type: 'object',
+  properties: {
+    uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    title: {
+      type: 'string',
+    },
+    weight_percentage: {
+      type: 'number',
+    },
+    percentage: {
+      type: 'number',
+    },
+    tasks: {
+      type: 'array',
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentSimulationTask',
+      },
+    },
+  },
+} as const;
+
+export const CourseAssessmentSimulationTaskSchema = {
+  type: 'object',
+  properties: {
+    line_item_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    title: {
+      type: 'string',
+    },
+    percentage: {
+      type: 'number',
+    },
+    counted_percentage: {
+      type: 'number',
+      description:
+        'The percentage the component actually counted: zero for a must-pass task below its pass mark under zero_task.',
+    },
+    below_pass_mark: {
+      type: 'boolean',
+    },
+  },
+} as const;
+
+export const CourseCompetencyAttainmentSchema = {
+  type: 'object',
+  description:
+    "A learner's standing on one competency: the rules, the evidence gathered so far and the decision",
+  properties: {
+    competency_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    competency_name: {
+      type: 'string',
+    },
+    outcome_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    outcome_description: {
+      type: 'string',
+    },
+    attainment_threshold_percentage: {
+      type: 'number',
+    },
+    minimum_qualifying_tasks: {
+      type: 'integer',
+      format: 'int32',
+    },
+    evidence_aggregation: {
+      $ref: '#/components/schemas/EvidenceAggregationEnum',
+    },
+    required_for_completion: {
+      type: 'boolean',
+    },
+    final_evidence_required: {
+      type: 'boolean',
+    },
+    wallet_eligible: {
+      type: 'boolean',
+    },
+    score_percentage: {
+      type: 'number',
+      description: 'The aggregated evidence score, in percent; null until any evidence is graded.',
+    },
+    qualifying_tasks: {
+      type: 'integer',
+      format: 'int32',
+      description: 'Distinct tasks with graded evidence for the competency.',
+    },
+    final_evidence_present: {
+      type: 'boolean',
+    },
+    status: {
+      $ref: '#/components/schemas/StatusEnum20',
+    },
+    evidence: {
+      type: 'array',
+      items: {
+        $ref: '#/components/schemas/CourseCompetencyAttainmentEvidence',
+      },
+    },
+  },
+} as const;
+
+export const CourseCompetencyAttainmentEvidenceSchema = {
+  type: 'object',
+  properties: {
+    line_item_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    line_item_title: {
+      type: 'string',
+    },
+    rubric_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    criteria_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    criteria_name: {
+      type: 'string',
+    },
+    evidence_weight: {
+      type: 'number',
+    },
+    counts_as_final: {
+      type: 'boolean',
+    },
+    percentage: {
+      type: 'number',
+      description: "The learner's result on this evidence, in percent; null until graded.",
+    },
+    graded_at: {
+      type: 'string',
+      format: 'date-time',
+    },
+  },
+} as const;
+
 export const ApiResponseCourseCreatorSchema = {
   type: 'object',
   properties: {
@@ -19737,7 +19966,7 @@ export const ClassMarketplaceJobApplicationSchema = {
       readOnly: true,
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum20',
+      $ref: '#/components/schemas/StatusEnum21',
     },
     job: {
       type: 'null',
@@ -20063,7 +20292,7 @@ export const BookingResponseSchema = {
       description: 'End time for the session',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum21',
+      $ref: '#/components/schemas/StatusEnum22',
     },
     price_amount: {
       type: 'number',
@@ -20321,7 +20550,7 @@ export const AssignmentSubmissionSchema = {
       example: '2024-04-10T14:30:00Z',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum22',
+      $ref: '#/components/schemas/StatusEnum23',
     },
     score: {
       type: 'number',
@@ -20709,7 +20938,7 @@ export const ProfileVerificationRequestSchema = {
   description: 'Marks a profile item VERIFIED or REJECTED',
   properties: {
     status: {
-      $ref: '#/components/schemas/StatusEnum23',
+      $ref: '#/components/schemas/StatusEnum24',
     },
     notes: {
       type: 'string',
@@ -21326,7 +21555,7 @@ export const WalletVerificationRequestSchema = {
   description: "A platform admin's check of one skills wallet item",
   properties: {
     status: {
-      $ref: '#/components/schemas/StatusEnum23',
+      $ref: '#/components/schemas/StatusEnum24',
     },
     notes: {
       type: 'string',
@@ -21894,7 +22123,7 @@ export const SaleSplitPartySchema = {
       description: "Set for the viewer's own leg and for admins; null for the other party",
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum24',
+      $ref: '#/components/schemas/StatusEnum25',
     },
     gross: {
       type: 'number',
@@ -23089,7 +23318,7 @@ export const InstructorTimeHoldSchema = {
       example: 'UTC',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum25',
+      $ref: '#/components/schemas/StatusEnum26',
     },
     class_definition_uuid: {
       type: ['string', 'null'],
@@ -24731,7 +24960,7 @@ export const StudentQuizReviewSchema = {
       format: 'uuid',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum26',
+      $ref: '#/components/schemas/StatusEnum27',
     },
     score: {
       type: 'number',
@@ -25435,7 +25664,7 @@ export const ProgramEnrollmentSchema = {
       example: '2024-06-30T16:45:00Z',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum27',
+      $ref: '#/components/schemas/StatusEnum28',
     },
     progress_percentage: {
       type: 'number',
@@ -26235,7 +26464,7 @@ export const ResourceBookingSchema = {
       description: 'Organisation owning the resource',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum28',
+      $ref: '#/components/schemas/StatusEnum29',
     },
     quantity: {
       type: 'integer',
@@ -30132,7 +30361,7 @@ export const CourseGradeBookSchema = {
       description: 'Final grade needed to pass; null means completing every required item passes',
     },
     result_status: {
-      $ref: '#/components/schemas/ResultStatusEnum',
+      $ref: '#/components/schemas/ResultEnum',
     },
     instructor_comments: {
       type: 'string',
@@ -30210,7 +30439,7 @@ export const CourseProgressReportSchema = {
       type: 'string',
     },
     result_status: {
-      $ref: '#/components/schemas/ResultStatusEnum',
+      $ref: '#/components/schemas/ResultEnum',
     },
     pass_mark: {
       type: 'number',
@@ -30392,106 +30621,6 @@ export const ApiResponseListCourseCompetencyAttainmentSchema = {
   },
 } as const;
 
-export const CourseCompetencyAttainmentSchema = {
-  type: 'object',
-  description:
-    "A learner's standing on one competency: the rules, the evidence gathered so far and the decision",
-  properties: {
-    competency_uuid: {
-      type: 'string',
-      format: 'uuid',
-    },
-    competency_name: {
-      type: 'string',
-    },
-    outcome_uuid: {
-      type: 'string',
-      format: 'uuid',
-    },
-    outcome_description: {
-      type: 'string',
-    },
-    attainment_threshold_percentage: {
-      type: 'number',
-    },
-    minimum_qualifying_tasks: {
-      type: 'integer',
-      format: 'int32',
-    },
-    evidence_aggregation: {
-      $ref: '#/components/schemas/EvidenceAggregationEnum',
-    },
-    required_for_completion: {
-      type: 'boolean',
-    },
-    final_evidence_required: {
-      type: 'boolean',
-    },
-    wallet_eligible: {
-      type: 'boolean',
-    },
-    score_percentage: {
-      type: 'number',
-      description: 'The aggregated evidence score, in percent; null until any evidence is graded.',
-    },
-    qualifying_tasks: {
-      type: 'integer',
-      format: 'int32',
-      description: 'Distinct tasks with graded evidence for the competency.',
-    },
-    final_evidence_present: {
-      type: 'boolean',
-    },
-    status: {
-      $ref: '#/components/schemas/StatusEnum29',
-    },
-    evidence: {
-      type: 'array',
-      items: {
-        $ref: '#/components/schemas/CourseCompetencyAttainmentEvidence',
-      },
-    },
-  },
-} as const;
-
-export const CourseCompetencyAttainmentEvidenceSchema = {
-  type: 'object',
-  properties: {
-    line_item_uuid: {
-      type: 'string',
-      format: 'uuid',
-    },
-    line_item_title: {
-      type: 'string',
-    },
-    rubric_uuid: {
-      type: 'string',
-      format: 'uuid',
-    },
-    criteria_uuid: {
-      type: 'string',
-      format: 'uuid',
-    },
-    criteria_name: {
-      type: 'string',
-    },
-    evidence_weight: {
-      type: 'number',
-    },
-    counts_as_final: {
-      type: 'boolean',
-    },
-    percentage: {
-      type: 'number',
-      description: "The learner's result on this evidence, in percent; null until graded.",
-    },
-    graded_at: {
-      type: 'string',
-      format: 'date-time',
-    },
-  },
-} as const;
-
 export const ApiResponsePagedDTOCourseEnrollmentSchema = {
   type: 'object',
   properties: {
@@ -30565,7 +30694,7 @@ export const CourseEnrollmentSchema = {
       example: '2024-04-30T16:45:00Z',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum27',
+      $ref: '#/components/schemas/StatusEnum28',
     },
     progress_percentage: {
       type: 'number',
@@ -30971,6 +31100,230 @@ export const CourseAssessmentGradeRevisionSchema = {
     graded_by_uuid: {
       type: 'string',
       format: 'uuid',
+    },
+  },
+} as const;
+
+export const ApiResponseCourseAssessmentPreviewSchema = {
+  type: 'object',
+  properties: {
+    success: {
+      type: 'boolean',
+    },
+    data: {
+      $ref: '#/components/schemas/CourseAssessmentPreview',
+    },
+    message: {
+      type: 'string',
+    },
+    error: {},
+  },
+} as const;
+
+export const CourseAssessmentPreviewSchema = {
+  type: 'object',
+  description:
+    "The components, tasks and competency coverage of a course's assessment, and every configuration problem found",
+  properties: {
+    course_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    policy: {
+      $ref: '#/components/schemas/CourseAssessmentPolicy',
+    },
+    components: {
+      type: 'array',
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentPreviewComponent',
+      },
+    },
+    component_weight_total: {
+      type: 'number',
+      description: "Sum of the active components' weights; 100 when balanced.",
+    },
+    competencies: {
+      type: 'array',
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentPreviewCompetency',
+      },
+    },
+    issues: {
+      type: 'array',
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentPreviewIssue',
+      },
+    },
+    ready: {
+      type: 'boolean',
+      description: 'True when no issue is an error.',
+    },
+  },
+} as const;
+
+export const CourseAssessmentPreviewCompetencySchema = {
+  type: 'object',
+  properties: {
+    uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    name: {
+      type: 'string',
+    },
+    outcome_description: {
+      type: 'string',
+    },
+    attainment_threshold_percentage: {
+      type: 'number',
+    },
+    minimum_qualifying_tasks: {
+      type: 'integer',
+      format: 'int32',
+    },
+    evidence_aggregation: {
+      $ref: '#/components/schemas/EvidenceAggregationEnum',
+    },
+    required_for_completion: {
+      type: 'boolean',
+    },
+    final_evidence_required: {
+      type: 'boolean',
+    },
+    tasks: {
+      type: 'array',
+      description: 'Tasks that feed the competency, with how many evidence rows each contributes.',
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentPreviewCompetencyTask',
+      },
+    },
+    final_evidence_mapped: {
+      type: 'boolean',
+    },
+    coverage_ok: {
+      type: 'boolean',
+      description:
+        'Enough tasks (and final evidence, when required) are mapped for the competency to be decidable.',
+    },
+  },
+} as const;
+
+export const CourseAssessmentPreviewCompetencyTaskSchema = {
+  type: 'object',
+  properties: {
+    line_item_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    title: {
+      type: 'string',
+    },
+    evidence_rows: {
+      type: 'integer',
+      format: 'int32',
+    },
+    final: {
+      type: 'boolean',
+    },
+  },
+} as const;
+
+export const CourseAssessmentPreviewComponentSchema = {
+  type: 'object',
+  properties: {
+    uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    title: {
+      type: 'string',
+    },
+    weight_percentage: {
+      type: 'number',
+    },
+    aggregation_strategy: {
+      $ref: '#/components/schemas/AggregationStrategyEnum',
+    },
+    is_required: {
+      type: 'boolean',
+    },
+    attendance: {
+      type: 'boolean',
+    },
+    tasks: {
+      type: 'array',
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentPreviewTask',
+      },
+    },
+    task_weight_total: {
+      type: 'number',
+      description: "Sum of the tasks' weights under a weighted-average component; null otherwise.",
+    },
+  },
+} as const;
+
+export const CourseAssessmentPreviewIssueSchema = {
+  type: 'object',
+  properties: {
+    severity: {
+      type: 'string',
+      description: 'error blocks a sound publish; warning is advice.',
+    },
+    code: {
+      type: 'string',
+    },
+    message: {
+      type: 'string',
+    },
+    subject_type: {
+      type: 'string',
+      description: 'component, task, competency, lesson, rubric or policy.',
+    },
+    subject_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+  },
+} as const;
+
+export const CourseAssessmentPreviewTaskSchema = {
+  type: 'object',
+  properties: {
+    line_item_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    title: {
+      type: 'string',
+    },
+    lesson_number: {
+      type: 'integer',
+      format: 'int32',
+    },
+    weight_percentage: {
+      type: 'number',
+    },
+    max_score: {
+      type: 'number',
+    },
+    rubrics: {
+      type: 'integer',
+      format: 'int32',
+    },
+    criteria: {
+      type: 'integer',
+      format: 'int32',
+    },
+    evidence: {
+      type: 'integer',
+      format: 'int32',
+    },
+    mandatory_pass: {
+      type: 'boolean',
+    },
+    pass_mark_percentage: {
+      type: 'number',
     },
   },
 } as const;
@@ -36031,6 +36384,16 @@ export const EventTypeEnumSchema = {
   minLength: 1,
 } as const;
 
+export const ResultEnumSchema = {
+  type: 'string',
+  enum: ['IN_PROGRESS', 'PASSED', 'FAILED'],
+} as const;
+
+export const StatusEnum20Schema = {
+  type: 'string',
+  enum: ['ATTAINED', 'NOT_ATTAINED', 'INSUFFICIENT_EVIDENCE', 'NO_EVIDENCE_MAPPED'],
+} as const;
+
 export const ModeEnumSchema = {
   type: 'string',
   description: 'How the platform fee was configured',
@@ -36046,7 +36409,7 @@ export const ReleaseStrategyEnumSchema = {
   example: 'CUSTOM',
 } as const;
 
-export const StatusEnum20Schema = {
+export const StatusEnum21Schema = {
   type: 'string',
   enum: [
     'pending',
@@ -36062,7 +36425,7 @@ export const StatusEnum20Schema = {
   readOnly: true,
 } as const;
 
-export const StatusEnum21Schema = {
+export const StatusEnum22Schema = {
   type: 'string',
   description: 'Current status of the booking',
   enum: [
@@ -36085,7 +36448,7 @@ export const PaymentStatusEnumSchema = {
   pattern: '^(succeeded|failed)$',
 } as const;
 
-export const StatusEnum22Schema = {
+export const StatusEnum23Schema = {
   type: 'string',
   description: '**[REQUIRED]** Current status of the submission in the grading workflow.',
   enum: ['DRAFT', 'SUBMITTED', 'IN_REVIEW', 'GRADED', 'RETURNED'],
@@ -36100,7 +36463,7 @@ export const AssignmentTypeEnumSchema = {
   minLength: 1,
 } as const;
 
-export const StatusEnum23Schema = {
+export const StatusEnum24Schema = {
   type: 'string',
   enum: ['VERIFIED', 'REJECTED'],
 } as const;
@@ -36133,7 +36496,7 @@ export const YourRoleEnumSchema = {
   enum: ['COURSE_CREATOR', 'INSTRUCTOR', 'ORGANISATION'],
 } as const;
 
-export const StatusEnum24Schema = {
+export const StatusEnum25Schema = {
   type: 'string',
   description: 'PAID, or why the leg was not paid: NO_EARNER, NO_SHARE or NOT_SPLIT',
   enum: ['PAID', 'NO_EARNER', 'NO_SHARE', 'NOT_SPLIT'],
@@ -36203,7 +36566,7 @@ export const EnrollmentStatusEnumSchema = {
   readOnly: true,
 } as const;
 
-export const StatusEnum25Schema = {
+export const StatusEnum26Schema = {
   type: 'string',
   description: 'Hold lifecycle state; only FIRM counts as a scheduling clash',
   enum: ['TENTATIVE', 'FIRM', 'CONFIRMED', 'RELEASED'],
@@ -36215,7 +36578,7 @@ export const QuestionTypeEnum2Schema = {
   enum: ['multiple_choice', 'true_false', 'short_answer', 'essay'],
 } as const;
 
-export const StatusEnum26Schema = {
+export const StatusEnum27Schema = {
   type: 'string',
   enum: ['in_progress', 'submitted', 'graded'],
 } as const;
@@ -36239,7 +36602,7 @@ export const EventTypeEnum3Schema = {
   readOnly: true,
 } as const;
 
-export const StatusEnum27Schema = {
+export const StatusEnum28Schema = {
   type: 'string',
   description: "**[REQUIRED]** Current status of the student's enrollment in the program.",
   enum: ['ACTIVE', 'COMPLETED', 'DROPPED', 'SUSPENDED'],
@@ -36253,7 +36616,7 @@ export const EntryTypeEnumSchema = {
   example: 'HOLD',
 } as const;
 
-export const StatusEnum28Schema = {
+export const StatusEnum29Schema = {
   type: 'string',
   description: 'Booking lifecycle state',
   enum: ['HOLD', 'CONFIRMED', 'RELEASED', 'CANCELLED'],
@@ -36320,17 +36683,6 @@ export const AvailabilityEnumSchema = {
     'How easy the class is to get into. FULL: no seats left (listed, but not counted in open_class_count or price_from, and sorted last). FEW_LEFT: at most max(5, 20% of capacity) seats left. OPEN: otherwise, or when capacity is unknown. Seat counts are never published.',
   enum: ['OPEN', 'FEW_LEFT', 'FULL'],
   example: 'OPEN',
-} as const;
-
-export const ResultStatusEnumSchema = {
-  type: 'string',
-  description: 'IN_PROGRESS until every required item is graded, then PASSED or FAILED',
-  enum: ['IN_PROGRESS', 'PASSED', 'FAILED'],
-} as const;
-
-export const StatusEnum29Schema = {
-  type: 'string',
-  enum: ['ATTAINED', 'NOT_ATTAINED', 'INSUFFICIENT_EVIDENCE', 'NO_EVIDENCE_MAPPED'],
 } as const;
 
 export const StatusEnum30Schema = {
@@ -45227,7 +45579,7 @@ export const AssignmentSubmissionWritableSchema = {
       example: '2024-04-10T14:30:00Z',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum22',
+      $ref: '#/components/schemas/StatusEnum23',
     },
     score: {
       type: 'number',
@@ -46004,7 +46356,7 @@ export const InstructorTimeHoldWritableSchema = {
       example: 'UTC',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum25',
+      $ref: '#/components/schemas/StatusEnum26',
     },
     class_definition_uuid: {
       type: ['string', 'null'],
@@ -46744,7 +47096,7 @@ export const ProgramEnrollmentWritableSchema = {
       example: '2024-06-30T16:45:00Z',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum27',
+      $ref: '#/components/schemas/StatusEnum28',
     },
     progress_percentage: {
       type: 'number',
@@ -47079,7 +47431,7 @@ export const ResourceBookingWritableSchema = {
       description: 'Organisation owning the resource',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum28',
+      $ref: '#/components/schemas/StatusEnum29',
     },
     quantity: {
       type: 'integer',
@@ -48555,7 +48907,7 @@ export const CourseGradeBookWritableSchema = {
       description: 'Final grade needed to pass; null means completing every required item passes',
     },
     result_status: {
-      $ref: '#/components/schemas/ResultStatusEnum',
+      $ref: '#/components/schemas/ResultEnum',
     },
     instructor_comments: {
       type: 'string',
@@ -48672,7 +49024,7 @@ export const CourseEnrollmentWritableSchema = {
       example: '2024-04-30T16:45:00Z',
     },
     status: {
-      $ref: '#/components/schemas/StatusEnum27',
+      $ref: '#/components/schemas/StatusEnum28',
     },
     progress_percentage: {
       type: 'number',
@@ -48808,6 +49160,63 @@ export const ApiResponseListCourseAssessmentLineItemWritableSchema = {
       type: 'string',
     },
     error: {},
+  },
+} as const;
+
+export const ApiResponseCourseAssessmentPreviewWritableSchema = {
+  type: 'object',
+  properties: {
+    success: {
+      type: 'boolean',
+    },
+    data: {
+      $ref: '#/components/schemas/CourseAssessmentPreviewWritable',
+    },
+    message: {
+      type: 'string',
+    },
+    error: {},
+  },
+} as const;
+
+export const CourseAssessmentPreviewWritableSchema = {
+  type: 'object',
+  description:
+    "The components, tasks and competency coverage of a course's assessment, and every configuration problem found",
+  properties: {
+    course_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    policy: {
+      $ref: '#/components/schemas/CourseAssessmentPolicyWritable',
+    },
+    components: {
+      type: 'array',
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentPreviewComponent',
+      },
+    },
+    component_weight_total: {
+      type: 'number',
+      description: "Sum of the active components' weights; 100 when balanced.",
+    },
+    competencies: {
+      type: 'array',
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentPreviewCompetency',
+      },
+    },
+    issues: {
+      type: 'array',
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentPreviewIssue',
+      },
+    },
+    ready: {
+      type: 'boolean',
+      description: 'True when no issue is an error.',
+    },
   },
 } as const;
 

@@ -204,6 +204,7 @@ import {
   getClassSchedulingConflictsResponseTransformer,
   getCountsResponseTransformer,
   getCourseAssessmentPolicyResponseTransformer,
+  getCourseAssessmentPreviewResponseTransformer,
   getCourseAssessmentsResponseTransformer,
   getCourseByUuidResponseTransformer,
   getCourseCategoriesResponseTransformer,
@@ -557,6 +558,7 @@ import {
   setOrganisationUserDomainResponseTransformer,
   setPrimaryRubricResponseTransformer,
   settleObligationResponseTransformer,
+  simulateCourseAssessmentResponseTransformer,
   skillsResponseTransformer,
   startQuizAttemptResponseTransformer,
   startScheduledInstanceResponseTransformer,
@@ -1603,6 +1605,9 @@ import type {
   GetCourseAssessmentPolicyData,
   GetCourseAssessmentPolicyErrors,
   GetCourseAssessmentPolicyResponses,
+  GetCourseAssessmentPreviewData,
+  GetCourseAssessmentPreviewErrors,
+  GetCourseAssessmentPreviewResponses,
   GetCourseAssessmentsData,
   GetCourseAssessmentsErrors,
   GetCourseAssessmentsResponses,
@@ -2952,6 +2957,9 @@ import type {
   SetUpChildSignInData,
   SetUpChildSignInErrors,
   SetUpChildSignInResponses,
+  SimulateCourseAssessmentData,
+  SimulateCourseAssessmentErrors,
+  SimulateCourseAssessmentResponses,
   SkillsData,
   SkillsErrors,
   SkillsResponses,
@@ -13123,6 +13131,32 @@ export const createLineItem = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Simulate a learner through the course's assessment
+ *
+ * Runs an imagined learner through the configuration with the gradebook's own rules: component aggregation, the final grade, the pass mark, the attendance gate, must-pass tasks and the competency rules (a task's percentage stands for every criterion rating on it). Nothing is stored.
+ */
+export const simulateCourseAssessment = <ThrowOnError extends boolean = false>(
+  options: Options<SimulateCourseAssessmentData, ThrowOnError>
+) =>
+  (options.client ?? client).post<
+    SimulateCourseAssessmentResponses,
+    SimulateCourseAssessmentErrors,
+    ThrowOnError
+  >({
+    responseTransformer: simulateCourseAssessmentResponseTransformer,
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/assessment-preview/simulate',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
  * Get all course creators
  *
  * Fetches a paginated list of all course creator profiles in the system.
@@ -20494,6 +20528,28 @@ export const getLineItemRevisions = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
     ],
     url: '/api/v1/courses/{courseUuid}/assessments/{assessmentUuid}/line-items/{lineItemUuid}/revisions/{enrollmentUuid}',
+    ...options,
+  });
+
+/**
+ * Preview and validate a course's assessment
+ *
+ * The components and their tasks (weights, rubrics, criteria, evidence, must-pass), each competency's coverage (which tasks feed it, whether enough do), the policy, and every configuration problem found: errors (unbalanced weights, empty required components, incomplete rubrics, competencies that cannot be decided) and warnings (lessons without a task, outdated rubric versions, no pass mark). `ready` is true when there is no error.
+ */
+export const getCourseAssessmentPreview = <ThrowOnError extends boolean = false>(
+  options: Options<GetCourseAssessmentPreviewData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    GetCourseAssessmentPreviewResponses,
+    GetCourseAssessmentPreviewErrors,
+    ThrowOnError
+  >({
+    responseTransformer: getCourseAssessmentPreviewResponseTransformer,
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/assessment-preview',
     ...options,
   });
 
