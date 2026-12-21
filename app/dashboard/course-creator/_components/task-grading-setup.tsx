@@ -76,6 +76,7 @@ export function TaskGradingSetup({
     })),
   });
   const lineItemsLoading = lineItemQueries.some(query => query.isPending);
+  const lineItemsFailed = lineItemQueries.some(query => query.isError);
   const existing = useMemo(() => {
     for (const [index, query] of lineItemQueries.entries()) {
       const component = gradable[index];
@@ -90,7 +91,9 @@ export function TaskGradingSetup({
 
   const summary = lineItemsLoading
     ? 'Loading grading…'
-    : existing
+    : lineItemsFailed && !existing
+      ? 'Could not load the grading; try again shortly'
+      : existing
       ? `${existing.component.title}${
           existing.item.weight_percentage != null ? ` · ${existing.item.weight_percentage}% of it` : ''
         } · ${
@@ -226,7 +229,8 @@ function GradingForm({
       item_type: existing?.item.item_type ?? (task.kind === 'Quiz' ? ('quiz' as const) : ('practical' as const)),
       quiz_uuid: task.kind === 'Quiz' ? task.uuid : undefined,
       assignment_uuid: task.kind === 'Assignment' ? task.uuid : undefined,
-      lesson_uuid: existing?.item.lesson_uuid ?? task.lessonUuid,
+      // A saved task keeps its binding (possibly none: another task may hold the lesson's cell).
+      lesson_uuid: existing ? (existing.item.lesson_uuid ?? undefined) : task.lessonUuid,
       max_score: existing?.item.max_score ?? 100,
       weight_percentage: weighted ? Number(weight) : (existing?.item.weight_percentage ?? undefined),
       display_order: existing?.item.display_order ?? 1,
@@ -241,32 +245,41 @@ function GradingForm({
     };
     const failed = (response: unknown) =>
       response && typeof response === 'object' && (('error' in response && response.error) || ('success' in response && response.success === false));
+    type Payload = Omit<typeof body, 'lesson_uuid'> & { lesson_uuid?: string };
+    // The client throws on a 4xx, so a refusal arrives either way: as a thrown error or an error body.
+    const send = async (payload: Payload) => {
+      try {
+        const response =
+          existing && existing.component.uuid === component.uuid && existing.item.uuid
+            ? await update.mutateAsync({
+                path: { courseUuid, assessmentUuid: component.uuid, lineItemUuid: existing.item.uuid },
+                body: payload,
+              })
+            : await create.mutateAsync({ path: { courseUuid, assessmentUuid: component.uuid }, body: payload });
+        if (failed(response)) throw new Error(getErrorMessage(response, 'Could not save the grading.'));
+      } catch (error) {
+        throw new Error(getErrorMessage(error, 'Could not save the grading.'));
+      }
+    };
     try {
       const affected = [component.uuid];
-      if (existing && existing.component.uuid === component.uuid && existing.item.uuid) {
-        const response = await update.mutateAsync({
-          path: { courseUuid, assessmentUuid: component.uuid, lineItemUuid: existing.item.uuid },
-          body,
+      if (existing?.item.uuid && existing.component.uuid !== component.uuid) {
+        // Moving between components: the gradebook keys the item by its component.
+        const dropped = await remove.mutateAsync({
+          path: { courseUuid, assessmentUuid: existing.component.uuid, lineItemUuid: existing.item.uuid },
         });
-        if (failed(response)) throw new Error(getErrorMessage(response, 'Could not save the grading.'));
-      } else {
-        if (existing?.item.uuid) {
-          // Moving between components: the gradebook keys the item by its component.
-          const dropped = await remove.mutateAsync({
-            path: { courseUuid, assessmentUuid: existing.component.uuid, lineItemUuid: existing.item.uuid },
-          });
-          if (failed(dropped)) throw new Error(getErrorMessage(dropped, 'Could not move the task.'));
-          affected.push(existing.component.uuid);
+        if (failed(dropped)) throw new Error(getErrorMessage(dropped, 'Could not move the task.'));
+        affected.push(existing.component.uuid);
+      }
+      try {
+        await send(body);
+      } catch (error) {
+        // The component already grades this lesson through another task; keep this task unbound to the lesson.
+        if (body.lesson_uuid && /cell for lesson/i.test(getErrorMessage(error, ''))) {
+          await send({ ...body, lesson_uuid: undefined });
+        } else {
+          throw error;
         }
-        let response = await create.mutateAsync({ path: { courseUuid, assessmentUuid: component.uuid }, body });
-        if (failed(response) && /cell for lesson/i.test(getErrorMessage(response, ''))) {
-          // The component already grades this lesson through another task; keep the task unbound to the lesson.
-          response = await create.mutateAsync({
-            path: { courseUuid, assessmentUuid: component.uuid },
-            body: { ...body, lesson_uuid: undefined },
-          });
-        }
-        if (failed(response)) throw new Error(getErrorMessage(response, 'Could not save the grading.'));
       }
       toast.success('Grading saved.');
       await onSaved(affected);
