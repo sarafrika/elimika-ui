@@ -39,6 +39,7 @@ import {
   EventTypeEnum2,
   EventTypeEnum3,
   EventTypeEnum4,
+  EvidenceAggregationEnum,
   ExperienceLevelEnum,
   ExperienceTypeEnum,
   FeePayerEnum,
@@ -136,6 +137,7 @@ import {
   StatusEnum28,
   StatusEnum29,
   StatusEnum3,
+  StatusEnum30,
   StatusEnum4,
   StatusEnum5,
   StatusEnum6,
@@ -1599,149 +1601,9 @@ export const zApiResponseListCoursePrerequisite = z.object({
   error: z.unknown().optional(),
 });
 
-export const zCourseLearningOutcomesRequestCompetency = z.object({
-  uuid: z
-    .string()
-    .uuid()
-    .describe(
-      '**[OPTIONAL]** An existing competency of this outcome to keep its identifier; omit for a new one. A new competency whose name the outcome already has reuses that row.'
-    )
-    .optional(),
-  name: z
-    .string()
-    .min(0)
-    .max(255)
-    .describe("**[REQUIRED]** The competency's name. Unique within the outcome, ignoring case."),
-  rubric_uuids: z
-    .array(z.string().uuid())
-    .min(0)
-    .max(20)
-    .describe('**[OPTIONAL]** Rubrics that evidence the competency, in order. Omit or [] for none.')
-    .optional(),
-});
-
-export const zCourseLearningOutcomesRequestItem = z.object({
-  uuid: z
-    .string()
-    .uuid()
-    .describe(
-      '**[OPTIONAL]** An existing outcome of this course to keep its identifier; omit for a new outcome.'
-    )
-    .optional(),
-  description: z
-    .string()
-    .min(0)
-    .max(500)
-    .describe('**[REQUIRED]** What learners will be able to do.'),
-  competencies: z
-    .array(zCourseLearningOutcomesRequestCompetency)
-    .min(0)
-    .max(10)
-    .describe(
-      '**[REQUIRED]** The competencies the outcome develops, in order, each named by the creator with the rubrics that evidence it. At least one.'
-    ),
-});
-
-/**
- * Replaces a course's learning outcomes
- */
-export const zCourseLearningOutcomesRequest = z
-  .object({
-    outcomes: z
-      .array(zCourseLearningOutcomesRequestItem)
-      .min(0)
-      .max(50)
-      .describe(
-        '**[REQUIRED]** Every outcome the course should have, in display order; an empty list clears them.'
-      ),
-  })
-  .describe("Replaces a course's learning outcomes");
-
 export const zCourseLearningOutcomeRubric = z.object({
   uuid: z.string().uuid().optional(),
   title: z.string().optional(),
-});
-
-/**
- * A competency an outcome develops, named by the course creator, and the rubrics that evidence it
- */
-export const zCourseLearningOutcomeCompetency = z
-  .object({
-    uuid: z
-      .string()
-      .uuid()
-      .describe('**[READ-ONLY]** Identifier of the competency.')
-      .readonly()
-      .optional(),
-    name: z.string().describe("The competency's name, as the course creator wrote it.").optional(),
-    rubric_uuids: z
-      .array(z.string().uuid())
-      .describe(
-        "Rubrics that evidence the competency, in order. Together across the course's outcomes these are the course's master rubric: the only rubrics an assessment component or line item may newly attach."
-      )
-      .optional(),
-    rubrics: z
-      .array(zCourseLearningOutcomeRubric)
-      .describe("**[READ-ONLY]** The linked rubrics' titles, in the same order.")
-      .readonly()
-      .optional(),
-    display_order: z
-      .number()
-      .int()
-      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
-      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
-      .describe('**[READ-ONLY]** Position under the outcome, from 1.')
-      .readonly()
-      .optional(),
-  })
-  .describe(
-    'A competency an outcome develops, named by the course creator, and the rubrics that evidence it'
-  );
-
-/**
- * What learners can do by the end of a course, the competencies it develops (named by the creator) and, per competency, the rubrics that evidence it
- */
-export const zCourseLearningOutcome = z
-  .object({
-    uuid: z
-      .string()
-      .uuid()
-      .describe('**[READ-ONLY]** Identifier of the outcome.')
-      .readonly()
-      .optional(),
-    course_uuid: z
-      .string()
-      .uuid()
-      .describe(
-        '**[READ-ONLY]** The course that has the outcome. On a live course with a pending edit this is the draft course after a PUT.'
-      )
-      .readonly()
-      .optional(),
-    description: z.string().describe('What learners will be able to do.').optional(),
-    competencies: z
-      .array(zCourseLearningOutcomeCompetency)
-      .describe(
-        'The competencies the outcome develops, in order. Empty only on outcomes carried over from the old objectives text, which must be given one before they can be saved again.'
-      )
-      .optional(),
-    display_order: z
-      .number()
-      .int()
-      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
-      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
-      .describe('**[READ-ONLY]** Position in the list, from 1.')
-      .readonly()
-      .optional(),
-  })
-  .describe(
-    'What learners can do by the end of a course, the competencies it develops (named by the creator) and, per competency, the rubrics that evidence it'
-  );
-
-export const zApiResponseListCourseLearningOutcome = z.object({
-  success: z.boolean().optional(),
-  data: z.array(zCourseLearningOutcome).optional(),
-  message: z.string().optional(),
-  error: z.unknown().optional(),
 });
 
 /**
@@ -2034,6 +1896,65 @@ export const zCourseAssessmentLineItemCriterion = z
       .optional(),
   })
   .describe("A criterion of one of the task's rubrics and its share of the task's mark");
+
+/**
+ * A competency the task evidences, from one of its rubric criteria or from the task's own mark, with the weight that evidence carries for the competency
+ */
+export const zCourseAssessmentLineItemEvidence = z
+  .object({
+    competency_uuid: z
+      .string()
+      .uuid()
+      .describe("**[REQUIRED]** The competency, one of the course's outcome competencies."),
+    competency_name: z
+      .string()
+      .describe("**[READ-ONLY]** The competency's name.")
+      .readonly()
+      .optional(),
+    rubric_uuid: z
+      .string()
+      .uuid()
+      .describe(
+        "**[READ-ONLY]** The rubric the criterion belongs to; null when the task's own mark is the evidence."
+      )
+      .readonly()
+      .optional(),
+    criteria_uuid: z
+      .string()
+      .uuid()
+      .describe(
+        "**[OPTIONAL]** The criterion whose rating is the evidence; one of the task's rubric criteria (and, when the task selects criteria, one of those). Omit to use the task's own mark."
+      )
+      .optional(),
+    criteria_name: z
+      .string()
+      .describe("**[READ-ONLY]** The criterion's name.")
+      .readonly()
+      .optional(),
+    evidence_weight: z
+      .number()
+      .gte(0.01)
+      .describe(
+        "**[OPTIONAL]** Relative weight among the competency's evidence under weighted aggregation. Positive; 1 when omitted."
+      )
+      .optional(),
+    counts_as_final: z
+      .boolean()
+      .describe('**[OPTIONAL]** Whether this is final-assessment evidence. False when omitted.')
+      .optional(),
+    display_order: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .describe("**[READ-ONLY]** Position in the task's list, from 1.")
+      .readonly()
+      .optional(),
+    final: z.boolean().optional(),
+  })
+  .describe(
+    "A competency the task evidences, from one of its rubric criteria or from the task's own mark, with the weight that evidence carries for the competency"
+  );
 
 /**
  * Learner score stored against a gradebook line item
@@ -7341,6 +7262,21 @@ export const zApiResponseListCourseEnrollmentFeedback = z.object({
   data: z.array(zCourseEnrollmentFeedback).optional(),
   message: z.string().optional(),
   error: z.unknown().optional(),
+});
+
+export const zCourseCompetencyAttainmentEvidence = z.object({
+  line_item_uuid: z.string().uuid().optional(),
+  line_item_title: z.string().optional(),
+  rubric_uuid: z.string().uuid().optional(),
+  criteria_uuid: z.string().uuid().optional(),
+  criteria_name: z.string().optional(),
+  evidence_weight: z.number().optional(),
+  counts_as_final: z.boolean().optional(),
+  percentage: z
+    .number()
+    .describe("The learner's result on this evidence, in percent; null until graded.")
+    .optional(),
+  graded_at: z.string().datetime().optional(),
 });
 
 /**
@@ -14682,6 +14618,213 @@ export const zApiResponsePagedDtoCourseTrainingRequirement = z.object({
 });
 
 /**
+ * **[OPTIONAL]** weighted (default), mean or latest.
+ */
+export const zEvidenceAggregationEnum = z
+  .nativeEnum(EvidenceAggregationEnum)
+  .describe('**[OPTIONAL]** weighted (default), mean or latest.');
+
+export const zCourseLearningOutcomesRequestCompetency = z.object({
+  uuid: z
+    .string()
+    .uuid()
+    .describe(
+      '**[OPTIONAL]** An existing competency of this outcome to keep its identifier; omit for a new one. A new competency whose name the outcome already has reuses that row.'
+    )
+    .optional(),
+  name: z
+    .string()
+    .min(0)
+    .max(255)
+    .describe("**[REQUIRED]** The competency's name. Unique within the outcome, ignoring case."),
+  rubric_uuids: z
+    .array(z.string().uuid())
+    .min(0)
+    .max(20)
+    .describe('**[OPTIONAL]** Rubrics that evidence the competency, in order. Omit or [] for none.')
+    .optional(),
+  attainment_threshold_percentage: z
+    .number()
+    .gte(0)
+    .lte(100)
+    .describe(
+      '**[OPTIONAL]** Evidence score, in percent, at or above which the competency is attained. 70 when omitted.'
+    )
+    .optional(),
+  minimum_qualifying_tasks: z
+    .number()
+    .int()
+    .gte(1)
+    .lte(100)
+    .describe(
+      '**[OPTIONAL]** Distinct tasks that must have graded evidence before the competency is decided. 1 when omitted.'
+    )
+    .optional(),
+  evidence_aggregation: zEvidenceAggregationEnum.optional(),
+  required_for_completion: z
+    .boolean()
+    .describe(
+      '**[OPTIONAL]** Whether a learner must attain the competency to pass the course. True when omitted.'
+    )
+    .optional(),
+  final_evidence_required: z
+    .boolean()
+    .describe(
+      '**[OPTIONAL]** Whether at least one graded piece of evidence must come from a final assessment. False when omitted.'
+    )
+    .optional(),
+  wallet_eligible: z
+    .boolean()
+    .describe(
+      '**[OPTIONAL]** Whether an attained competency may go to the skills wallet. True when omitted.'
+    )
+    .optional(),
+});
+
+export const zCourseLearningOutcomesRequestItem = z.object({
+  uuid: z
+    .string()
+    .uuid()
+    .describe(
+      '**[OPTIONAL]** An existing outcome of this course to keep its identifier; omit for a new outcome.'
+    )
+    .optional(),
+  description: z
+    .string()
+    .min(0)
+    .max(500)
+    .describe('**[REQUIRED]** What learners will be able to do.'),
+  competencies: z
+    .array(zCourseLearningOutcomesRequestCompetency)
+    .min(0)
+    .max(10)
+    .describe(
+      '**[REQUIRED]** The competencies the outcome develops, in order, each named by the creator with the rubrics that evidence it. At least one.'
+    ),
+});
+
+/**
+ * Replaces a course's learning outcomes
+ */
+export const zCourseLearningOutcomesRequest = z
+  .object({
+    outcomes: z
+      .array(zCourseLearningOutcomesRequestItem)
+      .min(0)
+      .max(50)
+      .describe(
+        '**[REQUIRED]** Every outcome the course should have, in display order; an empty list clears them.'
+      ),
+  })
+  .describe("Replaces a course's learning outcomes");
+
+/**
+ * A competency an outcome develops, named by the course creator, and the rubrics that evidence it
+ */
+export const zCourseLearningOutcomeCompetency = z
+  .object({
+    uuid: z
+      .string()
+      .uuid()
+      .describe('**[READ-ONLY]** Identifier of the competency.')
+      .readonly()
+      .optional(),
+    name: z.string().describe("The competency's name, as the course creator wrote it.").optional(),
+    rubric_uuids: z
+      .array(z.string().uuid())
+      .describe(
+        "Rubrics that evidence the competency, in order. Together across the course's outcomes these are the course's master rubric: the only rubrics an assessment component or line item may newly attach."
+      )
+      .optional(),
+    rubrics: z
+      .array(zCourseLearningOutcomeRubric)
+      .describe("**[READ-ONLY]** The linked rubrics' titles, in the same order.")
+      .readonly()
+      .optional(),
+    attainment_threshold_percentage: z
+      .number()
+      .describe('Evidence score, in percent, at or above which the competency is attained.')
+      .optional(),
+    minimum_qualifying_tasks: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .describe('Distinct tasks that must have graded evidence before the competency is decided.')
+      .optional(),
+    evidence_aggregation: zEvidenceAggregationEnum.optional(),
+    required_for_completion: z
+      .boolean()
+      .describe('A learner must attain the competency to pass the course.')
+      .optional(),
+    final_evidence_required: z
+      .boolean()
+      .describe('At least one graded piece of evidence must come from a final assessment.')
+      .optional(),
+    wallet_eligible: z
+      .boolean()
+      .describe("An attained competency may go to the learner's skills wallet.")
+      .optional(),
+    display_order: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .describe('**[READ-ONLY]** Position under the outcome, from 1.')
+      .readonly()
+      .optional(),
+  })
+  .describe(
+    'A competency an outcome develops, named by the course creator, and the rubrics that evidence it'
+  );
+
+/**
+ * What learners can do by the end of a course, the competencies it develops (named by the creator) and, per competency, the rubrics that evidence it
+ */
+export const zCourseLearningOutcome = z
+  .object({
+    uuid: z
+      .string()
+      .uuid()
+      .describe('**[READ-ONLY]** Identifier of the outcome.')
+      .readonly()
+      .optional(),
+    course_uuid: z
+      .string()
+      .uuid()
+      .describe(
+        '**[READ-ONLY]** The course that has the outcome. On a live course with a pending edit this is the draft course after a PUT.'
+      )
+      .readonly()
+      .optional(),
+    description: z.string().describe('What learners will be able to do.').optional(),
+    competencies: z
+      .array(zCourseLearningOutcomeCompetency)
+      .describe(
+        'The competencies the outcome develops, in order. Empty only on outcomes carried over from the old objectives text, which must be given one before they can be saved again.'
+      )
+      .optional(),
+    display_order: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .describe('**[READ-ONLY]** Position in the list, from 1.')
+      .readonly()
+      .optional(),
+  })
+  .describe(
+    'What learners can do by the end of a course, the competencies it develops (named by the creator) and, per competency, the rubrics that evidence it'
+  );
+
+export const zApiResponseListCourseLearningOutcome = z.object({
+  success: z.boolean().optional(),
+  data: z.array(zCourseLearningOutcome).optional(),
+  message: z.string().optional(),
+  error: z.unknown().optional(),
+});
+
+/**
  * **[READ-ONLY]** Current status of the application.
  */
 export const zStatusEnum8 = z
@@ -14944,6 +15087,14 @@ export const zCourseAssessmentLineItem = z
       .max(50)
       .describe(
         "**[OPTIONAL]** The criteria this task is marked on, picked from its rubrics, each with its share of the task's mark (adding up to 100). Absent on write keeps the current selection; an empty list clears it, so the task is marked on every criterion of its rubrics, equally."
+      )
+      .optional(),
+    evidence: z
+      .array(zCourseAssessmentLineItemEvidence)
+      .min(0)
+      .max(100)
+      .describe(
+        "**[OPTIONAL]** The competency evidence this task produces: per row a competency and its source, one of the task's rubric criteria or the task's own mark, with an evidence weight. Omit to leave the mapping as it is; send [] to clear it."
       )
       .optional(),
     created_date: z.string().datetime().readonly().optional(),
@@ -20476,11 +20627,59 @@ export const zApiResponseCourseProgressReport = z.object({
   error: z.unknown().optional(),
 });
 
+export const zStatusEnum29 = z.nativeEnum(StatusEnum29);
+
+/**
+ * A learner's standing on one competency: the rules, the evidence gathered so far and the decision
+ */
+export const zCourseCompetencyAttainment = z
+  .object({
+    competency_uuid: z.string().uuid().optional(),
+    competency_name: z.string().optional(),
+    outcome_uuid: z.string().uuid().optional(),
+    outcome_description: z.string().optional(),
+    attainment_threshold_percentage: z.number().optional(),
+    minimum_qualifying_tasks: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .optional(),
+    evidence_aggregation: zEvidenceAggregationEnum.optional(),
+    required_for_completion: z.boolean().optional(),
+    final_evidence_required: z.boolean().optional(),
+    wallet_eligible: z.boolean().optional(),
+    score_percentage: z
+      .number()
+      .describe('The aggregated evidence score, in percent; null until any evidence is graded.')
+      .optional(),
+    qualifying_tasks: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .describe('Distinct tasks with graded evidence for the competency.')
+      .optional(),
+    final_evidence_present: z.boolean().optional(),
+    status: zStatusEnum29.optional(),
+    evidence: z.array(zCourseCompetencyAttainmentEvidence).optional(),
+  })
+  .describe(
+    "A learner's standing on one competency: the rules, the evidence gathered so far and the decision"
+  );
+
+export const zApiResponseListCourseCompetencyAttainment = z.object({
+  success: z.boolean().optional(),
+  data: z.array(zCourseCompetencyAttainment).optional(),
+  message: z.string().optional(),
+  error: z.unknown().optional(),
+});
+
 /**
  * READY with data; NO_PROGRAMME or PROGRAMME_CHOICE_REQUIRED with empty skills and learners
  */
-export const zStatusEnum29 = z
-  .nativeEnum(StatusEnum29)
+export const zStatusEnum30 = z
+  .nativeEnum(StatusEnum30)
   .describe(
     'READY with data; NO_PROGRAMME or PROGRAMME_CHOICE_REQUIRED with empty skills and learners'
   );
@@ -20490,7 +20689,7 @@ export const zStatusEnum29 = z
  */
 export const zClassProgrammeProgress = z
   .object({
-    status: zStatusEnum29.optional(),
+    status: zStatusEnum30.optional(),
     class_definition_uuid: z.string().uuid().optional(),
     program_uuid: z.string().uuid().describe('Null unless status is READY').optional(),
     program_title: z.string().optional(),
@@ -22873,6 +23072,30 @@ export const zCourseLearningOutcomeCompetencyWritable = z
         "Rubrics that evidence the competency, in order. Together across the course's outcomes these are the course's master rubric: the only rubrics an assessment component or line item may newly attach."
       )
       .optional(),
+    attainment_threshold_percentage: z
+      .number()
+      .describe('Evidence score, in percent, at or above which the competency is attained.')
+      .optional(),
+    minimum_qualifying_tasks: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .describe('Distinct tasks that must have graded evidence before the competency is decided.')
+      .optional(),
+    evidence_aggregation: zEvidenceAggregationEnum.optional(),
+    required_for_completion: z
+      .boolean()
+      .describe('A learner must attain the competency to pass the course.')
+      .optional(),
+    final_evidence_required: z
+      .boolean()
+      .describe('At least one graded piece of evidence must come from a final assessment.')
+      .optional(),
+    wallet_eligible: z
+      .boolean()
+      .describe("An attained competency may go to the learner's skills wallet.")
+      .optional(),
   })
   .describe(
     'A competency an outcome develops, named by the course creator, and the rubrics that evidence it'
@@ -23213,6 +23436,39 @@ export const zCourseAssessmentLineItemCriterionWritable = z
   .describe("A criterion of one of the task's rubrics and its share of the task's mark");
 
 /**
+ * A competency the task evidences, from one of its rubric criteria or from the task's own mark, with the weight that evidence carries for the competency
+ */
+export const zCourseAssessmentLineItemEvidenceWritable = z
+  .object({
+    competency_uuid: z
+      .string()
+      .uuid()
+      .describe("**[REQUIRED]** The competency, one of the course's outcome competencies."),
+    criteria_uuid: z
+      .string()
+      .uuid()
+      .describe(
+        "**[OPTIONAL]** The criterion whose rating is the evidence; one of the task's rubric criteria (and, when the task selects criteria, one of those). Omit to use the task's own mark."
+      )
+      .optional(),
+    evidence_weight: z
+      .number()
+      .gte(0.01)
+      .describe(
+        "**[OPTIONAL]** Relative weight among the competency's evidence under weighted aggregation. Positive; 1 when omitted."
+      )
+      .optional(),
+    counts_as_final: z
+      .boolean()
+      .describe('**[OPTIONAL]** Whether this is final-assessment evidence. False when omitted.')
+      .optional(),
+    final: z.boolean().optional(),
+  })
+  .describe(
+    "A competency the task evidences, from one of its rubric criteria or from the task's own mark, with the weight that evidence carries for the competency"
+  );
+
+/**
  * Gradebook line item nested under a weighted course assessment component
  */
 export const zCourseAssessmentLineItemWritable = z
@@ -23258,6 +23514,14 @@ export const zCourseAssessmentLineItemWritable = z
       .max(50)
       .describe(
         "**[OPTIONAL]** The criteria this task is marked on, picked from its rubrics, each with its share of the task's mark (adding up to 100). Absent on write keeps the current selection; an empty list clears it, so the task is marked on every criterion of its rubrics, equally."
+      )
+      .optional(),
+    evidence: z
+      .array(zCourseAssessmentLineItemEvidenceWritable)
+      .min(0)
+      .max(100)
+      .describe(
+        "**[OPTIONAL]** The competency evidence this task produces: per row a competency and its source, one of the task's rubric criteria or the task's own mark, with an evidence weight. Omit to leave the mapping as it is; send [] to clear it."
       )
       .optional(),
   })
@@ -35851,6 +36115,17 @@ export const zGetProgressReportPath = z.object({
  * OK
  */
 export const zGetProgressReportResponse = zApiResponseCourseProgressReport;
+
+export const zGetEnrollmentCompetencyAttainmentPath = z.object({
+  courseUuid: z.string().uuid(),
+  enrollmentUuid: z.string().uuid(),
+});
+
+/**
+ * OK
+ */
+export const zGetEnrollmentCompetencyAttainmentResponse =
+  zApiResponseListCourseCompetencyAttainment;
 
 export const zGetCourseEnrollmentsPath = z.object({
   courseUuid: z.string().uuid(),

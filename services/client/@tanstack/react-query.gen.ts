@@ -366,6 +366,7 @@ import {
   getDomainOnboarding,
   getDownloadableCertificates,
   getEnrollment,
+  getEnrollmentCompetencyAttainment,
   getEnrollmentCount,
   getEnrollmentFeedback,
   getEnrollmentGradeBook,
@@ -1931,6 +1932,9 @@ import type {
   GetDownloadableCertificatesData,
   GetDownloadableCertificatesError,
   GetDownloadableCertificatesResponse,
+  GetEnrollmentCompetencyAttainmentData,
+  GetEnrollmentCompetencyAttainmentError,
+  GetEnrollmentCompetencyAttainmentResponse,
   GetEnrollmentCountData,
   GetEnrollmentCountError,
   GetEnrollmentCountResponse,
@@ -30697,6 +30701,36 @@ export const getProgressReportOptions = (options: Options<GetProgressReportData>
       return data;
     },
     queryKey: getProgressReportQueryKey(options),
+  });
+
+export const getEnrollmentCompetencyAttainmentQueryKey = (
+  options: Options<GetEnrollmentCompetencyAttainmentData>
+) => createQueryKey('getEnrollmentCompetencyAttainment', options);
+
+/**
+ * Get enrollment competency attainment
+ *
+ * Where the learner stands on each competency of the course: the rules, the evidence its tasks have produced so far and the decision (attained, not attained, insufficient evidence).
+ */
+export const getEnrollmentCompetencyAttainmentOptions = (
+  options: Options<GetEnrollmentCompetencyAttainmentData>
+) =>
+  queryOptions<
+    GetEnrollmentCompetencyAttainmentResponse,
+    GetEnrollmentCompetencyAttainmentError,
+    GetEnrollmentCompetencyAttainmentResponse,
+    ReturnType<typeof getEnrollmentCompetencyAttainmentQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getEnrollmentCompetencyAttainment({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getEnrollmentCompetencyAttainmentQueryKey(options),
   });
 
 export const getCourseEnrollmentsQueryKey = (options: Options<GetCourseEnrollmentsData>) =>

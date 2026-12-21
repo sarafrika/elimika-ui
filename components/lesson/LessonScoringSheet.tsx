@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { CompetencyAttainmentPanel } from '@/components/assessment/CompetencyAttainmentPanel';
 import { RubricGradingMatrix } from '@/components/assessment/RubricGradingMatrix';
 import RichTextRenderer from '@/components/editors/richTextRenders';
 import { SimpleEditor } from '@/components/tiptap-templates/simple/simple-editor-lazy';
@@ -23,6 +24,7 @@ import { STALE_TIMES } from '@/lib/query-client';
 import { richTextOrUndefined } from '@/lib/rich-text';
 import { calculateRubricGrade, type RubricCriteriaWeights } from '@/lib/rubric-grading';
 import {
+  getEnrollmentCompetencyAttainmentQueryKey,
   getEnrollmentGradeBookOptions,
   getEnrollmentGradeBookQueryKey,
   getGradeBandsOptions,
@@ -137,13 +139,16 @@ function LessonScoring({
     );
   }
   return (
-    <RubricCell
-      courseId={courseId}
-      enrollmentId={enrollmentId}
-      passMark={gradebookQuery.data?.data?.pass_mark}
-      onSaved={onSaved}
-      {...cell}
-    />
+    <>
+      <RubricCell
+        courseId={courseId}
+        enrollmentId={enrollmentId}
+        passMark={gradebookQuery.data?.data?.pass_mark}
+        onSaved={onSaved}
+        {...cell}
+      />
+      <CompetencyAttainmentPanel courseId={courseId} enrollmentId={enrollmentId} />
+    </>
   );
 }
 
@@ -256,6 +261,11 @@ function RubricCell({
       }),
       client.invalidateQueries({
         queryKey: getProgressReportQueryKey({
+          path: { courseUuid: courseId, enrollmentUuid: enrollmentId },
+        }),
+      }),
+      client.invalidateQueries({
+        queryKey: getEnrollmentCompetencyAttainmentQueryKey({
           path: { courseUuid: courseId, enrollmentUuid: enrollmentId },
         }),
       }),

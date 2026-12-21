@@ -235,6 +235,7 @@ import type {
   GetDashboardStatisticsResponse,
   GetDomainOnboardingResponse,
   GetDownloadableCertificatesResponse,
+  GetEnrollmentCompetencyAttainmentResponse,
   GetEnrollmentCountResponse,
   GetEnrollmentFeedbackResponse,
   GetEnrollmentGradeBookResponse,
@@ -10104,6 +10105,38 @@ export const getProgressReportResponseTransformer = async (
   data: any
 ): Promise<GetProgressReportResponse> => {
   data = apiResponseCourseProgressReportSchemaResponseTransformer(data);
+  return data;
+};
+
+const courseCompetencyAttainmentEvidenceSchemaResponseTransformer = (data: any) => {
+  if (data.graded_at) {
+    data.graded_at = new Date(data.graded_at);
+  }
+  return data;
+};
+
+const courseCompetencyAttainmentSchemaResponseTransformer = (data: any) => {
+  if (data.evidence) {
+    data.evidence = data.evidence.map((item: any) =>
+      courseCompetencyAttainmentEvidenceSchemaResponseTransformer(item)
+    );
+  }
+  return data;
+};
+
+const apiResponseListCourseCompetencyAttainmentSchemaResponseTransformer = (data: any) => {
+  if (data.data) {
+    data.data = data.data.map((item: any) =>
+      courseCompetencyAttainmentSchemaResponseTransformer(item)
+    );
+  }
+  return data;
+};
+
+export const getEnrollmentCompetencyAttainmentResponseTransformer = async (
+  data: any
+): Promise<GetEnrollmentCompetencyAttainmentResponse> => {
+  data = apiResponseListCourseCompetencyAttainmentSchemaResponseTransformer(data);
   return data;
 };
 

@@ -242,6 +242,7 @@ import {
   getDashboardStatisticsResponseTransformer,
   getDomainOnboardingResponseTransformer,
   getDownloadableCertificatesResponseTransformer,
+  getEnrollmentCompetencyAttainmentResponseTransformer,
   getEnrollmentCountResponseTransformer,
   getEnrollmentFeedbackResponseTransformer,
   getEnrollmentGradeBookResponseTransformer,
@@ -1747,6 +1748,9 @@ import type {
   GetDownloadableCertificatesData,
   GetDownloadableCertificatesErrors,
   GetDownloadableCertificatesResponses,
+  GetEnrollmentCompetencyAttainmentData,
+  GetEnrollmentCompetencyAttainmentErrors,
+  GetEnrollmentCompetencyAttainmentResponses,
   GetEnrollmentCountData,
   GetEnrollmentCountErrors,
   GetEnrollmentCountResponses,
@@ -20160,6 +20164,28 @@ export const getProgressReport = <ThrowOnError extends boolean = false>(
       ...options,
     }
   );
+
+/**
+ * Get enrollment competency attainment
+ *
+ * Where the learner stands on each competency of the course: the rules, the evidence its tasks have produced so far and the decision (attained, not attained, insufficient evidence).
+ */
+export const getEnrollmentCompetencyAttainment = <ThrowOnError extends boolean = false>(
+  options: Options<GetEnrollmentCompetencyAttainmentData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    GetEnrollmentCompetencyAttainmentResponses,
+    GetEnrollmentCompetencyAttainmentErrors,
+    ThrowOnError
+  >({
+    responseTransformer: getEnrollmentCompetencyAttainmentResponseTransformer,
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/gradebook/enrollments/{enrollmentUuid}/competencies',
+    ...options,
+  });
 
 /**
  * Get course enrollments
