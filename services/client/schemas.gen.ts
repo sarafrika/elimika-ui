@@ -616,6 +616,12 @@ export const JsonNodeSchema = {
     container: {
       type: 'boolean',
     },
+    integralNumber: {
+      type: 'boolean',
+    },
+    floatingPointNumber: {
+      type: 'boolean',
+    },
     nodeType: {
       $ref: '#/components/schemas/NodeTypeEnum',
     },
@@ -651,12 +657,6 @@ export const JsonNodeSchema = {
       type: 'boolean',
     },
     binary: {
-      type: 'boolean',
-    },
-    integralNumber: {
-      type: 'boolean',
-    },
-    floatingPointNumber: {
       type: 'boolean',
     },
     array: {
@@ -1950,17 +1950,17 @@ export const RubricScoringSchema = {
       example: '5 points',
       readOnly: true,
     },
-    feedback_category: {
-      type: 'string',
-      description: '**[READ-ONLY]** Feedback category for constructive assessment guidance.',
-      example: 'Excellence',
-      readOnly: true,
-    },
     is_passing_level: {
       type: 'boolean',
       description:
         '**[READ-ONLY]** Indicates if this scoring level represents passing performance.',
       example: true,
+      readOnly: true,
+    },
+    feedback_category: {
+      type: 'string',
+      description: '**[READ-ONLY]** Feedback category for constructive assessment guidance.',
+      example: 'Excellence',
       readOnly: true,
     },
   },
@@ -5303,18 +5303,18 @@ export const InstructorSchema = {
       example: true,
       readOnly: true,
     },
-    has_location_coordinates: {
-      type: 'boolean',
-      description:
-        '**[READ-ONLY]** Indicates if the instructor has both latitude and longitude coordinates configured.',
-      example: true,
-      readOnly: true,
-    },
     formatted_location: {
       type: ['string', 'null'],
       description:
         '**[READ-ONLY]** Formatted location coordinates as a string. Returns null if location coordinates are not available.',
       example: '-1.292100, 36.821900',
+      readOnly: true,
+    },
+    has_location_coordinates: {
+      type: 'boolean',
+      description:
+        '**[READ-ONLY]** Indicates if the instructor has both latitude and longitude coordinates configured.',
+      example: true,
       readOnly: true,
     },
   },
@@ -6284,6 +6284,9 @@ export const InstructorDocumentSchema = {
       example: 'admin@sarafrika.com',
       readOnly: true,
     },
+    verification_status: {
+      $ref: '#/components/schemas/VerificationStatusEnum2',
+    },
     file_url: {
       type: 'string',
       description:
@@ -6298,9 +6301,6 @@ export const InstructorDocumentSchema = {
         '**[READ-ONLY]** Indicates if the document has expired based on the expiry date.',
       example: false,
       readOnly: true,
-    },
-    verification_status: {
-      $ref: '#/components/schemas/VerificationStatusEnum2',
     },
     has_expiry_date: {
       type: 'boolean',
@@ -8702,6 +8702,16 @@ export const CourseAssessmentLineItemSchema = {
         format: 'uuid',
       },
     },
+    criteria: {
+      type: 'array',
+      description:
+        "**[OPTIONAL]** The criteria this task is marked on, picked from its rubrics, each with its share of the task's mark (adding up to 100). Absent on write keeps the current selection; an empty list clears it, so the task is marked on every criterion of its rubrics, equally.",
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentLineItemCriterion',
+      },
+      maxItems: 50,
+      minItems: 0,
+    },
     created_date: {
       type: 'string',
       format: 'date-time',
@@ -8727,6 +8737,48 @@ export const CourseAssessmentLineItemSchema = {
     },
   },
   required: ['item_type', 'title'],
+} as const;
+
+export const CourseAssessmentLineItemCriterionSchema = {
+  type: 'object',
+  description: "A criterion of one of the task's rubrics and its share of the task's mark",
+  properties: {
+    rubric_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description: "**[REQUIRED]** The rubric the criterion belongs to; one of the task's rubrics.",
+    },
+    rubric_title: {
+      type: 'string',
+      description: "**[READ-ONLY]** The rubric's title.",
+      readOnly: true,
+    },
+    criteria_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description: '**[REQUIRED]** The criterion.',
+    },
+    criteria_name: {
+      type: 'string',
+      description: "**[READ-ONLY]** The criterion's name.",
+      readOnly: true,
+    },
+    weight_percentage: {
+      type: 'number',
+      description:
+        "**[REQUIRED]** Share of the task's mark, in percent. A task's criteria add up to 100.",
+      example: 20,
+      maximum: 100,
+      minimum: 0.01,
+    },
+    display_order: {
+      type: 'integer',
+      format: 'int32',
+      description: "**[READ-ONLY]** Position in the task's list, from 1.",
+      readOnly: true,
+    },
+  },
+  required: ['criteria_uuid', 'rubric_uuid', 'weight_percentage'],
 } as const;
 
 export const CourseEvaluationPlanSchema = {
@@ -9952,6 +10004,9 @@ export const CourseCreatorDocumentDTOSchema = {
       type: 'string',
       readOnly: true,
     },
+    verification_status: {
+      $ref: '#/components/schemas/VerificationStatusEnum2',
+    },
     file_url: {
       type: 'string',
       description:
@@ -9966,9 +10021,6 @@ export const CourseCreatorDocumentDTOSchema = {
         '**[READ-ONLY]** Indicates if the document has expired based on the expiry date.',
       example: false,
       readOnly: true,
-    },
-    verification_status: {
-      $ref: '#/components/schemas/VerificationStatusEnum2',
     },
     has_expiry_date: {
       type: 'boolean',
@@ -10643,16 +10695,16 @@ export const ContentTypeSchema = {
       example: 'admin@sarafrika.com',
       readOnly: true,
     },
-    is_media_type: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if this content type is for media files.',
-      example: true,
-      readOnly: true,
-    },
     upload_category: {
       type: 'string',
       description: '**[READ-ONLY]** Category for organizing uploads in the user interface.',
       example: 'Large Media Files',
+      readOnly: true,
+    },
+    is_media_type: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if this content type is for media files.',
+      example: true,
       readOnly: true,
     },
     supported_formats: {
@@ -11522,17 +11574,17 @@ export const ClassDefinitionSchema = {
       example: 90,
       readOnly: true,
     },
-    duration_formatted: {
-      type: 'string',
-      description: '**[READ-ONLY]** Human-readable formatted duration.',
-      example: '1h 30m',
-      readOnly: true,
-    },
     capacity_info: {
       type: 'string',
       description:
         '**[READ-ONLY]** Human-readable capacity information including waitlist availability.',
       example: 'Max 25 participants (waitlist enabled)',
+      readOnly: true,
+    },
+    duration_formatted: {
+      type: 'string',
+      description: '**[READ-ONLY]** Human-readable formatted duration.',
+      example: '1h 30m',
       readOnly: true,
     },
     is_standalone: {
@@ -12526,16 +12578,16 @@ export const CertificateSchema = {
       example: 'system',
       readOnly: true,
     },
-    is_downloadable: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if the certificate can be downloaded by the student.',
-      example: true,
-      readOnly: true,
-    },
     certificate_type: {
       type: 'string',
       description: '**[READ-ONLY]** Type of certificate based on completion achievement.',
       example: 'Course Completion',
+      readOnly: true,
+    },
+    is_downloadable: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if the certificate can be downloaded by the student.',
+      example: true,
       readOnly: true,
     },
     grade_letter: {
@@ -14377,25 +14429,6 @@ export const ScheduledInstanceSchema = {
       example: 90,
       readOnly: true,
     },
-    can_be_cancelled: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if the scheduled instance can be cancelled.',
-      example: true,
-      readOnly: true,
-    },
-    can_be_started: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if the scheduled instance can be explicitly started.',
-      example: true,
-      readOnly: true,
-    },
-    can_be_ended: {
-      type: 'boolean',
-      description:
-        '**[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.',
-      example: false,
-      readOnly: true,
-    },
     time_range: {
       type: 'string',
       description: '**[READ-ONLY]** Human-readable date and time range.',
@@ -14412,6 +14445,25 @@ export const ScheduledInstanceSchema = {
       type: 'boolean',
       description:
         '**[READ-ONLY]** Indicates if the scheduled instance is currently active (ongoing).',
+      example: false,
+      readOnly: true,
+    },
+    can_be_cancelled: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if the scheduled instance can be cancelled.',
+      example: true,
+      readOnly: true,
+    },
+    can_be_started: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if the scheduled instance can be explicitly started.',
+      example: true,
+      readOnly: true,
+    },
+    can_be_ended: {
+      type: 'boolean',
+      description:
+        '**[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.',
       example: false,
       readOnly: true,
     },
@@ -17775,12 +17827,6 @@ export const EnrollmentSchema = {
       description: "**[READ-ONLY]** The instructor's attendance comment for this session.",
       readOnly: true,
     },
-    can_be_cancelled: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if the enrollment can be cancelled.',
-      example: true,
-      readOnly: true,
-    },
     did_attend: {
       type: 'boolean',
       description: '**[READ-ONLY]** Indicates if the student attended the class.',
@@ -17797,6 +17843,12 @@ export const EnrollmentSchema = {
       type: 'string',
       description: '**[READ-ONLY]** Human-readable description of the enrollment status.',
       example: 'Student is enrolled in the class',
+      readOnly: true,
+    },
+    can_be_cancelled: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if the enrollment can be cancelled.',
+      example: true,
       readOnly: true,
     },
     is_active: {
@@ -22408,6 +22460,9 @@ export const PageSessionReportSummarySchema = {
 export const PageableObjectSchema = {
   type: 'object',
   properties: {
+    unpaged: {
+      type: 'boolean',
+    },
     paged: {
       type: 'boolean',
     },
@@ -22418,9 +22473,6 @@ export const PageableObjectSchema = {
     pageSize: {
       type: 'integer',
       format: 'int32',
-    },
-    unpaged: {
-      type: 'boolean',
     },
     offset: {
       type: 'integer',
@@ -22492,10 +22544,10 @@ export const SessionReportSummarySchema = {
 export const SortObjectSchema = {
   type: 'object',
   properties: {
-    sorted: {
+    unsorted: {
       type: 'boolean',
     },
-    unsorted: {
+    sorted: {
       type: 'boolean',
     },
     empty: {
@@ -25085,16 +25137,11 @@ export const ProgramEnrollmentSchema = {
       example: 'system@sarafrika.com',
       readOnly: true,
     },
-    enrollment_category: {
+    status_summary: {
       type: 'string',
-      description: '**[READ-ONLY]** Formatted category of the enrollment based on current status.',
-      example: 'Completed Program Enrollment',
-      readOnly: true,
-    },
-    progress_display: {
-      type: 'string',
-      description: "**[READ-ONLY]** Formatted display of the student's progress in the program.",
-      example: '100.00% Complete',
+      description:
+        '**[READ-ONLY]** Comprehensive summary of the enrollment status with relevant details.',
+      example: 'Successfully completed program with final grade of 87.25',
       readOnly: true,
     },
     enrollment_duration: {
@@ -25104,11 +25151,16 @@ export const ProgramEnrollmentSchema = {
       example: '90 days',
       readOnly: true,
     },
-    status_summary: {
+    progress_display: {
       type: 'string',
-      description:
-        '**[READ-ONLY]** Comprehensive summary of the enrollment status with relevant details.',
-      example: 'Successfully completed program with final grade of 87.25',
+      description: "**[READ-ONLY]** Formatted display of the student's progress in the program.",
+      example: '100.00% Complete',
+      readOnly: true,
+    },
+    enrollment_category: {
+      type: 'string',
+      description: '**[READ-ONLY]** Formatted category of the enrollment based on current status.',
+      example: 'Completed Program Enrollment',
       readOnly: true,
     },
     is_active: {
@@ -30104,16 +30156,11 @@ export const CourseEnrollmentSchema = {
       example: 'system@sarafrika.com',
       readOnly: true,
     },
-    enrollment_category: {
+    status_summary: {
       type: 'string',
-      description: '**[READ-ONLY]** Formatted category of the enrollment based on current status.',
-      example: 'Completed Enrollment',
-      readOnly: true,
-    },
-    progress_display: {
-      type: 'string',
-      description: "**[READ-ONLY]** Formatted display of the student's progress in the course.",
-      example: '100.00% Complete',
+      description:
+        '**[READ-ONLY]** Comprehensive summary of the enrollment status with relevant details.',
+      example: 'Successfully completed with final grade of 85.50',
       readOnly: true,
     },
     enrollment_duration: {
@@ -30123,11 +30170,16 @@ export const CourseEnrollmentSchema = {
       example: '29 days',
       readOnly: true,
     },
-    status_summary: {
+    progress_display: {
       type: 'string',
-      description:
-        '**[READ-ONLY]** Comprehensive summary of the enrollment status with relevant details.',
-      example: 'Successfully completed with final grade of 85.50',
+      description: "**[READ-ONLY]** Formatted display of the student's progress in the course.",
+      example: '100.00% Complete',
+      readOnly: true,
+    },
+    enrollment_category: {
+      type: 'string',
+      description: '**[READ-ONLY]** Formatted category of the enrollment based on current status.',
+      example: 'Completed Enrollment',
       readOnly: true,
     },
     is_active: {
@@ -40213,8 +40265,44 @@ export const CourseAssessmentLineItemWritableSchema = {
         format: 'uuid',
       },
     },
+    criteria: {
+      type: 'array',
+      description:
+        "**[OPTIONAL]** The criteria this task is marked on, picked from its rubrics, each with its share of the task's mark (adding up to 100). Absent on write keeps the current selection; an empty list clears it, so the task is marked on every criterion of its rubrics, equally.",
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentLineItemCriterionWritable',
+      },
+      maxItems: 50,
+      minItems: 0,
+    },
   },
   required: ['item_type', 'title'],
+} as const;
+
+export const CourseAssessmentLineItemCriterionWritableSchema = {
+  type: 'object',
+  description: "A criterion of one of the task's rubrics and its share of the task's mark",
+  properties: {
+    rubric_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description: "**[REQUIRED]** The rubric the criterion belongs to; one of the task's rubrics.",
+    },
+    criteria_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description: '**[REQUIRED]** The criterion.',
+    },
+    weight_percentage: {
+      type: 'number',
+      description:
+        "**[REQUIRED]** Share of the task's mark, in percent. A task's criteria add up to 100.",
+      example: 20,
+      maximum: 100,
+      minimum: 0.01,
+    },
+  },
+  required: ['criteria_uuid', 'rubric_uuid', 'weight_percentage'],
 } as const;
 
 export const CourseEvaluationPlanWritableSchema = {

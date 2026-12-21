@@ -853,14 +853,14 @@ export const zRubricScoring = z
       .describe('**[READ-ONLY]** Expected score range for this performance level.')
       .readonly()
       .optional(),
-    feedback_category: z
-      .string()
-      .describe('**[READ-ONLY]** Feedback category for constructive assessment guidance.')
-      .readonly()
-      .optional(),
     is_passing_level: z
       .boolean()
       .describe('**[READ-ONLY]** Indicates if this scoring level represents passing performance.')
+      .readonly()
+      .optional(),
+    feedback_category: z
+      .string()
+      .describe('**[READ-ONLY]** Feedback category for constructive assessment guidance.')
       .readonly()
       .optional(),
   })
@@ -2002,6 +2002,40 @@ export const zComponent = z.object({
 });
 
 /**
+ * A criterion of one of the task's rubrics and its share of the task's mark
+ */
+export const zCourseAssessmentLineItemCriterion = z
+  .object({
+    rubric_uuid: z
+      .string()
+      .uuid()
+      .describe("**[REQUIRED]** The rubric the criterion belongs to; one of the task's rubrics."),
+    rubric_title: z.string().describe("**[READ-ONLY]** The rubric's title.").readonly().optional(),
+    criteria_uuid: z.string().uuid().describe('**[REQUIRED]** The criterion.'),
+    criteria_name: z
+      .string()
+      .describe("**[READ-ONLY]** The criterion's name.")
+      .readonly()
+      .optional(),
+    weight_percentage: z
+      .number()
+      .gte(0.01)
+      .lte(100)
+      .describe(
+        "**[REQUIRED]** Share of the task's mark, in percent. A task's criteria add up to 100."
+      ),
+    display_order: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .describe("**[READ-ONLY]** Position in the task's list, from 1.")
+      .readonly()
+      .optional(),
+  })
+  .describe("A criterion of one of the task's rubrics and its share of the task's mark");
+
+/**
  * Learner score stored against a gradebook line item
  */
 export const zCourseAssessmentLineItemScore = z
@@ -2416,14 +2450,14 @@ export const zContentType = z
       )
       .readonly()
       .optional(),
-    is_media_type: z
-      .boolean()
-      .describe('**[READ-ONLY]** Indicates if this content type is for media files.')
-      .readonly()
-      .optional(),
     upload_category: z
       .string()
       .describe('**[READ-ONLY]** Category for organizing uploads in the user interface.')
+      .readonly()
+      .optional(),
+    is_media_type: z
+      .boolean()
+      .describe('**[READ-ONLY]** Indicates if this content type is for media files.')
       .readonly()
       .optional(),
     supported_formats: z
@@ -2730,14 +2764,14 @@ export const zCertificate = z
       )
       .readonly()
       .optional(),
-    is_downloadable: z
-      .boolean()
-      .describe('**[READ-ONLY]** Indicates if the certificate can be downloaded by the student.')
-      .readonly()
-      .optional(),
     certificate_type: z
       .string()
       .describe('**[READ-ONLY]** Type of certificate based on completion achievement.')
+      .readonly()
+      .optional(),
+    is_downloadable: z
+      .boolean()
+      .describe('**[READ-ONLY]** Indicates if the certificate can be downloaded by the student.')
       .readonly()
       .optional(),
     grade_letter: z
@@ -5072,12 +5106,13 @@ export const zApiResponsePagedDtoTrainingBranch = z.object({
 });
 
 export const zSortObject = z.object({
-  sorted: z.boolean().optional(),
   unsorted: z.boolean().optional(),
+  sorted: z.boolean().optional(),
   empty: z.boolean().optional(),
 });
 
 export const zPageableObject = z.object({
+  unpaged: z.boolean().optional(),
   paged: z.boolean().optional(),
   pageNumber: z
     .number()
@@ -5091,7 +5126,6 @@ export const zPageableObject = z.object({
     .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
-  unpaged: z.boolean().optional(),
   offset: z.coerce
     .bigint()
     .min(BigInt('-9223372036854775808'), {
@@ -10660,6 +10694,8 @@ export const zJsonNode = z.object({
   long: z.boolean().optional(),
   number: z.boolean().optional(),
   container: z.boolean().optional(),
+  integralNumber: z.boolean().optional(),
+  floatingPointNumber: z.boolean().optional(),
   nodeType: zNodeTypeEnum.optional(),
   string: z.boolean().optional(),
   missingNode: z.boolean().optional(),
@@ -10672,8 +10708,6 @@ export const zJsonNode = z.object({
   textual: z.boolean().optional(),
   boolean: z.boolean().optional(),
   binary: z.boolean().optional(),
-  integralNumber: z.boolean().optional(),
-  floatingPointNumber: z.boolean().optional(),
   array: z.boolean().optional(),
   empty: z.boolean().optional(),
   null: z.boolean().optional(),
@@ -13233,6 +13267,7 @@ export const zInstructor = z
       )
       .readonly()
       .optional(),
+    formatted_location: z.string().readonly().nullish(),
     has_location_coordinates: z
       .boolean()
       .describe(
@@ -13240,7 +13275,6 @@ export const zInstructor = z
       )
       .readonly()
       .optional(),
-    formatted_location: z.string().readonly().nullish(),
   })
   .describe('Instructor profile including location data for educational service delivery');
 
@@ -13945,6 +13979,7 @@ export const zInstructorDocument = z
       )
       .readonly()
       .optional(),
+    verification_status: zVerificationStatusEnum2.optional(),
     file_url: z
       .string()
       .describe(
@@ -13957,7 +13992,6 @@ export const zInstructorDocument = z
       .describe('**[READ-ONLY]** Indicates if the document has expired based on the expiry date.')
       .readonly()
       .optional(),
-    verification_status: zVerificationStatusEnum2.optional(),
     has_expiry_date: z
       .boolean()
       .describe('**[READ-ONLY]** Indicates if the document has an expiry date configured.')
@@ -14027,6 +14061,7 @@ export const zCourseCreatorDocumentDto = z.object({
   created_by: z.string().readonly().optional(),
   updated_date: z.string().datetime().readonly().optional(),
   updated_by: z.string().readonly().optional(),
+  verification_status: zVerificationStatusEnum2.optional(),
   file_url: z
     .string()
     .describe(
@@ -14039,7 +14074,6 @@ export const zCourseCreatorDocumentDto = z.object({
     .describe('**[READ-ONLY]** Indicates if the document has expired based on the expiry date.')
     .readonly()
     .optional(),
-  verification_status: zVerificationStatusEnum2.optional(),
   has_expiry_date: z
     .boolean()
     .describe('**[READ-ONLY]** Indicates if the document has an expiry date configured.')
@@ -14904,6 +14938,14 @@ export const zCourseAssessmentLineItem = z
         "**[OPTIONAL]** Rubrics replacing the component's for this item, in marking order. Empty or absent means the item uses the component's rubrics."
       )
       .optional(),
+    criteria: z
+      .array(zCourseAssessmentLineItemCriterion)
+      .min(0)
+      .max(50)
+      .describe(
+        "**[OPTIONAL]** The criteria this task is marked on, picked from its rubrics, each with its share of the task's mark (adding up to 100). Absent on write keeps the current selection; an empty list clears it, so the task is marked on every criterion of its rubrics, equally."
+      )
+      .optional(),
     created_date: z.string().datetime().readonly().optional(),
     created_by: z.string().readonly().optional(),
     updated_date: z.string().datetime().readonly().optional(),
@@ -15702,16 +15744,16 @@ export const zClassDefinition = z
       )
       .readonly()
       .optional(),
-    duration_formatted: z
-      .string()
-      .describe('**[READ-ONLY]** Human-readable formatted duration.')
-      .readonly()
-      .optional(),
     capacity_info: z
       .string()
       .describe(
         '**[READ-ONLY]** Human-readable capacity information including waitlist availability.'
       )
+      .readonly()
+      .optional(),
+    duration_formatted: z
+      .string()
+      .describe('**[READ-ONLY]** Human-readable formatted duration.')
       .readonly()
       .optional(),
     is_standalone: z
@@ -16974,21 +17016,6 @@ export const zScheduledInstance = z
       .describe('**[READ-ONLY]** Duration of the scheduled instance in minutes.')
       .readonly()
       .optional(),
-    can_be_cancelled: z
-      .boolean()
-      .describe('**[READ-ONLY]** Indicates if the scheduled instance can be cancelled.')
-      .readonly()
-      .optional(),
-    can_be_started: z
-      .boolean()
-      .describe('**[READ-ONLY]** Indicates if the scheduled instance can be explicitly started.')
-      .readonly()
-      .optional(),
-    can_be_ended: z
-      .boolean()
-      .describe('**[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.')
-      .readonly()
-      .optional(),
     time_range: z
       .string()
       .describe('**[READ-ONLY]** Human-readable date and time range.')
@@ -17004,6 +17031,21 @@ export const zScheduledInstance = z
       .describe(
         '**[READ-ONLY]** Indicates if the scheduled instance is currently active (ongoing).'
       )
+      .readonly()
+      .optional(),
+    can_be_cancelled: z
+      .boolean()
+      .describe('**[READ-ONLY]** Indicates if the scheduled instance can be cancelled.')
+      .readonly()
+      .optional(),
+    can_be_started: z
+      .boolean()
+      .describe('**[READ-ONLY]** Indicates if the scheduled instance can be explicitly started.')
+      .readonly()
+      .optional(),
+    can_be_ended: z
+      .boolean()
+      .describe('**[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.')
       .readonly()
       .optional(),
   })
@@ -18100,11 +18142,6 @@ export const zEnrollment = z
       .describe("**[READ-ONLY]** The instructor's attendance comment for this session.")
       .readonly()
       .optional(),
-    can_be_cancelled: z
-      .boolean()
-      .describe('**[READ-ONLY]** Indicates if the enrollment can be cancelled.')
-      .readonly()
-      .optional(),
     did_attend: z
       .boolean()
       .describe('**[READ-ONLY]** Indicates if the student attended the class.')
@@ -18118,6 +18155,11 @@ export const zEnrollment = z
     status_description: z
       .string()
       .describe('**[READ-ONLY]** Human-readable description of the enrollment status.')
+      .readonly()
+      .optional(),
+    can_be_cancelled: z
+      .boolean()
+      .describe('**[READ-ONLY]** Indicates if the enrollment can be cancelled.')
       .readonly()
       .optional(),
     is_active: z
@@ -19600,14 +19642,11 @@ export const zProgramEnrollment = z
       )
       .readonly()
       .optional(),
-    enrollment_category: z
+    status_summary: z
       .string()
-      .describe('**[READ-ONLY]** Formatted category of the enrollment based on current status.')
-      .readonly()
-      .optional(),
-    progress_display: z
-      .string()
-      .describe("**[READ-ONLY]** Formatted display of the student's progress in the program.")
+      .describe(
+        '**[READ-ONLY]** Comprehensive summary of the enrollment status with relevant details.'
+      )
       .readonly()
       .optional(),
     enrollment_duration: z
@@ -19617,11 +19656,14 @@ export const zProgramEnrollment = z
       )
       .readonly()
       .optional(),
-    status_summary: z
+    progress_display: z
       .string()
-      .describe(
-        '**[READ-ONLY]** Comprehensive summary of the enrollment status with relevant details.'
-      )
+      .describe("**[READ-ONLY]** Formatted display of the student's progress in the program.")
+      .readonly()
+      .optional(),
+    enrollment_category: z
+      .string()
+      .describe('**[READ-ONLY]** Formatted category of the enrollment based on current status.')
       .readonly()
       .optional(),
     is_active: z
@@ -19727,14 +19769,11 @@ export const zCourseEnrollment = z
       )
       .readonly()
       .optional(),
-    enrollment_category: z
+    status_summary: z
       .string()
-      .describe('**[READ-ONLY]** Formatted category of the enrollment based on current status.')
-      .readonly()
-      .optional(),
-    progress_display: z
-      .string()
-      .describe("**[READ-ONLY]** Formatted display of the student's progress in the course.")
+      .describe(
+        '**[READ-ONLY]** Comprehensive summary of the enrollment status with relevant details.'
+      )
       .readonly()
       .optional(),
     enrollment_duration: z
@@ -19744,11 +19783,14 @@ export const zCourseEnrollment = z
       )
       .readonly()
       .optional(),
-    status_summary: z
+    progress_display: z
       .string()
-      .describe(
-        '**[READ-ONLY]** Comprehensive summary of the enrollment status with relevant details.'
-      )
+      .describe("**[READ-ONLY]** Formatted display of the student's progress in the course.")
+      .readonly()
+      .optional(),
+    enrollment_category: z
+      .string()
+      .describe('**[READ-ONLY]** Formatted category of the enrollment based on current status.')
       .readonly()
       .optional(),
     is_active: z
@@ -23151,6 +23193,26 @@ export const zApiResponseListCourseGradeBandWritable = z.object({
 });
 
 /**
+ * A criterion of one of the task's rubrics and its share of the task's mark
+ */
+export const zCourseAssessmentLineItemCriterionWritable = z
+  .object({
+    rubric_uuid: z
+      .string()
+      .uuid()
+      .describe("**[REQUIRED]** The rubric the criterion belongs to; one of the task's rubrics."),
+    criteria_uuid: z.string().uuid().describe('**[REQUIRED]** The criterion.'),
+    weight_percentage: z
+      .number()
+      .gte(0.01)
+      .lte(100)
+      .describe(
+        "**[REQUIRED]** Share of the task's mark, in percent. A task's criteria add up to 100."
+      ),
+  })
+  .describe("A criterion of one of the task's rubrics and its share of the task's mark");
+
+/**
  * Gradebook line item nested under a weighted course assessment component
  */
 export const zCourseAssessmentLineItemWritable = z
@@ -23188,6 +23250,14 @@ export const zCourseAssessmentLineItemWritable = z
       .array(z.string().uuid())
       .describe(
         "**[OPTIONAL]** Rubrics replacing the component's for this item, in marking order. Empty or absent means the item uses the component's rubrics."
+      )
+      .optional(),
+    criteria: z
+      .array(zCourseAssessmentLineItemCriterionWritable)
+      .min(0)
+      .max(50)
+      .describe(
+        "**[OPTIONAL]** The criteria this task is marked on, picked from its rubrics, each with its share of the task's mark (adding up to 100). Absent on write keeps the current selection; an empty list clears it, so the task is marked on every criterion of its rubrics, equally."
       )
       .optional(),
   })

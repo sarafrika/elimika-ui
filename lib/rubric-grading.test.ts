@@ -73,3 +73,24 @@ test('blocks saving for empty, unidentified, duplicate, or invalid rubric data',
     assert.equal(grade.allRowsGraded, false);
   }
 });
+
+test('a task-specific selection marks only the weighted criteria and averages the ratings by weight', () => {
+  const wide = {
+    criteria: [{ uuid: 'a' }, { uuid: 'b' }, { uuid: 'c' }],
+    scoring_levels: [
+      { uuid: 'four', points: 4 },
+      { uuid: 'two', points: 2 },
+      { uuid: 'zero', points: 0 },
+    ],
+  };
+  // a at 4/4 (70%) and c at 2/4 (30%): 0.7×4 + 0.3×2 = 3.4 of 4.
+  const grade = calculateRubricGrade(wide, { a: 'four', b: 'four', c: 'two' }, { a: 70, c: 30 });
+  assert.equal(grade.criteria.length, 2);
+  assert.equal(grade.totalScore, 3.4);
+  assert.equal(grade.maxScore, 4);
+  assert.equal(grade.percentage, 85);
+  assert.equal(grade.allRowsGraded, true);
+  const partial = calculateRubricGrade(wide, { a: 'four' }, { a: 70, c: 30 });
+  assert.equal(partial.gradedCriteria, 1);
+  assert.equal(partial.allRowsGraded, false);
+});
