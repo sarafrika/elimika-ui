@@ -114,6 +114,7 @@ import type {
   CreateResourceResponse,
   CreateRubricScoringLevelResponse,
   CreateRubricScoringLevelsBatchResponse,
+  CreateRubricVersionResponse,
   CreateRuleResponse,
   CreateStandardRubricScoringLevelsResponse,
   CreateStudentResponse,
@@ -195,6 +196,8 @@ import type {
   GetClassSchedulesResponse,
   GetClassSchedulingConflictsResponse,
   GetCountsResponse,
+  GetCourseAssessmentPolicyResponse,
+  GetCourseAssessmentPreviewResponse,
   GetCourseAssessmentsResponse,
   GetCourseByUuidResponse,
   GetCourseCategoriesResponse,
@@ -235,6 +238,7 @@ import type {
   GetDashboardStatisticsResponse,
   GetDomainOnboardingResponse,
   GetDownloadableCertificatesResponse,
+  GetEnrollmentCompetencyAttainmentResponse,
   GetEnrollmentCountResponse,
   GetEnrollmentFeedbackResponse,
   GetEnrollmentGradeBookResponse,
@@ -476,6 +480,7 @@ import type {
   RemoveItemResponse,
   RemovePayoutBatchWithdrawalResponse,
   ReopenSessionReportResponse,
+  ReplaceCourseAssessmentPolicyResponse,
   ReplaceLearnerSkillGoalsResponse,
   ReplaceOrganisationDocumentResponse,
   RequestOrganisationVerificationResponse,
@@ -546,6 +551,7 @@ import type {
   SetOrganisationUserDomainResponse,
   SetPrimaryRubricResponse,
   SettleObligationResponse,
+  SimulateCourseAssessmentResponse,
   SkillsResponse,
   StartQuizAttemptResponse,
   StartScheduledInstanceResponse,
@@ -2375,6 +2381,34 @@ export const upsertLineItemRubricEvaluationsResponseTransformer = async (
   return data;
 };
 
+const courseAssessmentPolicySchemaResponseTransformer = (data: any) => {
+  if (data.updated_date) {
+    data.updated_date = new Date(data.updated_date);
+  }
+  return data;
+};
+
+const apiResponseCourseAssessmentPolicySchemaResponseTransformer = (data: any) => {
+  if (data.data) {
+    data.data = courseAssessmentPolicySchemaResponseTransformer(data.data);
+  }
+  return data;
+};
+
+export const getCourseAssessmentPolicyResponseTransformer = async (
+  data: any
+): Promise<GetCourseAssessmentPolicyResponse> => {
+  data = apiResponseCourseAssessmentPolicySchemaResponseTransformer(data);
+  return data;
+};
+
+export const replaceCourseAssessmentPolicyResponseTransformer = async (
+  data: any
+): Promise<ReplaceCourseAssessmentPolicyResponse> => {
+  data = apiResponseCourseAssessmentPolicySchemaResponseTransformer(data);
+  return data;
+};
+
 const courseCreatorSchemaResponseTransformer = (data: any) => {
   if (data.created_date) {
     data.created_date = new Date(data.created_date);
@@ -3747,6 +3781,13 @@ export const getAllAssessmentRubricsResponseTransformer = async (
 export const createAssessmentRubricResponseTransformer = async (
   data: any
 ): Promise<CreateAssessmentRubricResponse> => {
+  data = apiResponseAssessmentRubricSchemaResponseTransformer(data);
+  return data;
+};
+
+export const createRubricVersionResponseTransformer = async (
+  data: any
+): Promise<CreateRubricVersionResponse> => {
   data = apiResponseAssessmentRubricSchemaResponseTransformer(data);
   return data;
 };
@@ -5843,6 +5884,45 @@ export const createLineItemResponseTransformer = async (
   data: any
 ): Promise<CreateLineItemResponse> => {
   data = apiResponseCourseAssessmentLineItemSchemaResponseTransformer(data);
+  return data;
+};
+
+const courseCompetencyAttainmentEvidenceSchemaResponseTransformer = (data: any) => {
+  if (data.graded_at) {
+    data.graded_at = new Date(data.graded_at);
+  }
+  return data;
+};
+
+const courseCompetencyAttainmentSchemaResponseTransformer = (data: any) => {
+  if (data.evidence) {
+    data.evidence = data.evidence.map((item: any) =>
+      courseCompetencyAttainmentEvidenceSchemaResponseTransformer(item)
+    );
+  }
+  return data;
+};
+
+const courseAssessmentSimulationSchemaResponseTransformer = (data: any) => {
+  if (data.competencies) {
+    data.competencies = data.competencies.map((item: any) =>
+      courseCompetencyAttainmentSchemaResponseTransformer(item)
+    );
+  }
+  return data;
+};
+
+const apiResponseCourseAssessmentSimulationSchemaResponseTransformer = (data: any) => {
+  if (data.data) {
+    data.data = courseAssessmentSimulationSchemaResponseTransformer(data.data);
+  }
+  return data;
+};
+
+export const simulateCourseAssessmentResponseTransformer = async (
+  data: any
+): Promise<SimulateCourseAssessmentResponse> => {
+  data = apiResponseCourseAssessmentSimulationSchemaResponseTransformer(data);
   return data;
 };
 
@@ -10107,6 +10187,22 @@ export const getProgressReportResponseTransformer = async (
   return data;
 };
 
+const apiResponseListCourseCompetencyAttainmentSchemaResponseTransformer = (data: any) => {
+  if (data.data) {
+    data.data = data.data.map((item: any) =>
+      courseCompetencyAttainmentSchemaResponseTransformer(item)
+    );
+  }
+  return data;
+};
+
+export const getEnrollmentCompetencyAttainmentResponseTransformer = async (
+  data: any
+): Promise<GetEnrollmentCompetencyAttainmentResponse> => {
+  data = apiResponseListCourseCompetencyAttainmentSchemaResponseTransformer(data);
+  return data;
+};
+
 const courseEnrollmentSchemaResponseTransformer = (data: any) => {
   if (data.enrollment_date) {
     data.enrollment_date = new Date(data.enrollment_date);
@@ -10219,6 +10315,27 @@ export const getLineItemRevisionsResponseTransformer = async (
   data: any
 ): Promise<GetLineItemRevisionsResponse> => {
   data = apiResponseListCourseAssessmentGradeRevisionSchemaResponseTransformer(data);
+  return data;
+};
+
+const courseAssessmentPreviewSchemaResponseTransformer = (data: any) => {
+  if (data.policy) {
+    data.policy = courseAssessmentPolicySchemaResponseTransformer(data.policy);
+  }
+  return data;
+};
+
+const apiResponseCourseAssessmentPreviewSchemaResponseTransformer = (data: any) => {
+  if (data.data) {
+    data.data = courseAssessmentPreviewSchemaResponseTransformer(data.data);
+  }
+  return data;
+};
+
+export const getCourseAssessmentPreviewResponseTransformer = async (
+  data: any
+): Promise<GetCourseAssessmentPreviewResponse> => {
+  data = apiResponseCourseAssessmentPreviewSchemaResponseTransformer(data);
   return data;
 };
 

@@ -144,6 +144,7 @@ import {
   createResource,
   createRubricScoringLevel,
   createRubricScoringLevelsBatch,
+  createRubricVersion,
   createRule,
   createStandardRubricScoringLevels,
   createStudent,
@@ -314,6 +315,8 @@ import {
   getClassSchedulingConflicts,
   getCounts,
   getCourseApprovalStatus,
+  getCourseAssessmentPolicy,
+  getCourseAssessmentPreview,
   getCourseAssessments,
   getCourseByUuid,
   getCourseCategories,
@@ -366,6 +369,7 @@ import {
   getDomainOnboarding,
   getDownloadableCertificates,
   getEnrollment,
+  getEnrollmentCompetencyAttainment,
   getEnrollmentCount,
   getEnrollmentFeedback,
   getEnrollmentGradeBook,
@@ -676,6 +680,7 @@ import {
   reorderPracticeActivities,
   reorderQuizQuestions,
   reorderScoringLevels,
+  replaceCourseAssessmentPolicy,
   replaceCourseLearningOutcomes,
   replaceCoursePrerequisites,
   replaceCourseSkills,
@@ -762,6 +767,7 @@ import {
   setPrimaryRubric,
   settleObligation,
   setUpChildSignIn,
+  simulateCourseAssessment,
   skills,
   startQuizAttempt,
   startScheduledInstance,
@@ -870,6 +876,7 @@ import {
   updateTrainingBranch1,
   updateTrainingProgram,
   updateUser,
+  upgradeCourseRubric,
   uploadAssignmentAttachment,
   uploadCertificatePdf,
   uploadClassPromotionalVideo,
@@ -1312,6 +1319,9 @@ import type {
   CreateRubricScoringLevelsBatchData,
   CreateRubricScoringLevelsBatchError,
   CreateRubricScoringLevelsBatchResponse,
+  CreateRubricVersionData,
+  CreateRubricVersionError,
+  CreateRubricVersionResponse,
   CreateRuleData,
   CreateRuleError,
   CreateRuleResponse,
@@ -1777,6 +1787,12 @@ import type {
   GetCourseApprovalStatusData,
   GetCourseApprovalStatusError,
   GetCourseApprovalStatusResponse,
+  GetCourseAssessmentPolicyData,
+  GetCourseAssessmentPolicyError,
+  GetCourseAssessmentPolicyResponse,
+  GetCourseAssessmentPreviewData,
+  GetCourseAssessmentPreviewError,
+  GetCourseAssessmentPreviewResponse,
   GetCourseAssessmentsData,
   GetCourseAssessmentsError,
   GetCourseAssessmentsResponse,
@@ -1931,6 +1947,9 @@ import type {
   GetDownloadableCertificatesData,
   GetDownloadableCertificatesError,
   GetDownloadableCertificatesResponse,
+  GetEnrollmentCompetencyAttainmentData,
+  GetEnrollmentCompetencyAttainmentError,
+  GetEnrollmentCompetencyAttainmentResponse,
   GetEnrollmentCountData,
   GetEnrollmentCountError,
   GetEnrollmentCountResponse,
@@ -2862,6 +2881,9 @@ import type {
   ReorderScoringLevelsData,
   ReorderScoringLevelsError,
   ReorderScoringLevelsResponse,
+  ReplaceCourseAssessmentPolicyData,
+  ReplaceCourseAssessmentPolicyError,
+  ReplaceCourseAssessmentPolicyResponse,
   ReplaceCourseLearningOutcomesData,
   ReplaceCourseLearningOutcomesError,
   ReplaceCourseLearningOutcomesResponse,
@@ -3119,6 +3141,9 @@ import type {
   SetUpChildSignInData,
   SetUpChildSignInError,
   SetUpChildSignInResponse,
+  SimulateCourseAssessmentData,
+  SimulateCourseAssessmentError,
+  SimulateCourseAssessmentResponse,
   SkillsData,
   SkillsError,
   SkillsResponse,
@@ -3443,6 +3468,9 @@ import type {
   UpdateUserData,
   UpdateUserError,
   UpdateUserResponse,
+  UpgradeCourseRubricData,
+  UpgradeCourseRubricError,
+  UpgradeCourseRubricResponse,
   UploadAssignmentAttachmentData,
   UploadAssignmentAttachmentError,
   UploadAssignmentAttachmentResponse,
@@ -7655,6 +7683,63 @@ export const upsertLineItemRubricEvaluationsMutation = (
   return mutationOptions;
 };
 
+export const getCourseAssessmentPolicyQueryKey = (
+  options: Options<GetCourseAssessmentPolicyData>
+) => createQueryKey('getCourseAssessmentPolicy', options);
+
+/**
+ * Read a course's assessment policy
+ *
+ * The pass mark, the attendance gate, what a must-pass task below its pass mark does, and the reassessment rules (attempts, selected attempt, cap). A course that never saved one answers the defaults with `saved` false; they enforce nothing beyond the pass mark.
+ */
+export const getCourseAssessmentPolicyOptions = (options: Options<GetCourseAssessmentPolicyData>) =>
+  queryOptions<
+    GetCourseAssessmentPolicyResponse,
+    GetCourseAssessmentPolicyError,
+    GetCourseAssessmentPolicyResponse,
+    ReturnType<typeof getCourseAssessmentPolicyQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getCourseAssessmentPolicy({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getCourseAssessmentPolicyQueryKey(options),
+  });
+
+/**
+ * Replace a course's assessment policy
+ *
+ * Course owner only. The pass mark is written to the course. Like the grade bands, the policy applies to the live course at once: the next grade recalculation uses it. A regrade counts as a reassessment, so `max_attempts` of 1 also refuses corrections.
+ */
+export const replaceCourseAssessmentPolicyMutation = (
+  options?: Partial<Options<ReplaceCourseAssessmentPolicyData>>
+): UseMutationOptions<
+  ReplaceCourseAssessmentPolicyResponse,
+  ReplaceCourseAssessmentPolicyError,
+  Options<ReplaceCourseAssessmentPolicyData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    ReplaceCourseAssessmentPolicyResponse,
+    ReplaceCourseAssessmentPolicyError,
+    Options<ReplaceCourseAssessmentPolicyData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await replaceCourseAssessmentPolicy({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 /**
  * Delete a course creator
  *
@@ -10580,6 +10665,35 @@ export const createAssessmentRubricMutation = (
   > = {
     mutationFn: async fnOptions => {
       const { data } = await createAssessmentRubric({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Create the next version of a rubric
+ *
+ * A rubric that graded work or a published course refers to is frozen. This creates the next version: a new rubric in the same family with the criteria, scoring levels and matrix cells copied, ready to edit. The current version then points at it and leaves listings. Only the latest version can be continued (409 otherwise). Courses move to the new version with POST /api/v1/courses/{courseUuid}/rubrics/{rubricUuid}/upgrade.
+ */
+export const createRubricVersionMutation = (
+  options?: Partial<Options<CreateRubricVersionData>>
+): UseMutationOptions<
+  CreateRubricVersionResponse,
+  CreateRubricVersionError,
+  Options<CreateRubricVersionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    CreateRubricVersionResponse,
+    CreateRubricVersionError,
+    Options<CreateRubricVersionData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await createRubricVersion({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -16411,6 +16525,42 @@ export const associateRubricMutation = (
   return mutationOptions;
 };
 
+/**
+ * Move a course to a rubric's latest version
+ *
+ * Re-points the course from the given rubric version to the latest version of its family: the
+ * competencies, assessment components and line items that list it, the task criteria selections
+ * and competency evidence that name its criteria (matched by position, then by name; a row whose
+ * criterion no longer exists is dropped and counted), and the course's rubric associations.
+ * Evaluations already recorded keep the version they were graded against. Course owner only;
+ * 409 when the rubric is already the latest. On a live, approved course the change lands on the
+ * course's draft and goes through review like any other edit.
+ *
+ */
+export const upgradeCourseRubricMutation = (
+  options?: Partial<Options<UpgradeCourseRubricData>>
+): UseMutationOptions<
+  UpgradeCourseRubricResponse,
+  UpgradeCourseRubricError,
+  Options<UpgradeCourseRubricData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    UpgradeCourseRubricResponse,
+    UpgradeCourseRubricError,
+    Options<UpgradeCourseRubricData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await upgradeCourseRubric({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const getCourseReviewsQueryKey = (options: Options<GetCourseReviewsData>) =>
   createQueryKey('getCourseReviews', options);
 
@@ -17121,6 +17271,35 @@ export const createLineItemMutation = (
   > = {
     mutationFn: async fnOptions => {
       const { data } = await createLineItem({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Simulate a learner through the course's assessment
+ *
+ * Runs an imagined learner through the configuration with the gradebook's own rules: component aggregation, the final grade, the pass mark, the attendance gate, must-pass tasks and the competency rules (a task's percentage stands for every criterion rating on it). Nothing is stored.
+ */
+export const simulateCourseAssessmentMutation = (
+  options?: Partial<Options<SimulateCourseAssessmentData>>
+): UseMutationOptions<
+  SimulateCourseAssessmentResponse,
+  SimulateCourseAssessmentError,
+  Options<SimulateCourseAssessmentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    SimulateCourseAssessmentResponse,
+    SimulateCourseAssessmentError,
+    Options<SimulateCourseAssessmentData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await simulateCourseAssessment({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -30699,6 +30878,36 @@ export const getProgressReportOptions = (options: Options<GetProgressReportData>
     queryKey: getProgressReportQueryKey(options),
   });
 
+export const getEnrollmentCompetencyAttainmentQueryKey = (
+  options: Options<GetEnrollmentCompetencyAttainmentData>
+) => createQueryKey('getEnrollmentCompetencyAttainment', options);
+
+/**
+ * Get enrollment competency attainment
+ *
+ * Where the learner stands on each competency of the course: the rules, the evidence its tasks have produced so far and the decision (attained, not attained, insufficient evidence).
+ */
+export const getEnrollmentCompetencyAttainmentOptions = (
+  options: Options<GetEnrollmentCompetencyAttainmentData>
+) =>
+  queryOptions<
+    GetEnrollmentCompetencyAttainmentResponse,
+    GetEnrollmentCompetencyAttainmentError,
+    GetEnrollmentCompetencyAttainmentResponse,
+    ReturnType<typeof getEnrollmentCompetencyAttainmentQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getEnrollmentCompetencyAttainment({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getEnrollmentCompetencyAttainmentQueryKey(options),
+  });
+
 export const getCourseEnrollmentsQueryKey = (options: Options<GetCourseEnrollmentsData>) =>
   createQueryKey('getCourseEnrollments', options);
 
@@ -31049,6 +31258,36 @@ export const getLineItemRevisionsOptions = (options: Options<GetLineItemRevision
       return data;
     },
     queryKey: getLineItemRevisionsQueryKey(options),
+  });
+
+export const getCourseAssessmentPreviewQueryKey = (
+  options: Options<GetCourseAssessmentPreviewData>
+) => createQueryKey('getCourseAssessmentPreview', options);
+
+/**
+ * Preview and validate a course's assessment
+ *
+ * The components and their tasks (weights, rubrics, criteria, evidence, must-pass), each competency's coverage (which tasks feed it, whether enough do), the policy, and every configuration problem found: errors (unbalanced weights, empty required components, incomplete rubrics, competencies that cannot be decided) and warnings (lessons without a task, outdated rubric versions, no pass mark). `ready` is true when there is no error.
+ */
+export const getCourseAssessmentPreviewOptions = (
+  options: Options<GetCourseAssessmentPreviewData>
+) =>
+  queryOptions<
+    GetCourseAssessmentPreviewResponse,
+    GetCourseAssessmentPreviewError,
+    GetCourseAssessmentPreviewResponse,
+    ReturnType<typeof getCourseAssessmentPreviewQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getCourseAssessmentPreview({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getCourseAssessmentPreviewQueryKey(options),
   });
 
 export const searchTrainingApplicationsQueryKey = (

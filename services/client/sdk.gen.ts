@@ -121,6 +121,7 @@ import {
   createResourceResponseTransformer,
   createRubricScoringLevelResponseTransformer,
   createRubricScoringLevelsBatchResponseTransformer,
+  createRubricVersionResponseTransformer,
   createRuleResponseTransformer,
   createStandardRubricScoringLevelsResponseTransformer,
   createStudentResponseTransformer,
@@ -202,6 +203,8 @@ import {
   getClassSchedulesResponseTransformer,
   getClassSchedulingConflictsResponseTransformer,
   getCountsResponseTransformer,
+  getCourseAssessmentPolicyResponseTransformer,
+  getCourseAssessmentPreviewResponseTransformer,
   getCourseAssessmentsResponseTransformer,
   getCourseByUuidResponseTransformer,
   getCourseCategoriesResponseTransformer,
@@ -242,6 +245,7 @@ import {
   getDashboardStatisticsResponseTransformer,
   getDomainOnboardingResponseTransformer,
   getDownloadableCertificatesResponseTransformer,
+  getEnrollmentCompetencyAttainmentResponseTransformer,
   getEnrollmentCountResponseTransformer,
   getEnrollmentFeedbackResponseTransformer,
   getEnrollmentGradeBookResponseTransformer,
@@ -483,6 +487,7 @@ import {
   removeItemResponseTransformer,
   removePayoutBatchWithdrawalResponseTransformer,
   reopenSessionReportResponseTransformer,
+  replaceCourseAssessmentPolicyResponseTransformer,
   replaceLearnerSkillGoalsResponseTransformer,
   replaceOrganisationDocumentResponseTransformer,
   requestOrganisationVerificationResponseTransformer,
@@ -553,6 +558,7 @@ import {
   setOrganisationUserDomainResponseTransformer,
   setPrimaryRubricResponseTransformer,
   settleObligationResponseTransformer,
+  simulateCourseAssessmentResponseTransformer,
   skillsResponseTransformer,
   startQuizAttemptResponseTransformer,
   startScheduledInstanceResponseTransformer,
@@ -1086,6 +1092,9 @@ import type {
   CreateRubricScoringLevelsBatchData,
   CreateRubricScoringLevelsBatchErrors,
   CreateRubricScoringLevelsBatchResponses,
+  CreateRubricVersionData,
+  CreateRubricVersionErrors,
+  CreateRubricVersionResponses,
   CreateRuleData,
   CreateRuleErrors,
   CreateRuleResponses,
@@ -1593,6 +1602,12 @@ import type {
   GetCourseApprovalStatusData,
   GetCourseApprovalStatusErrors,
   GetCourseApprovalStatusResponses,
+  GetCourseAssessmentPolicyData,
+  GetCourseAssessmentPolicyErrors,
+  GetCourseAssessmentPolicyResponses,
+  GetCourseAssessmentPreviewData,
+  GetCourseAssessmentPreviewErrors,
+  GetCourseAssessmentPreviewResponses,
   GetCourseAssessmentsData,
   GetCourseAssessmentsErrors,
   GetCourseAssessmentsResponses,
@@ -1747,6 +1762,9 @@ import type {
   GetDownloadableCertificatesData,
   GetDownloadableCertificatesErrors,
   GetDownloadableCertificatesResponses,
+  GetEnrollmentCompetencyAttainmentData,
+  GetEnrollmentCompetencyAttainmentErrors,
+  GetEnrollmentCompetencyAttainmentResponses,
   GetEnrollmentCountData,
   GetEnrollmentCountErrors,
   GetEnrollmentCountResponses,
@@ -2679,6 +2697,9 @@ import type {
   ReorderScoringLevelsData,
   ReorderScoringLevelsErrors,
   ReorderScoringLevelsResponses,
+  ReplaceCourseAssessmentPolicyData,
+  ReplaceCourseAssessmentPolicyErrors,
+  ReplaceCourseAssessmentPolicyResponses,
   ReplaceCourseLearningOutcomesData,
   ReplaceCourseLearningOutcomesErrors,
   ReplaceCourseLearningOutcomesResponses,
@@ -2936,6 +2957,9 @@ import type {
   SetUpChildSignInData,
   SetUpChildSignInErrors,
   SetUpChildSignInResponses,
+  SimulateCourseAssessmentData,
+  SimulateCourseAssessmentErrors,
+  SimulateCourseAssessmentResponses,
   SkillsData,
   SkillsErrors,
   SkillsResponses,
@@ -3260,6 +3284,9 @@ import type {
   UpdateUserData,
   UpdateUserErrors,
   UpdateUserResponses,
+  UpgradeCourseRubricData,
+  UpgradeCourseRubricErrors,
+  UpgradeCourseRubricResponses,
   UploadAssignmentAttachmentData,
   UploadAssignmentAttachmentErrors,
   UploadAssignmentAttachmentResponses,
@@ -6655,6 +6682,54 @@ export const upsertLineItemRubricEvaluations = <ThrowOnError extends boolean = f
   });
 
 /**
+ * Read a course's assessment policy
+ *
+ * The pass mark, the attendance gate, what a must-pass task below its pass mark does, and the reassessment rules (attempts, selected attempt, cap). A course that never saved one answers the defaults with `saved` false; they enforce nothing beyond the pass mark.
+ */
+export const getCourseAssessmentPolicy = <ThrowOnError extends boolean = false>(
+  options: Options<GetCourseAssessmentPolicyData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    GetCourseAssessmentPolicyResponses,
+    GetCourseAssessmentPolicyErrors,
+    ThrowOnError
+  >({
+    responseTransformer: getCourseAssessmentPolicyResponseTransformer,
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/assessment-policy',
+    ...options,
+  });
+
+/**
+ * Replace a course's assessment policy
+ *
+ * Course owner only. The pass mark is written to the course. Like the grade bands, the policy applies to the live course at once: the next grade recalculation uses it. A regrade counts as a reassessment, so `max_attempts` of 1 also refuses corrections.
+ */
+export const replaceCourseAssessmentPolicy = <ThrowOnError extends boolean = false>(
+  options: Options<ReplaceCourseAssessmentPolicyData, ThrowOnError>
+) =>
+  (options.client ?? client).put<
+    ReplaceCourseAssessmentPolicyResponses,
+    ReplaceCourseAssessmentPolicyErrors,
+    ThrowOnError
+  >({
+    responseTransformer: replaceCourseAssessmentPolicyResponseTransformer,
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/assessment-policy',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
  * Delete a course creator
  *
  * Removes a course creator profile from the system. This will cascade delete associated data.
@@ -8752,6 +8827,28 @@ export const createAssessmentRubric = <ThrowOnError extends boolean = false>(
       'Content-Type': 'application/json',
       ...options.headers,
     },
+  });
+
+/**
+ * Create the next version of a rubric
+ *
+ * A rubric that graded work or a published course refers to is frozen. This creates the next version: a new rubric in the same family with the criteria, scoring levels and matrix cells copied, ready to edit. The current version then points at it and leaves listings. Only the latest version can be continued (409 otherwise). Courses move to the new version with POST /api/v1/courses/{courseUuid}/rubrics/{rubricUuid}/upgrade.
+ */
+export const createRubricVersion = <ThrowOnError extends boolean = false>(
+  options: Options<CreateRubricVersionData, ThrowOnError>
+) =>
+  (options.client ?? client).post<
+    CreateRubricVersionResponses,
+    CreateRubricVersionErrors,
+    ThrowOnError
+  >({
+    responseTransformer: createRubricVersionResponseTransformer,
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/rubrics/{uuid}/versions',
+    ...options,
   });
 
 /**
@@ -12560,6 +12657,34 @@ export const associateRubric = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Move a course to a rubric's latest version
+ *
+ * Re-points the course from the given rubric version to the latest version of its family: the
+ * competencies, assessment components and line items that list it, the task criteria selections
+ * and competency evidence that name its criteria (matched by position, then by name; a row whose
+ * criterion no longer exists is dropped and counted), and the course's rubric associations.
+ * Evaluations already recorded keep the version they were graded against. Course owner only;
+ * 409 when the rubric is already the latest. On a live, approved course the change lands on the
+ * course's draft and goes through review like any other edit.
+ *
+ */
+export const upgradeCourseRubric = <ThrowOnError extends boolean = false>(
+  options: Options<UpgradeCourseRubricData, ThrowOnError>
+) =>
+  (options.client ?? client).post<
+    UpgradeCourseRubricResponses,
+    UpgradeCourseRubricErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/rubrics/{rubricUuid}/upgrade',
+    ...options,
+  });
+
+/**
  * Get reviews for a course
  *
  * Returns all reviews left for the specified course.
@@ -12998,6 +13123,32 @@ export const createLineItem = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
     ],
     url: '/api/v1/courses/{courseUuid}/assessments/{assessmentUuid}/line-items',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Simulate a learner through the course's assessment
+ *
+ * Runs an imagined learner through the configuration with the gradebook's own rules: component aggregation, the final grade, the pass mark, the attendance gate, must-pass tasks and the competency rules (a task's percentage stands for every criterion rating on it). Nothing is stored.
+ */
+export const simulateCourseAssessment = <ThrowOnError extends boolean = false>(
+  options: Options<SimulateCourseAssessmentData, ThrowOnError>
+) =>
+  (options.client ?? client).post<
+    SimulateCourseAssessmentResponses,
+    SimulateCourseAssessmentErrors,
+    ThrowOnError
+  >({
+    responseTransformer: simulateCourseAssessmentResponseTransformer,
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/assessment-preview/simulate',
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -20162,6 +20313,28 @@ export const getProgressReport = <ThrowOnError extends boolean = false>(
   );
 
 /**
+ * Get enrollment competency attainment
+ *
+ * Where the learner stands on each competency of the course: the rules, the evidence its tasks have produced so far and the decision (attained, not attained, insufficient evidence).
+ */
+export const getEnrollmentCompetencyAttainment = <ThrowOnError extends boolean = false>(
+  options: Options<GetEnrollmentCompetencyAttainmentData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    GetEnrollmentCompetencyAttainmentResponses,
+    GetEnrollmentCompetencyAttainmentErrors,
+    ThrowOnError
+  >({
+    responseTransformer: getEnrollmentCompetencyAttainmentResponseTransformer,
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/gradebook/enrollments/{enrollmentUuid}/competencies',
+    ...options,
+  });
+
+/**
  * Get course enrollments
  *
  * Retrieves enrollment data for a specific course with analytics.
@@ -20355,6 +20528,28 @@ export const getLineItemRevisions = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
     ],
     url: '/api/v1/courses/{courseUuid}/assessments/{assessmentUuid}/line-items/{lineItemUuid}/revisions/{enrollmentUuid}',
+    ...options,
+  });
+
+/**
+ * Preview and validate a course's assessment
+ *
+ * The components and their tasks (weights, rubrics, criteria, evidence, must-pass), each competency's coverage (which tasks feed it, whether enough do), the policy, and every configuration problem found: errors (unbalanced weights, empty required components, incomplete rubrics, competencies that cannot be decided) and warnings (lessons without a task, outdated rubric versions, no pass mark). `ready` is true when there is no error.
+ */
+export const getCourseAssessmentPreview = <ThrowOnError extends boolean = false>(
+  options: Options<GetCourseAssessmentPreviewData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    GetCourseAssessmentPreviewResponses,
+    GetCourseAssessmentPreviewErrors,
+    ThrowOnError
+  >({
+    responseTransformer: getCourseAssessmentPreviewResponseTransformer,
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/assessment-preview',
     ...options,
   });
 

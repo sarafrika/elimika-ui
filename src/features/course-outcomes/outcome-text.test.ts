@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { DEFAULT_COMPETENCY_RULES } from '@/lib/course-setup';
 import { outcomeDraftProblem, outcomeRubricOptions, writeOutcomeLines } from './outcome-text';
 
 test('writes the same escaped list the API writes to objectives', () => {
@@ -17,6 +18,7 @@ test('names what still blocks saving: unassigned, repeated or missing competenci
     outcomeKey,
     name,
     rubrics: [],
+    rules: DEFAULT_COMPETENCY_RULES,
   });
   const outcomes = [outcome('play', 'Play'), outcome('read', 'Read'), outcome('blank', '')];
 

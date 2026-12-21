@@ -50,6 +50,8 @@ import { invalidateContentModerationWorkflowQueries } from '@/src/features/dashb
 import DeleteModal from '../../../../../components/custom-modals/delete-modal';
 import { stripHtml } from '../../../../../src/features/dashboard/courses/shared/_components/courses-data';
 import { AssignmentPreviewSheet } from '../../_components/AssignmentPreviewSheet';
+import { CourseAssessmentPolicyForm } from '../../_components/course-assessment-policy-form';
+import { CourseAssessmentPreviewPanel } from '../../_components/course-assessment-preview';
 import CourseBrandingForm from '../../_components/course-branding-form';
 import { COURSE_BUILDER_STEPS, type CourseBuilderStepKey, CourseBuilderStepper } from '../../_components/course-builder-steps';
 import {
@@ -57,6 +59,7 @@ import {
     type CourseFormRef,
 } from '../../_components/course-creation-form';
 import type { CourseCreationFormValues } from '../../_components/course-creation-types';
+import { CourseGradeBandsForm } from '../../_components/course-grade-bands-form';
 // import { CourseEvaluationSection } from '../../_components/course-evaluation-section';
 import CourseGradingSection from '../../_components/course-grading-section';
 import { CourseMasterRubricSection } from '../../_components/course-master-rubric-section';
@@ -72,6 +75,7 @@ import {
 } from '../../_components/loading-state';
 import { PracticeActivityManager } from '../../_components/practice-activity-management';
 import { QuizPreviewSheet } from '../../_components/QuizPreviewSheet';
+import { TaskGradingSetup } from '../../_components/task-grading-setup';
 import {
     createEmptyDraftsByProvider,
     type Provider,
@@ -1237,6 +1241,14 @@ export default function CreateCoursePage() {
                                                                                             </div>
                                                                                         </div>
 
+                                                                                        {resolvedCourseId && (
+                                                                                            <TaskGradingSetup
+                                                                                                courseUuid={resolvedCourseId}
+                                                                                                task={{ kind: item.kind, uuid: item.uuid, lessonUuid: item.lessonUuid, title: item.title }}
+                                                                                                components={courseAssessments}
+                                                                                            />
+                                                                                        )}
+
                                                                                         <div
                                                                                             className='flex flex-row flex-wrap items-end justify-end gap-2'
                                                                                             onClick={e => e.stopPropagation()}
@@ -1382,11 +1394,25 @@ export default function CreateCoursePage() {
                             </TabsContent>
 
                             <TabsContent value='policy'>
-                                <Card className='p-6'>
-                                    <EmptyState
-                                        title='Assessment policy'
-                                        description='Mandatory gates (minimum ratings and scores), the attendance gate, reassessment rules and verification settings are the next part of the assessment engine and will be configured here.'
-                                    />
+                                <Card className='space-y-6 p-6'>
+                                    <div>
+                                        <h2 className='text-lg font-semibold'>Assessment policy</h2>
+                                        <p className='text-muted-foreground text-sm'>
+                                            The pass mark, the attendance gate, what a must-pass task below its pass mark does, and the
+                                            reassessment rules. Saved as a whole and applied to the live course at once.
+                                        </p>
+                                    </div>
+                                    {resolvedCourseId ? (
+                                        <>
+                                            <CourseAssessmentPolicyForm courseUuid={resolvedCourseId} />
+                                            <div className='space-y-2 border-t pt-6'>
+                                                <h3 className='text-sm font-semibold'>Grade bands</h3>
+                                                <CourseGradeBandsForm courseUuid={resolvedCourseId} />
+                                            </div>
+                                        </>
+                                    ) : (
+                                        <EmptyState title='Save the course first' description='The policy is read from the course once it exists.' />
+                                    )}
                                     <StepNav
                                         previousLabel='Previous step'
                                         nextLabel='Next step'
@@ -1397,11 +1423,19 @@ export default function CreateCoursePage() {
                             </TabsContent>
 
                             <TabsContent value='preview'>
-                                <Card className='p-6'>
-                                    <EmptyState
-                                        title='Preview and validate'
-                                        description='Simulating a learner against the configured structure and policy, and listing configuration errors before publishing, will live here.'
-                                    />
+                                <Card className='space-y-6 p-6'>
+                                    <div>
+                                        <h2 className='text-lg font-semibold'>Preview and validate</h2>
+                                        <p className='text-muted-foreground text-sm'>
+                                            The assessment read back as one piece with its problems, the competency coverage, and a
+                                            simulator that runs an imagined learner through the structure, the policy and the competency rules.
+                                        </p>
+                                    </div>
+                                    {resolvedCourseId ? (
+                                        <CourseAssessmentPreviewPanel courseUuid={resolvedCourseId} />
+                                    ) : (
+                                        <EmptyState title='Save the course first' description='The preview is read from the course once it exists.' />
+                                    )}
                                     <StepNav
                                         previousLabel='Previous step'
                                         nextLabel='Next step'

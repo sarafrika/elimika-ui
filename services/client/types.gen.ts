@@ -286,6 +286,8 @@ export type JsonNode = {
   long?: boolean;
   number?: boolean;
   container?: boolean;
+  integralNumber?: boolean;
+  floatingPointNumber?: boolean;
   nodeType?: NodeTypeEnum;
   string?: boolean;
   missingNode?: boolean;
@@ -301,8 +303,6 @@ export type JsonNode = {
   textual?: boolean;
   boolean?: boolean;
   binary?: boolean;
-  integralNumber?: boolean;
-  floatingPointNumber?: boolean;
   array?: boolean;
   empty?: boolean;
   null?: boolean;
@@ -647,6 +647,10 @@ export type AssessmentRubric = {
    */
   min_passing_score?: number;
   /**
+   * **[READ-ONLY]** Whether the rubric's criteria, levels and cells are frozen because graded work or a published course refers to it. Changes then go into a new version.
+   */
+  readonly locked?: boolean;
+  /**
    * **[READ-ONLY]** Timestamp when the rubric was created. Automatically set by the system.
    */
   readonly created_date?: Date;
@@ -662,6 +666,22 @@ export type AssessmentRubric = {
    * **[READ-ONLY]** Email or username of the user who last modified this rubric. Used for audit trails.
    */
   readonly updated_by?: string;
+  /**
+   * **[READ-ONLY]** Shared by every version of the rubric.
+   */
+  readonly family_uuid?: string;
+  /**
+   * **[READ-ONLY]** 1 for the first version, counting up within the family.
+   */
+  readonly version_number?: number;
+  /**
+   * **[READ-ONLY]** The next version, once one was created; null on the latest.
+   */
+  readonly superseded_by_uuid?: string;
+  /**
+   * **[READ-ONLY]** The family's latest version when this is not it; null otherwise.
+   */
+  readonly latest_version_uuid?: string;
   /**
    * **[READ-ONLY]** Indicates if the rubric is published and available for use.
    */
@@ -973,13 +993,13 @@ export type RubricScoring = {
    */
   readonly score_range?: string;
   /**
-   * **[READ-ONLY]** Feedback category for constructive assessment guidance.
-   */
-  readonly feedback_category?: string;
-  /**
    * **[READ-ONLY]** Indicates if this scoring level represents passing performance.
    */
   readonly is_passing_level?: boolean;
+  /**
+   * **[READ-ONLY]** Feedback category for constructive assessment guidance.
+   */
+  readonly feedback_category?: string;
 };
 
 export type ApiResponseRubricScoring = {
@@ -2551,13 +2571,13 @@ export type Instructor = {
    */
   readonly is_profile_complete?: boolean;
   /**
-   * **[READ-ONLY]** Indicates if the instructor has both latitude and longitude coordinates configured.
-   */
-  readonly has_location_coordinates?: boolean;
-  /**
    * **[READ-ONLY]** Formatted location coordinates as a string. Returns null if location coordinates are not available.
    */
   readonly formatted_location?: string | null;
+  /**
+   * **[READ-ONLY]** Indicates if the instructor has both latitude and longitude coordinates configured.
+   */
+  readonly has_location_coordinates?: boolean;
 };
 
 /**
@@ -3023,6 +3043,7 @@ export type InstructorDocument = {
    * **[READ-ONLY]** Email or username of the user who last modified this document record.
    */
   readonly updated_by?: string;
+  verification_status?: VerificationStatusEnum2;
   /**
    * **[READ-ONLY]** API-relative URL for previewing or downloading the uploaded document.
    */
@@ -3031,7 +3052,6 @@ export type InstructorDocument = {
    * **[READ-ONLY]** Indicates if the document has expired based on the expiry date.
    */
   readonly is_expired?: boolean;
-  verification_status?: VerificationStatusEnum2;
   /**
    * **[READ-ONLY]** Indicates if the document has an expiry date configured.
    */
@@ -3592,6 +3612,27 @@ export type CourseLearningOutcomesRequestCompetency = {
    * **[OPTIONAL]** Rubrics that evidence the competency, in order. Omit or [] for none.
    */
   rubric_uuids?: Array<string>;
+  /**
+   * **[OPTIONAL]** Evidence score, in percent, at or above which the competency is attained. 70 when omitted.
+   */
+  attainment_threshold_percentage?: number;
+  /**
+   * **[OPTIONAL]** Distinct tasks that must have graded evidence before the competency is decided. 1 when omitted.
+   */
+  minimum_qualifying_tasks?: number;
+  evidence_aggregation?: EvidenceAggregationEnum;
+  /**
+   * **[OPTIONAL]** Whether a learner must attain the competency to pass the course. True when omitted.
+   */
+  required_for_completion?: boolean;
+  /**
+   * **[OPTIONAL]** Whether at least one graded piece of evidence must come from a final assessment. False when omitted.
+   */
+  final_evidence_required?: boolean;
+  /**
+   * **[OPTIONAL]** Whether an attained competency may go to the skills wallet. True when omitted.
+   */
+  wallet_eligible?: boolean;
 };
 
 export type CourseLearningOutcomesRequestItem = {
@@ -3663,6 +3704,27 @@ export type CourseLearningOutcomeCompetency = {
    */
   readonly rubrics?: Array<CourseLearningOutcomeRubric>;
   /**
+   * Evidence score, in percent, at or above which the competency is attained.
+   */
+  attainment_threshold_percentage?: number;
+  /**
+   * Distinct tasks that must have graded evidence before the competency is decided.
+   */
+  minimum_qualifying_tasks?: number;
+  evidence_aggregation?: EvidenceAggregationEnum;
+  /**
+   * A learner must attain the competency to pass the course.
+   */
+  required_for_completion?: boolean;
+  /**
+   * At least one graded piece of evidence must come from a final assessment.
+   */
+  final_evidence_required?: boolean;
+  /**
+   * An attained competency may go to the learner's skills wallet.
+   */
+  wallet_eligible?: boolean;
+  /**
    * **[READ-ONLY]** Position under the outcome, from 1.
    */
   readonly display_order?: number;
@@ -3671,6 +3733,14 @@ export type CourseLearningOutcomeCompetency = {
 export type CourseLearningOutcomeRubric = {
   uuid?: string;
   title?: string;
+  /**
+   * **[READ-ONLY]** The linked version's number.
+   */
+  readonly version_number?: number;
+  /**
+   * **[READ-ONLY]** A newer version of the rubric when one exists; upgrade the course with POST /courses/{uuid}/rubrics/{rubricUuid}/upgrade.
+   */
+  readonly latest_version_uuid?: string;
 };
 
 export type ApiResponseCourseTrainingRequirement = {
@@ -4211,11 +4281,96 @@ export type CourseAssessmentLineItem = {
    * **[OPTIONAL]** Rubrics replacing the component's for this item, in marking order. Empty or absent means the item uses the component's rubrics.
    */
   rubric_uuids?: Array<string>;
+  /**
+   * **[OPTIONAL]** The criteria this task is marked on, picked from its rubrics, each with its share of the task's mark (adding up to 100). Absent on write keeps the current selection; an empty list clears it, so the task is marked on every criterion of its rubrics, equally.
+   */
+  criteria?: Array<CourseAssessmentLineItemCriterion>;
+  /**
+   * **[OPTIONAL]** The competency evidence this task produces: per row a competency and its source, one of the task's rubric criteria or the task's own mark, with an evidence weight. Omit to leave the mapping as it is; send [] to clear it.
+   */
+  evidence?: Array<CourseAssessmentLineItemEvidence>;
+  /**
+   * **[OPTIONAL]** Percentage the learner must reach on this task; omitted falls back to the course pass mark. Acted on only when `mandatory_pass` is true.
+   */
+  pass_mark_percentage?: number;
+  /**
+   * **[OPTIONAL]** Whether the learner must reach the pass mark on this task. What a failure does (block the course result, or count as zero) is the course policy's `mandatory_task_failure`.
+   */
+  mandatory_pass?: boolean;
   readonly created_date?: Date;
   readonly created_by?: string;
   readonly updated_date?: Date;
   readonly updated_by?: string;
   readonly item_type_display?: string;
+};
+
+/**
+ * A criterion of one of the task's rubrics and its share of the task's mark
+ */
+export type CourseAssessmentLineItemCriterion = {
+  /**
+   * **[REQUIRED]** The rubric the criterion belongs to; one of the task's rubrics.
+   */
+  rubric_uuid: string;
+  /**
+   * **[READ-ONLY]** The rubric's title.
+   */
+  readonly rubric_title?: string;
+  /**
+   * **[REQUIRED]** The criterion.
+   */
+  criteria_uuid: string;
+  /**
+   * **[READ-ONLY]** The criterion's name.
+   */
+  readonly criteria_name?: string;
+  /**
+   * **[REQUIRED]** Share of the task's mark, in percent. A task's criteria add up to 100.
+   */
+  weight_percentage: number;
+  /**
+   * **[READ-ONLY]** Position in the task's list, from 1.
+   */
+  readonly display_order?: number;
+};
+
+/**
+ * A competency the task evidences, from one of its rubric criteria or from the task's own mark, with the weight that evidence carries for the competency
+ */
+export type CourseAssessmentLineItemEvidence = {
+  /**
+   * **[REQUIRED]** The competency, one of the course's outcome competencies.
+   */
+  competency_uuid: string;
+  /**
+   * **[READ-ONLY]** The competency's name.
+   */
+  readonly competency_name?: string;
+  /**
+   * **[READ-ONLY]** The rubric the criterion belongs to; null when the task's own mark is the evidence.
+   */
+  readonly rubric_uuid?: string;
+  /**
+   * **[OPTIONAL]** The criterion whose rating is the evidence; one of the task's rubric criteria (and, when the task selects criteria, one of those). Omit to use the task's own mark.
+   */
+  criteria_uuid?: string;
+  /**
+   * **[READ-ONLY]** The criterion's name.
+   */
+  readonly criteria_name?: string;
+  /**
+   * **[OPTIONAL]** Relative weight among the competency's evidence under weighted aggregation. Positive; 1 when omitted.
+   */
+  evidence_weight?: number;
+  /**
+   * **[OPTIONAL]** Whether this is final-assessment evidence. False when omitted.
+   */
+  counts_as_final?: boolean;
+  /**
+   * **[READ-ONLY]** Position in the task's list, from 1.
+   */
+  readonly display_order?: number;
+  final?: boolean;
 };
 
 /**
@@ -4428,6 +4583,49 @@ export type CourseAssessmentLineItemRubricEvaluationSet = {
 export type ApiResponseCourseAssessmentLineItemRubricEvaluationSet = {
   success?: boolean;
   data?: CourseAssessmentLineItemRubricEvaluationSet;
+  message?: string;
+  error?: unknown;
+};
+
+/**
+ * The pass mark, the gates (attendance, must-pass tasks) and the reassessment rules the gradebook enforces
+ */
+export type CourseAssessmentPolicy = {
+  /**
+   * **[READ-ONLY]**
+   */
+  readonly course_uuid?: string;
+  /**
+   * Final grade, in percent, at or above which the course is passed; null means any graded result passes.
+   */
+  pass_mark_percentage?: number;
+  /**
+   * The attendance component's percentage must reach this to pass; null for no attendance gate.
+   */
+  minimum_attendance_percentage?: number;
+  mandatory_task_failure?: MandatoryTaskFailureEnum;
+  /**
+   * Grade revisions allowed per task, the first included; null for no limit. A regrade counts as a reassessment.
+   */
+  max_attempts?: number;
+  selected_attempt?: SelectedAttemptEnum;
+  /**
+   * A reassessment's percentage is capped here; 100 (default) for no cap.
+   */
+  reassessment_cap_percentage?: number;
+  /**
+   * **[READ-ONLY]** Whether the course has saved a policy; false means the defaults apply.
+   */
+  readonly saved?: boolean;
+  /**
+   * **[READ-ONLY]**
+   */
+  readonly updated_date?: Date;
+};
+
+export type ApiResponseCourseAssessmentPolicy = {
+  success?: boolean;
+  data?: CourseAssessmentPolicy;
   message?: string;
   error?: unknown;
 };
@@ -4657,6 +4855,7 @@ export type CourseCreatorDocumentDto = {
   readonly created_by?: string;
   readonly updated_date?: Date;
   readonly updated_by?: string;
+  verification_status?: VerificationStatusEnum2;
   /**
    * **[READ-ONLY]** API-relative URL for previewing or downloading the uploaded document.
    */
@@ -4665,7 +4864,6 @@ export type CourseCreatorDocumentDto = {
    * **[READ-ONLY]** Indicates if the document has expired based on the expiry date.
    */
   readonly is_expired?: boolean;
-  verification_status?: VerificationStatusEnum2;
   /**
    * **[READ-ONLY]** Indicates if the document has an expiry date configured.
    */
@@ -4935,13 +5133,13 @@ export type ContentType = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Indicates if this content type is for media files.
-   */
-  readonly is_media_type?: boolean;
-  /**
    * **[READ-ONLY]** Category for organizing uploads in the user interface.
    */
   readonly upload_category?: string;
+  /**
+   * **[READ-ONLY]** Indicates if this content type is for media files.
+   */
+  readonly is_media_type?: boolean;
   /**
    * **[READ-ONLY]** Human-readable list of supported file formats.
    */
@@ -5441,13 +5639,13 @@ export type ClassDefinition = {
    */
   readonly duration_minutes?: bigint;
   /**
-   * **[READ-ONLY]** Human-readable formatted duration.
-   */
-  readonly duration_formatted?: string;
-  /**
    * **[READ-ONLY]** Human-readable capacity information including waitlist availability.
    */
   readonly capacity_info?: string;
+  /**
+   * **[READ-ONLY]** Human-readable formatted duration.
+   */
+  readonly duration_formatted?: string;
   /**
    * **[READ-ONLY]** Indicates if this is a standalone class not associated with any course.
    */
@@ -5929,13 +6127,13 @@ export type Certificate = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Indicates if the certificate can be downloaded by the student.
-   */
-  readonly is_downloadable?: boolean;
-  /**
    * **[READ-ONLY]** Type of certificate based on completion achievement.
    */
   readonly certificate_type?: string;
+  /**
+   * **[READ-ONLY]** Indicates if the certificate can be downloaded by the student.
+   */
+  readonly is_downloadable?: boolean;
   /**
    * **[READ-ONLY]** Letter grade representation of the final grade.
    */
@@ -6953,18 +7151,6 @@ export type ScheduledInstance = {
    */
   readonly duration_minutes?: bigint;
   /**
-   * **[READ-ONLY]** Indicates if the scheduled instance can be cancelled.
-   */
-  readonly can_be_cancelled?: boolean;
-  /**
-   * **[READ-ONLY]** Indicates if the scheduled instance can be explicitly started.
-   */
-  readonly can_be_started?: boolean;
-  /**
-   * **[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.
-   */
-  readonly can_be_ended?: boolean;
-  /**
    * **[READ-ONLY]** Human-readable date and time range.
    */
   readonly time_range?: string;
@@ -6976,6 +7162,18 @@ export type ScheduledInstance = {
    * **[READ-ONLY]** Indicates if the scheduled instance is currently active (ongoing).
    */
   readonly is_currently_active?: boolean;
+  /**
+   * **[READ-ONLY]** Indicates if the scheduled instance can be cancelled.
+   */
+  readonly can_be_cancelled?: boolean;
+  /**
+   * **[READ-ONLY]** Indicates if the scheduled instance can be explicitly started.
+   */
+  readonly can_be_started?: boolean;
+  /**
+   * **[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.
+   */
+  readonly can_be_ended?: boolean;
 };
 
 export type AggregatesDto = {
@@ -8852,10 +9050,6 @@ export type Enrollment = {
    */
   readonly attendance_comment?: string;
   /**
-   * **[READ-ONLY]** Indicates if the enrollment can be cancelled.
-   */
-  readonly can_be_cancelled?: boolean;
-  /**
    * **[READ-ONLY]** Indicates if the student attended the class.
    */
   readonly did_attend?: boolean;
@@ -8867,6 +9061,10 @@ export type Enrollment = {
    * **[READ-ONLY]** Human-readable description of the enrollment status.
    */
   readonly status_description?: string;
+  /**
+   * **[READ-ONLY]** Indicates if the enrollment can be cancelled.
+   */
+  readonly can_be_cancelled?: boolean;
   /**
    * **[READ-ONLY]** Indicates if the enrollment is still active (not cancelled).
    */
@@ -8958,6 +9156,49 @@ export type CourseTrainingApplicationDecisionRequest = {
   review_notes?: string | null;
 };
 
+export type ApiResponseCourseRubricUpgrade = {
+  success?: boolean;
+  data?: CourseRubricUpgrade;
+  message?: string;
+  error?: unknown;
+};
+
+/**
+ * The result of re-pointing a course from one rubric version to the latest
+ */
+export type CourseRubricUpgrade = {
+  /**
+   * The course that was changed: the draft, on a live course with a pending edit.
+   */
+  course_uuid?: string;
+  from_rubric_uuid?: string;
+  from_version?: number;
+  to_rubric_uuid?: string;
+  to_version?: number;
+  /**
+   * Competencies whose rubric list now names the new version.
+   */
+  competencies?: number;
+  components?: number;
+  line_items?: number;
+  /**
+   * Assignments and quizzes whose own rubric pointer now names the new version.
+   */
+  tasks?: number;
+  /**
+   * Task criteria selections moved to the matching criterion of the new version.
+   */
+  criteria_rows?: number;
+  /**
+   * Competency evidence rows moved to the matching criterion of the new version.
+   */
+  evidence_rows?: number;
+  /**
+   * Selection and evidence rows dropped because the new version has no matching criterion.
+   */
+  dropped_rows?: number;
+};
+
 /**
  * Student review and rating for a course.
  */
@@ -9031,6 +9272,109 @@ export type ApiResponseCourseEnrollmentFeedback = {
   data?: CourseEnrollmentFeedback;
   message?: string;
   error?: unknown;
+};
+
+/**
+ * What the imagined learner scores: a default percentage for every task, per-task overrides, and attendance
+ */
+export type CourseAssessmentSimulationRequest = {
+  /**
+   * Percentage every task scores unless overridden. 100 when omitted.
+   */
+  default_percentage?: number;
+  /**
+   * Per-task percentages by line item uuid.
+   */
+  task_percentages?: {
+    [key: string]: number;
+  };
+  /**
+   * Percentage on the attendance component; the default percentage when omitted.
+   */
+  attendance_percentage?: number;
+};
+
+export type ApiResponseCourseAssessmentSimulation = {
+  success?: boolean;
+  data?: CourseAssessmentSimulation;
+  message?: string;
+  error?: unknown;
+};
+
+/**
+ * The grade, result and competency standing the configuration would give the imagined learner
+ */
+export type CourseAssessmentSimulation = {
+  components?: Array<CourseAssessmentSimulationComponent>;
+  final_grade?: number;
+  pass_mark_percentage?: number;
+  result?: ResultEnum;
+  /**
+   * Why the result is what it is, in order of the rules applied.
+   */
+  reasons?: Array<string>;
+  competencies?: Array<CourseCompetencyAttainment>;
+};
+
+export type CourseAssessmentSimulationComponent = {
+  uuid?: string;
+  title?: string;
+  weight_percentage?: number;
+  percentage?: number;
+  tasks?: Array<CourseAssessmentSimulationTask>;
+};
+
+export type CourseAssessmentSimulationTask = {
+  line_item_uuid?: string;
+  title?: string;
+  percentage?: number;
+  /**
+   * The percentage the component actually counted: zero for a must-pass task below its pass mark under zero_task.
+   */
+  counted_percentage?: number;
+  below_pass_mark?: boolean;
+};
+
+/**
+ * A learner's standing on one competency: the rules, the evidence gathered so far and the decision
+ */
+export type CourseCompetencyAttainment = {
+  competency_uuid?: string;
+  competency_name?: string;
+  outcome_uuid?: string;
+  outcome_description?: string;
+  attainment_threshold_percentage?: number;
+  minimum_qualifying_tasks?: number;
+  evidence_aggregation?: EvidenceAggregationEnum;
+  required_for_completion?: boolean;
+  final_evidence_required?: boolean;
+  wallet_eligible?: boolean;
+  /**
+   * The aggregated evidence score, in percent; null until any evidence is graded.
+   */
+  score_percentage?: number;
+  /**
+   * Distinct tasks with graded evidence for the competency.
+   */
+  qualifying_tasks?: number;
+  final_evidence_present?: boolean;
+  status?: StatusEnum20;
+  evidence?: Array<CourseCompetencyAttainmentEvidence>;
+};
+
+export type CourseCompetencyAttainmentEvidence = {
+  line_item_uuid?: string;
+  line_item_title?: string;
+  rubric_uuid?: string;
+  criteria_uuid?: string;
+  criteria_name?: string;
+  evidence_weight?: number;
+  counts_as_final?: boolean;
+  /**
+   * The learner's result on this evidence, in percent; null until graded.
+   */
+  percentage?: number;
+  graded_at?: Date;
 };
 
 export type ApiResponseCourseCreator = {
@@ -9792,7 +10136,7 @@ export type ApiResponseClassMarketplaceJobApplication = {
  */
 export type ClassMarketplaceJobApplication = {
   readonly uuid?: string;
-  status?: StatusEnum20;
+  status?: StatusEnum21;
   /**
    * Summary of the job applied to; present on an instructor's application lists and the single application read
    */
@@ -9980,7 +10324,7 @@ export type BookingResponse = {
    * End time for the session
    */
   end_time: Date;
-  status: StatusEnum21;
+  status: StatusEnum22;
   /**
    * Price charged for the booking, computed by the server from the approved rate
    */
@@ -10131,7 +10475,7 @@ export type AssignmentSubmission = {
    * **[OPTIONAL]** Timestamp when the submission was made by the student.
    */
   submitted_at?: Date;
-  status: StatusEnum22;
+  status: StatusEnum23;
   /**
    * **[OPTIONAL]** Score awarded to this submission by the instructor.
    */
@@ -10350,7 +10694,7 @@ export type AdminDomainAssignmentRequest = {
  * Marks a profile item VERIFIED or REJECTED
  */
 export type ProfileVerificationRequest = {
-  status: StatusEnum23;
+  status: StatusEnum24;
   notes?: string;
 };
 
@@ -10665,7 +11009,7 @@ export type CurrencyCreateRequest = {
  * A platform admin's check of one skills wallet item
  */
 export type WalletVerificationRequest = {
-  status: StatusEnum23;
+  status: StatusEnum24;
   notes?: string;
 };
 
@@ -10971,7 +11315,7 @@ export type SaleSplitParty = {
    * Set for the viewer's own leg and for admins; null for the other party
    */
   owner_uuid?: string;
-  status?: StatusEnum24;
+  status?: StatusEnum25;
   /**
    * This party's share of the line before the platform fee
    */
@@ -11401,10 +11745,10 @@ export type PageSessionReportSummary = {
 };
 
 export type PageableObject = {
+  unpaged?: boolean;
   paged?: boolean;
   pageNumber?: number;
   pageSize?: number;
-  unpaged?: boolean;
   offset?: bigint;
   sort?: SortObject;
 };
@@ -11432,8 +11776,8 @@ export type SessionReportSummary = {
 };
 
 export type SortObject = {
-  sorted?: boolean;
   unsorted?: boolean;
+  sorted?: boolean;
   empty?: boolean;
 };
 
@@ -11546,7 +11890,7 @@ export type InstructorTimeHold = {
    * Timezone the window was authored in
    */
   timezone?: string;
-  status?: StatusEnum25;
+  status?: StatusEnum26;
   /**
    * Class definition the hold became, once confirmed
    */
@@ -12183,7 +12527,7 @@ export type StudentQuizReview = {
   quiz_uuid?: string;
   attempt_uuid?: string;
   enrollment_uuid?: string;
-  status?: StatusEnum26;
+  status?: StatusEnum27;
   score?: number;
   max_score?: number;
   percentage?: number;
@@ -12502,7 +12846,7 @@ export type ProgramEnrollment = {
    * **[OPTIONAL]** Timestamp when the student completed the program. Null if not yet completed.
    */
   completion_date?: Date | null;
-  status: StatusEnum27;
+  status: StatusEnum28;
   /**
    * **[OPTIONAL]** Percentage of program content completed by the student.
    */
@@ -12528,21 +12872,21 @@ export type ProgramEnrollment = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Formatted category of the enrollment based on current status.
+   * **[READ-ONLY]** Comprehensive summary of the enrollment status with relevant details.
    */
-  readonly enrollment_category?: string;
-  /**
-   * **[READ-ONLY]** Formatted display of the student's progress in the program.
-   */
-  readonly progress_display?: string;
+  readonly status_summary?: string;
   /**
    * **[READ-ONLY]** Duration of the enrollment from start to completion or current date.
    */
   readonly enrollment_duration?: string;
   /**
-   * **[READ-ONLY]** Comprehensive summary of the enrollment status with relevant details.
+   * **[READ-ONLY]** Formatted display of the student's progress in the program.
    */
-  readonly status_summary?: string;
+  readonly progress_display?: string;
+  /**
+   * **[READ-ONLY]** Formatted category of the enrollment based on current status.
+   */
+  readonly enrollment_category?: string;
   /**
    * **[READ-ONLY]** Indicates if the enrollment is currently active and ongoing.
    */
@@ -12923,7 +13267,7 @@ export type ResourceBooking = {
    * Organisation owning the resource
    */
   organisation_uuid?: string;
-  status?: StatusEnum28;
+  status?: StatusEnum29;
   /**
    * Units reserved (1 for venues)
    */
@@ -15134,7 +15478,7 @@ export type CourseGradeBook = {
    * Final grade needed to pass; null means completing every required item passes
    */
   pass_mark?: number;
-  result_status?: ResultStatusEnum;
+  result_status?: ResultEnum;
   /**
    * The newest instructor comment on this learner's progress
    */
@@ -15169,7 +15513,7 @@ export type CourseProgressReport = {
    */
   final_grade?: number;
   final_grade_label?: string;
-  result_status?: ResultStatusEnum;
+  result_status?: ResultEnum;
   pass_mark?: number;
   progress_percentage?: number;
   /**
@@ -15232,6 +15576,13 @@ export type ApiResponseListCourseEnrollmentFeedback = {
   error?: unknown;
 };
 
+export type ApiResponseListCourseCompetencyAttainment = {
+  success?: boolean;
+  data?: Array<CourseCompetencyAttainment>;
+  message?: string;
+  error?: unknown;
+};
+
 export type ApiResponsePagedDtoCourseEnrollment = {
   success?: boolean;
   data?: PagedDtoCourseEnrollment;
@@ -15263,7 +15614,7 @@ export type CourseEnrollment = {
    * **[OPTIONAL]** Timestamp when the student completed the course. Null if not yet completed.
    */
   completion_date?: Date | null;
-  status: StatusEnum27;
+  status: StatusEnum28;
   /**
    * **[OPTIONAL]** Percentage of course content completed by the student.
    */
@@ -15293,21 +15644,21 @@ export type CourseEnrollment = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Formatted category of the enrollment based on current status.
+   * **[READ-ONLY]** Comprehensive summary of the enrollment status with relevant details.
    */
-  readonly enrollment_category?: string;
-  /**
-   * **[READ-ONLY]** Formatted display of the student's progress in the course.
-   */
-  readonly progress_display?: string;
+  readonly status_summary?: string;
   /**
    * **[READ-ONLY]** Duration of the enrollment from start to completion or current date.
    */
   readonly enrollment_duration?: string;
   /**
-   * **[READ-ONLY]** Comprehensive summary of the enrollment status with relevant details.
+   * **[READ-ONLY]** Formatted display of the student's progress in the course.
    */
-  readonly status_summary?: string;
+  readonly progress_display?: string;
+  /**
+   * **[READ-ONLY]** Formatted category of the enrollment based on current status.
+   */
+  readonly enrollment_category?: string;
   /**
    * **[READ-ONLY]** Indicates if the enrollment is currently active and ongoing.
    */
@@ -15446,6 +15797,100 @@ export type CourseAssessmentGradeRevision = {
   criteria?: Array<CriterionDto>;
   graded_at?: Date;
   graded_by_uuid?: string;
+};
+
+export type ApiResponseCourseAssessmentPreview = {
+  success?: boolean;
+  data?: CourseAssessmentPreview;
+  message?: string;
+  error?: unknown;
+};
+
+/**
+ * The components, tasks and competency coverage of a course's assessment, and every configuration problem found
+ */
+export type CourseAssessmentPreview = {
+  course_uuid?: string;
+  policy?: CourseAssessmentPolicy;
+  components?: Array<CourseAssessmentPreviewComponent>;
+  /**
+   * Sum of the active components' weights; 100 when balanced.
+   */
+  component_weight_total?: number;
+  competencies?: Array<CourseAssessmentPreviewCompetency>;
+  issues?: Array<CourseAssessmentPreviewIssue>;
+  /**
+   * True when no issue is an error.
+   */
+  ready?: boolean;
+};
+
+export type CourseAssessmentPreviewCompetency = {
+  uuid?: string;
+  name?: string;
+  outcome_description?: string;
+  attainment_threshold_percentage?: number;
+  minimum_qualifying_tasks?: number;
+  evidence_aggregation?: EvidenceAggregationEnum;
+  required_for_completion?: boolean;
+  final_evidence_required?: boolean;
+  /**
+   * Tasks that feed the competency, with how many evidence rows each contributes.
+   */
+  tasks?: Array<CourseAssessmentPreviewCompetencyTask>;
+  final_evidence_mapped?: boolean;
+  /**
+   * Enough tasks (and final evidence, when required) are mapped for the competency to be decidable.
+   */
+  coverage_ok?: boolean;
+};
+
+export type CourseAssessmentPreviewCompetencyTask = {
+  line_item_uuid?: string;
+  title?: string;
+  evidence_rows?: number;
+  final?: boolean;
+};
+
+export type CourseAssessmentPreviewComponent = {
+  uuid?: string;
+  title?: string;
+  weight_percentage?: number;
+  aggregation_strategy?: AggregationStrategyEnum;
+  is_required?: boolean;
+  attendance?: boolean;
+  tasks?: Array<CourseAssessmentPreviewTask>;
+  /**
+   * Sum of the tasks' weights under a weighted-average component; null otherwise.
+   */
+  task_weight_total?: number;
+};
+
+export type CourseAssessmentPreviewIssue = {
+  /**
+   * error blocks a sound publish; warning is advice.
+   */
+  severity?: string;
+  code?: string;
+  message?: string;
+  /**
+   * component, task, competency, lesson, rubric or policy.
+   */
+  subject_type?: string;
+  subject_uuid?: string;
+};
+
+export type CourseAssessmentPreviewTask = {
+  line_item_uuid?: string;
+  title?: string;
+  lesson_number?: number;
+  weight_percentage?: number;
+  max_score?: number;
+  rubrics?: number;
+  criteria?: number;
+  evidence?: number;
+  mandatory_pass?: boolean;
+  pass_mark_percentage?: number;
 };
 
 export type ApiResponseListLesson = {
@@ -15799,7 +16244,7 @@ export type ClassProgrammeOption = {
  * Programme marks and skill levels for the learners of one programme class
  */
 export type ClassProgrammeProgress = {
-  status?: StatusEnum29;
+  status?: StatusEnum30;
   class_definition_uuid?: string;
   /**
    * Null unless status is READY
@@ -18273,6 +18718,21 @@ export const ProvidedByEnum = {
 export type ProvidedByEnum = (typeof ProvidedByEnum)[keyof typeof ProvidedByEnum];
 
 /**
+ * **[OPTIONAL]** weighted (default), mean or latest.
+ */
+export const EvidenceAggregationEnum = {
+  WEIGHTED: 'weighted',
+  MEAN: 'mean',
+  LATEST: 'latest',
+} as const;
+
+/**
+ * **[OPTIONAL]** weighted (default), mean or latest.
+ */
+export type EvidenceAggregationEnum =
+  (typeof EvidenceAggregationEnum)[keyof typeof EvidenceAggregationEnum];
+
+/**
  * **[READ-ONLY]** Current status of the application.
  */
 export const StatusEnum8 = {
@@ -18365,6 +18825,30 @@ export const AttendanceStatusEnum2 = {
 
 export type AttendanceStatusEnum2 =
   (typeof AttendanceStatusEnum2)[keyof typeof AttendanceStatusEnum2];
+
+/**
+ * What a must-pass task below its pass mark does: block_completion (default) or zero_task.
+ */
+export const MandatoryTaskFailureEnum = {
+  BLOCK_COMPLETION: 'block_completion',
+  ZERO_TASK: 'zero_task',
+} as const;
+
+/**
+ * What a must-pass task below its pass mark does: block_completion (default) or zero_task.
+ */
+export type MandatoryTaskFailureEnum =
+  (typeof MandatoryTaskFailureEnum)[keyof typeof MandatoryTaskFailureEnum];
+
+/**
+ * Which attempt stands: latest (default) or best.
+ */
+export const SelectedAttemptEnum = { LATEST: 'latest', BEST: 'best' } as const;
+
+/**
+ * Which attempt stands: latest (default) or best.
+ */
+export type SelectedAttemptEnum = (typeof SelectedAttemptEnum)[keyof typeof SelectedAttemptEnum];
 
 export const VerificationStatusEnum3 = {
   DRAFT: 'DRAFT',
@@ -18935,6 +19419,23 @@ export const EventTypeEnum = { CLICK: 'CLICK', DISMISS: 'DISMISS' } as const;
  */
 export type EventTypeEnum = (typeof EventTypeEnum)[keyof typeof EventTypeEnum];
 
+export const ResultEnum = {
+  IN_PROGRESS: 'IN_PROGRESS',
+  PASSED: 'PASSED',
+  FAILED: 'FAILED',
+} as const;
+
+export type ResultEnum = (typeof ResultEnum)[keyof typeof ResultEnum];
+
+export const StatusEnum20 = {
+  ATTAINED: 'ATTAINED',
+  NOT_ATTAINED: 'NOT_ATTAINED',
+  INSUFFICIENT_EVIDENCE: 'INSUFFICIENT_EVIDENCE',
+  NO_EVIDENCE_MAPPED: 'NO_EVIDENCE_MAPPED',
+} as const;
+
+export type StatusEnum20 = (typeof StatusEnum20)[keyof typeof StatusEnum20];
+
 /**
  * How the platform fee was configured
  */
@@ -18959,7 +19460,7 @@ export const ReleaseStrategyEnum = {
  */
 export type ReleaseStrategyEnum = (typeof ReleaseStrategyEnum)[keyof typeof ReleaseStrategyEnum];
 
-export const StatusEnum20 = {
+export const StatusEnum21 = {
   PENDING: 'pending',
   SHORTLISTED: 'shortlisted',
   INTERVIEWING: 'interviewing',
@@ -18971,12 +19472,12 @@ export const StatusEnum20 = {
   WITHDRAWN: 'withdrawn',
 } as const;
 
-export type StatusEnum20 = (typeof StatusEnum20)[keyof typeof StatusEnum20];
+export type StatusEnum21 = (typeof StatusEnum21)[keyof typeof StatusEnum21];
 
 /**
  * Current status of the booking
  */
-export const StatusEnum21 = {
+export const StatusEnum22 = {
   PAYMENT_REQUIRED: 'payment_required',
   CONFIRMED: 'confirmed',
   CANCELLED: 'cancelled',
@@ -18990,7 +19491,7 @@ export const StatusEnum21 = {
 /**
  * Current status of the booking
  */
-export type StatusEnum21 = (typeof StatusEnum21)[keyof typeof StatusEnum21];
+export type StatusEnum22 = (typeof StatusEnum22)[keyof typeof StatusEnum22];
 
 /**
  * Payment status reported by the engine
@@ -19005,7 +19506,7 @@ export type PaymentStatusEnum = (typeof PaymentStatusEnum)[keyof typeof PaymentS
 /**
  * **[REQUIRED]** Current status of the submission in the grading workflow.
  */
-export const StatusEnum22 = {
+export const StatusEnum23 = {
   DRAFT: 'DRAFT',
   SUBMITTED: 'SUBMITTED',
   IN_REVIEW: 'IN_REVIEW',
@@ -19016,7 +19517,7 @@ export const StatusEnum22 = {
 /**
  * **[REQUIRED]** Current status of the submission in the grading workflow.
  */
-export type StatusEnum22 = (typeof StatusEnum22)[keyof typeof StatusEnum22];
+export type StatusEnum23 = (typeof StatusEnum23)[keyof typeof StatusEnum23];
 
 /**
  * Type of assignment - global or organization-specific
@@ -19028,9 +19529,9 @@ export const AssignmentTypeEnum = { GLOBAL: 'global', ORGANIZATION: 'organizatio
  */
 export type AssignmentTypeEnum = (typeof AssignmentTypeEnum)[keyof typeof AssignmentTypeEnum];
 
-export const StatusEnum23 = { VERIFIED: 'VERIFIED', REJECTED: 'REJECTED' } as const;
+export const StatusEnum24 = { VERIFIED: 'VERIFIED', REJECTED: 'REJECTED' } as const;
 
-export type StatusEnum23 = (typeof StatusEnum23)[keyof typeof StatusEnum23];
+export type StatusEnum24 = (typeof StatusEnum24)[keyof typeof StatusEnum24];
 
 /**
  * The decision to apply.
@@ -19093,7 +19594,7 @@ export type YourRoleEnum = (typeof YourRoleEnum)[keyof typeof YourRoleEnum];
 /**
  * PAID, or why the leg was not paid: NO_EARNER, NO_SHARE or NOT_SPLIT
  */
-export const StatusEnum24 = {
+export const StatusEnum25 = {
   PAID: 'PAID',
   NO_EARNER: 'NO_EARNER',
   NO_SHARE: 'NO_SHARE',
@@ -19103,7 +19604,7 @@ export const StatusEnum24 = {
 /**
  * PAID, or why the leg was not paid: NO_EARNER, NO_SHARE or NOT_SPLIT
  */
-export type StatusEnum24 = (typeof StatusEnum24)[keyof typeof StatusEnum24];
+export type StatusEnum25 = (typeof StatusEnum25)[keyof typeof StatusEnum25];
 
 /**
  * **[READ-ONLY]** What happened.
@@ -19198,7 +19699,7 @@ export type EnrollmentStatusEnum = (typeof EnrollmentStatusEnum)[keyof typeof En
 /**
  * Hold lifecycle state; only FIRM counts as a scheduling clash
  */
-export const StatusEnum25 = {
+export const StatusEnum26 = {
   TENTATIVE: 'TENTATIVE',
   FIRM: 'FIRM',
   CONFIRMED: 'CONFIRMED',
@@ -19208,7 +19709,7 @@ export const StatusEnum25 = {
 /**
  * Hold lifecycle state; only FIRM counts as a scheduling clash
  */
-export type StatusEnum25 = (typeof StatusEnum25)[keyof typeof StatusEnum25];
+export type StatusEnum26 = (typeof StatusEnum26)[keyof typeof StatusEnum26];
 
 export const QuestionTypeEnum2 = {
   MULTIPLE_CHOICE: 'multiple_choice',
@@ -19219,13 +19720,13 @@ export const QuestionTypeEnum2 = {
 
 export type QuestionTypeEnum2 = (typeof QuestionTypeEnum2)[keyof typeof QuestionTypeEnum2];
 
-export const StatusEnum26 = {
+export const StatusEnum27 = {
   IN_PROGRESS: 'in_progress',
   SUBMITTED: 'submitted',
   GRADED: 'graded',
 } as const;
 
-export type StatusEnum26 = (typeof StatusEnum26)[keyof typeof StatusEnum26];
+export type StatusEnum27 = (typeof StatusEnum27)[keyof typeof StatusEnum27];
 
 /**
  * **[READ-ONLY]** What happened.
@@ -19252,7 +19753,7 @@ export type EventTypeEnum3 = (typeof EventTypeEnum3)[keyof typeof EventTypeEnum3
 /**
  * **[REQUIRED]** Current status of the student's enrollment in the program.
  */
-export const StatusEnum27 = {
+export const StatusEnum28 = {
   ACTIVE: 'ACTIVE',
   COMPLETED: 'COMPLETED',
   DROPPED: 'DROPPED',
@@ -19262,7 +19763,7 @@ export const StatusEnum27 = {
 /**
  * **[REQUIRED]** Current status of the student's enrollment in the program.
  */
-export type StatusEnum27 = (typeof StatusEnum27)[keyof typeof StatusEnum27];
+export type StatusEnum28 = (typeof StatusEnum28)[keyof typeof StatusEnum28];
 
 /**
  * Entry kind
@@ -19282,7 +19783,7 @@ export type EntryTypeEnum = (typeof EntryTypeEnum)[keyof typeof EntryTypeEnum];
 /**
  * Booking lifecycle state
  */
-export const StatusEnum28 = {
+export const StatusEnum29 = {
   HOLD: 'HOLD',
   CONFIRMED: 'CONFIRMED',
   RELEASED: 'RELEASED',
@@ -19292,7 +19793,7 @@ export const StatusEnum28 = {
 /**
  * Booking lifecycle state
  */
-export type StatusEnum28 = (typeof StatusEnum28)[keyof typeof StatusEnum28];
+export type StatusEnum29 = (typeof StatusEnum29)[keyof typeof StatusEnum29];
 
 /**
  * What created the booking
@@ -19401,23 +19902,9 @@ export const AvailabilityEnum = {
 export type AvailabilityEnum = (typeof AvailabilityEnum)[keyof typeof AvailabilityEnum];
 
 /**
- * IN_PROGRESS until every required item is graded, then PASSED or FAILED
- */
-export const ResultStatusEnum = {
-  IN_PROGRESS: 'IN_PROGRESS',
-  PASSED: 'PASSED',
-  FAILED: 'FAILED',
-} as const;
-
-/**
- * IN_PROGRESS until every required item is graded, then PASSED or FAILED
- */
-export type ResultStatusEnum = (typeof ResultStatusEnum)[keyof typeof ResultStatusEnum];
-
-/**
  * READY with data; NO_PROGRAMME or PROGRAMME_CHOICE_REQUIRED with empty skills and learners
  */
-export const StatusEnum29 = {
+export const StatusEnum30 = {
   READY: 'READY',
   NO_PROGRAMME: 'NO_PROGRAMME',
   PROGRAMME_CHOICE_REQUIRED: 'PROGRAMME_CHOICE_REQUIRED',
@@ -19426,7 +19913,7 @@ export const StatusEnum29 = {
 /**
  * READY with data; NO_PROGRAMME or PROGRAMME_CHOICE_REQUIRED with empty skills and learners
  */
-export type StatusEnum29 = (typeof StatusEnum29)[keyof typeof StatusEnum29];
+export type StatusEnum30 = (typeof StatusEnum30)[keyof typeof StatusEnum30];
 
 /**
  * Status of the instructor's existing application, when they have one
@@ -21153,6 +21640,32 @@ export type CourseLearningOutcomeCompetencyWritable = {
    * Rubrics that evidence the competency, in order. Together across the course's outcomes these are the course's master rubric: the only rubrics an assessment component or line item may newly attach.
    */
   rubric_uuids?: Array<string>;
+  /**
+   * Evidence score, in percent, at or above which the competency is attained.
+   */
+  attainment_threshold_percentage?: number;
+  /**
+   * Distinct tasks that must have graded evidence before the competency is decided.
+   */
+  minimum_qualifying_tasks?: number;
+  evidence_aggregation?: EvidenceAggregationEnum;
+  /**
+   * A learner must attain the competency to pass the course.
+   */
+  required_for_completion?: boolean;
+  /**
+   * At least one graded piece of evidence must come from a final assessment.
+   */
+  final_evidence_required?: boolean;
+  /**
+   * An attained competency may go to the learner's skills wallet.
+   */
+  wallet_eligible?: boolean;
+};
+
+export type CourseLearningOutcomeRubricWritable = {
+  uuid?: string;
+  title?: string;
 };
 
 export type ApiResponseCourseTrainingRequirementWritable = {
@@ -21428,6 +21941,63 @@ export type CourseAssessmentLineItemWritable = {
    * **[OPTIONAL]** Rubrics replacing the component's for this item, in marking order. Empty or absent means the item uses the component's rubrics.
    */
   rubric_uuids?: Array<string>;
+  /**
+   * **[OPTIONAL]** The criteria this task is marked on, picked from its rubrics, each with its share of the task's mark (adding up to 100). Absent on write keeps the current selection; an empty list clears it, so the task is marked on every criterion of its rubrics, equally.
+   */
+  criteria?: Array<CourseAssessmentLineItemCriterionWritable>;
+  /**
+   * **[OPTIONAL]** The competency evidence this task produces: per row a competency and its source, one of the task's rubric criteria or the task's own mark, with an evidence weight. Omit to leave the mapping as it is; send [] to clear it.
+   */
+  evidence?: Array<CourseAssessmentLineItemEvidenceWritable>;
+  /**
+   * **[OPTIONAL]** Percentage the learner must reach on this task; omitted falls back to the course pass mark. Acted on only when `mandatory_pass` is true.
+   */
+  pass_mark_percentage?: number;
+  /**
+   * **[OPTIONAL]** Whether the learner must reach the pass mark on this task. What a failure does (block the course result, or count as zero) is the course policy's `mandatory_task_failure`.
+   */
+  mandatory_pass?: boolean;
+};
+
+/**
+ * A criterion of one of the task's rubrics and its share of the task's mark
+ */
+export type CourseAssessmentLineItemCriterionWritable = {
+  /**
+   * **[REQUIRED]** The rubric the criterion belongs to; one of the task's rubrics.
+   */
+  rubric_uuid: string;
+  /**
+   * **[REQUIRED]** The criterion.
+   */
+  criteria_uuid: string;
+  /**
+   * **[REQUIRED]** Share of the task's mark, in percent. A task's criteria add up to 100.
+   */
+  weight_percentage: number;
+};
+
+/**
+ * A competency the task evidences, from one of its rubric criteria or from the task's own mark, with the weight that evidence carries for the competency
+ */
+export type CourseAssessmentLineItemEvidenceWritable = {
+  /**
+   * **[REQUIRED]** The competency, one of the course's outcome competencies.
+   */
+  competency_uuid: string;
+  /**
+   * **[OPTIONAL]** The criterion whose rating is the evidence; one of the task's rubric criteria (and, when the task selects criteria, one of those). Omit to use the task's own mark.
+   */
+  criteria_uuid?: string;
+  /**
+   * **[OPTIONAL]** Relative weight among the competency's evidence under weighted aggregation. Positive; 1 when omitted.
+   */
+  evidence_weight?: number;
+  /**
+   * **[OPTIONAL]** Whether this is final-assessment evidence. False when omitted.
+   */
+  counts_as_final?: boolean;
+  final?: boolean;
 };
 
 /**
@@ -21577,6 +22147,37 @@ export type CourseAssessmentLineItemRubricEvaluationSetWritable = {
 export type ApiResponseCourseAssessmentLineItemRubricEvaluationSetWritable = {
   success?: boolean;
   data?: CourseAssessmentLineItemRubricEvaluationSetWritable;
+  message?: string;
+  error?: unknown;
+};
+
+/**
+ * The pass mark, the gates (attendance, must-pass tasks) and the reassessment rules the gradebook enforces
+ */
+export type CourseAssessmentPolicyWritable = {
+  /**
+   * Final grade, in percent, at or above which the course is passed; null means any graded result passes.
+   */
+  pass_mark_percentage?: number;
+  /**
+   * The attendance component's percentage must reach this to pass; null for no attendance gate.
+   */
+  minimum_attendance_percentage?: number;
+  mandatory_task_failure?: MandatoryTaskFailureEnum;
+  /**
+   * Grade revisions allowed per task, the first included; null for no limit. A regrade counts as a reassessment.
+   */
+  max_attempts?: number;
+  selected_attempt?: SelectedAttemptEnum;
+  /**
+   * A reassessment's percentage is capped here; 100 (default) for no cap.
+   */
+  reassessment_cap_percentage?: number;
+};
+
+export type ApiResponseCourseAssessmentPolicyWritable = {
+  success?: boolean;
+  data?: CourseAssessmentPolicyWritable;
   message?: string;
   error?: unknown;
 };
@@ -23521,7 +24122,7 @@ export type AssignmentSubmissionWritable = {
    * **[OPTIONAL]** Timestamp when the submission was made by the student.
    */
   submitted_at?: Date;
-  status: StatusEnum22;
+  status: StatusEnum23;
   /**
    * **[OPTIONAL]** Score awarded to this submission by the instructor.
    */
@@ -23858,7 +24459,7 @@ export type InstructorTimeHoldWritable = {
    * Timezone the window was authored in
    */
   timezone?: string;
-  status?: StatusEnum25;
+  status?: StatusEnum26;
   /**
    * Class definition the hold became, once confirmed
    */
@@ -24162,7 +24763,7 @@ export type ProgramEnrollmentWritable = {
    * **[OPTIONAL]** Timestamp when the student completed the program. Null if not yet completed.
    */
   completion_date?: Date | null;
-  status: StatusEnum27;
+  status: StatusEnum28;
   /**
    * **[OPTIONAL]** Percentage of program content completed by the student.
    */
@@ -24299,7 +24900,7 @@ export type ResourceBookingWritable = {
    * Organisation owning the resource
    */
   organisation_uuid?: string;
-  status?: StatusEnum28;
+  status?: StatusEnum29;
   /**
    * Units reserved (1 for venues)
    */
@@ -25051,7 +25652,7 @@ export type CourseGradeBookWritable = {
    * Final grade needed to pass; null means completing every required item passes
    */
   pass_mark?: number;
-  result_status?: ResultStatusEnum;
+  result_status?: ResultEnum;
   /**
    * The newest instructor comment on this learner's progress
    */
@@ -25100,7 +25701,7 @@ export type CourseEnrollmentWritable = {
    * **[OPTIONAL]** Timestamp when the student completed the course. Null if not yet completed.
    */
   completion_date?: Date | null;
-  status: StatusEnum27;
+  status: StatusEnum28;
   /**
    * **[OPTIONAL]** Percentage of course content completed by the student.
    */
@@ -25156,6 +25757,32 @@ export type ApiResponseListCourseAssessmentLineItemWritable = {
   data?: Array<CourseAssessmentLineItemWritable>;
   message?: string;
   error?: unknown;
+};
+
+export type ApiResponseCourseAssessmentPreviewWritable = {
+  success?: boolean;
+  data?: CourseAssessmentPreviewWritable;
+  message?: string;
+  error?: unknown;
+};
+
+/**
+ * The components, tasks and competency coverage of a course's assessment, and every configuration problem found
+ */
+export type CourseAssessmentPreviewWritable = {
+  course_uuid?: string;
+  policy?: CourseAssessmentPolicyWritable;
+  components?: Array<CourseAssessmentPreviewComponent>;
+  /**
+   * Sum of the active components' weights; 100 when balanced.
+   */
+  component_weight_total?: number;
+  competencies?: Array<CourseAssessmentPreviewCompetency>;
+  issues?: Array<CourseAssessmentPreviewIssue>;
+  /**
+   * True when no issue is an error.
+   */
+  ready?: boolean;
 };
 
 export type ApiResponseListLessonWritable = {
@@ -30849,6 +31476,72 @@ export type UpsertLineItemRubricEvaluationsResponses = {
 export type UpsertLineItemRubricEvaluationsResponse =
   UpsertLineItemRubricEvaluationsResponses[keyof UpsertLineItemRubricEvaluationsResponses];
 
+export type GetCourseAssessmentPolicyData = {
+  body?: never;
+  path: {
+    courseUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/assessment-policy';
+};
+
+export type GetCourseAssessmentPolicyErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type GetCourseAssessmentPolicyError =
+  GetCourseAssessmentPolicyErrors[keyof GetCourseAssessmentPolicyErrors];
+
+export type GetCourseAssessmentPolicyResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseCourseAssessmentPolicy;
+};
+
+export type GetCourseAssessmentPolicyResponse =
+  GetCourseAssessmentPolicyResponses[keyof GetCourseAssessmentPolicyResponses];
+
+export type ReplaceCourseAssessmentPolicyData = {
+  body: CourseAssessmentPolicyWritable;
+  path: {
+    courseUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/assessment-policy';
+};
+
+export type ReplaceCourseAssessmentPolicyErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type ReplaceCourseAssessmentPolicyError =
+  ReplaceCourseAssessmentPolicyErrors[keyof ReplaceCourseAssessmentPolicyErrors];
+
+export type ReplaceCourseAssessmentPolicyResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseCourseAssessmentPolicy;
+};
+
+export type ReplaceCourseAssessmentPolicyResponse =
+  ReplaceCourseAssessmentPolicyResponses[keyof ReplaceCourseAssessmentPolicyResponses];
+
 export type DeleteCourseCreatorData = {
   body?: never;
   path: {
@@ -34007,6 +34700,38 @@ export type CreateAssessmentRubricResponses = {
 
 export type CreateAssessmentRubricResponse =
   CreateAssessmentRubricResponses[keyof CreateAssessmentRubricResponses];
+
+export type CreateRubricVersionData = {
+  body?: never;
+  path: {
+    uuid: string;
+  };
+  query?: never;
+  url: '/api/v1/rubrics/{uuid}/versions';
+};
+
+export type CreateRubricVersionErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type CreateRubricVersionError = CreateRubricVersionErrors[keyof CreateRubricVersionErrors];
+
+export type CreateRubricVersionResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseAssessmentRubric;
+};
+
+export type CreateRubricVersionResponse =
+  CreateRubricVersionResponses[keyof CreateRubricVersionResponses];
 
 export type GetScoringLevelsByRubricData = {
   body?: never;
@@ -39804,6 +40529,39 @@ export type AssociateRubricResponses = {
 
 export type AssociateRubricResponse = AssociateRubricResponses[keyof AssociateRubricResponses];
 
+export type UpgradeCourseRubricData = {
+  body?: never;
+  path: {
+    courseUuid: string;
+    rubricUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/rubrics/{rubricUuid}/upgrade';
+};
+
+export type UpgradeCourseRubricErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type UpgradeCourseRubricError = UpgradeCourseRubricErrors[keyof UpgradeCourseRubricErrors];
+
+export type UpgradeCourseRubricResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseCourseRubricUpgrade;
+};
+
+export type UpgradeCourseRubricResponse =
+  UpgradeCourseRubricResponses[keyof UpgradeCourseRubricResponses];
+
 export type GetCourseReviewsData = {
   body?: never;
   path: {
@@ -40457,6 +41215,39 @@ export type CreateLineItemResponses = {
 };
 
 export type CreateLineItemResponse = CreateLineItemResponses[keyof CreateLineItemResponses];
+
+export type SimulateCourseAssessmentData = {
+  body?: CourseAssessmentSimulationRequest;
+  path: {
+    courseUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/assessment-preview/simulate';
+};
+
+export type SimulateCourseAssessmentErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type SimulateCourseAssessmentError =
+  SimulateCourseAssessmentErrors[keyof SimulateCourseAssessmentErrors];
+
+export type SimulateCourseAssessmentResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseCourseAssessmentSimulation;
+};
+
+export type SimulateCourseAssessmentResponse =
+  SimulateCourseAssessmentResponses[keyof SimulateCourseAssessmentResponses];
 
 export type GetAllCourseCreatorsData = {
   body?: never;
@@ -52175,6 +52966,40 @@ export type GetProgressReportResponses = {
 export type GetProgressReportResponse =
   GetProgressReportResponses[keyof GetProgressReportResponses];
 
+export type GetEnrollmentCompetencyAttainmentData = {
+  body?: never;
+  path: {
+    courseUuid: string;
+    enrollmentUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/gradebook/enrollments/{enrollmentUuid}/competencies';
+};
+
+export type GetEnrollmentCompetencyAttainmentErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type GetEnrollmentCompetencyAttainmentError =
+  GetEnrollmentCompetencyAttainmentErrors[keyof GetEnrollmentCompetencyAttainmentErrors];
+
+export type GetEnrollmentCompetencyAttainmentResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseListCourseCompetencyAttainment;
+};
+
+export type GetEnrollmentCompetencyAttainmentResponse =
+  GetEnrollmentCompetencyAttainmentResponses[keyof GetEnrollmentCompetencyAttainmentResponses];
+
 export type GetCourseEnrollmentsData = {
   body?: never;
   path: {
@@ -52435,6 +53260,39 @@ export type GetLineItemRevisionsResponses = {
 
 export type GetLineItemRevisionsResponse =
   GetLineItemRevisionsResponses[keyof GetLineItemRevisionsResponses];
+
+export type GetCourseAssessmentPreviewData = {
+  body?: never;
+  path: {
+    courseUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/assessment-preview';
+};
+
+export type GetCourseAssessmentPreviewErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type GetCourseAssessmentPreviewError =
+  GetCourseAssessmentPreviewErrors[keyof GetCourseAssessmentPreviewErrors];
+
+export type GetCourseAssessmentPreviewResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseCourseAssessmentPreview;
+};
+
+export type GetCourseAssessmentPreviewResponse =
+  GetCourseAssessmentPreviewResponses[keyof GetCourseAssessmentPreviewResponses];
 
 export type SearchTrainingApplicationsData = {
   body?: never;

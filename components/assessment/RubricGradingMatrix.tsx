@@ -4,7 +4,11 @@ import { CheckCircle2 } from 'lucide-react';
 import { useMemo } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { calculateRubricGrade, type RubricGradeSelections } from '@/lib/rubric-grading';
+import {
+  calculateRubricGrade,
+  type RubricCriteriaWeights,
+  type RubricGradeSelections,
+} from '@/lib/rubric-grading';
 
 // ════════════════════════════════════════════════════════════════════════
 // Types — shaped to match the rubricMatrices[uuid] object as it comes back
@@ -101,16 +105,26 @@ export function RubricGradingMatrix({
   onChange,
   readOnly = false,
   showScoreSummary = true,
+  weights,
 }: {
   matrix: RubricMatrix;
   selections: RubricGradeSelections;
   onChange?: (criteriaUuid: string, levelUuid: string) => void;
   readOnly?: boolean;
   showScoreSummary?: boolean;
+  /** A task's own selection: only these criteria are shown, each with its share of the task. */
+  weights?: RubricCriteriaWeights;
 }) {
   const sortedCriteria = useMemo(
-    () => [...matrix.criteria].sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0)),
-    [matrix.criteria]
+    () =>
+      [...matrix.criteria]
+        .filter(criterion => !weights || weights[criterion.uuid] != null)
+        .sort((a, b) =>
+          weights
+            ? (weights[b.uuid] ?? 0) - (weights[a.uuid] ?? 0)
+            : (a.display_order ?? 0) - (b.display_order ?? 0)
+        ),
+    [matrix.criteria, weights]
   );
 
   const sortedLevels = useMemo(
@@ -122,8 +136,8 @@ export function RubricGradingMatrix({
   );
 
   const grade = useMemo(
-    () => calculateRubricGrade(matrix, selections),
-    [matrix, selections]
+    () => calculateRubricGrade(matrix, selections, weights),
+    [matrix, selections, weights]
   );
   const { totalScore, maxScore, percentage, allRowsGraded } = grade;
   const rubricScore =
@@ -200,8 +214,13 @@ export function RubricGradingMatrix({
                 return (
                   <tr key={criteria.uuid} className={rowIdx % 2 === 1 ? 'bg-muted/10' : undefined}>
                     <td className='border-border/50 bg-background sticky left-0 z-10 min-w-[180px] border-b px-3 py-2 align-top'>
-                      <p className='text-foreground text-xs font-medium'>
-                        {criteria.component_name}
+                      <p className='text-foreground flex items-center gap-1.5 text-xs font-medium'>
+                        <span>{criteria.component_name}</span>
+                        {weights ? (
+                          <Badge variant='outline' className='h-4 px-1 text-[10px]'>
+                            {weights[criteria.uuid]}%
+                          </Badge>
+                        ) : null}
                       </p>
                       {criteria.description ? (
                         <p className='text-muted-foreground mt-0.5 text-[11px]'>

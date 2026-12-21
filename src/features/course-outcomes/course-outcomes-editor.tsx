@@ -1,12 +1,14 @@
 'use client';
 
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link2, Plus, Target, Trash2, X } from 'lucide-react';
+import { Link2, Plus, SlidersHorizontal, Target, Trash2, X } from 'lucide-react';
 import { type Ref, type RefObject, useImperativeHandle, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { RubricChoices } from '@/app/dashboard/course-creator/_components/evaluation-rubric-picker';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -20,18 +22,22 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import Spinner from '@/components/ui/spinner';
 import type {
+  CompetencyEvidenceAggregation,
+  CompetencyRulesDraft,
   CourseOutcomeCompetencyDraft,
   CourseOutcomeDraft,
   CourseOutcomesDraft,
   CourseSetupDrafts,
   CourseSetupSectionRef,
 } from '@/lib/course-setup';
+import { competencyEvidenceAggregations, DEFAULT_COMPETENCY_RULES } from '@/lib/course-setup';
 import { getErrorMessage } from '@/lib/error-utils';
 import { STALE_TIMES } from '@/lib/query-client';
 import {
   getCourseLearningOutcomesOptions,
   getCourseLearningOutcomesQueryKey,
   replaceCourseLearningOutcomesMutation,
+  upgradeCourseRubricMutation,
 } from '@/services/client/@tanstack/react-query.gen';
 import type { CourseLearningOutcome } from '@/services/client/types.gen';
 import {
@@ -56,8 +62,27 @@ function toDraft(outcomes: readonly CourseLearningOutcome[] | undefined): Course
         outcomeKey: key,
         name: competency.name,
         rubrics: (competency.rubrics ?? []).flatMap(rubric =>
-          rubric.uuid ? [{ uuid: rubric.uuid, title: rubric.title ?? 'Rubric' }] : []
+          rubric.uuid
+            ? [
+                {
+                  uuid: rubric.uuid,
+                  title: rubric.title ?? 'Rubric',
+                  version: rubric.version_number ?? undefined,
+                  latestUuid: rubric.latest_version_uuid ?? null,
+                },
+              ]
+            : []
         ),
+        rules: {
+          threshold: competency.attainment_threshold_percentage ?? DEFAULT_COMPETENCY_RULES.threshold,
+          minimumTasks: competency.minimum_qualifying_tasks ?? DEFAULT_COMPETENCY_RULES.minimumTasks,
+          aggregation: competency.evidence_aggregation ?? DEFAULT_COMPETENCY_RULES.aggregation,
+          requiredForCompletion:
+            competency.required_for_completion ?? DEFAULT_COMPETENCY_RULES.requiredForCompletion,
+          finalEvidenceRequired:
+            competency.final_evidence_required ?? DEFAULT_COMPETENCY_RULES.finalEvidenceRequired,
+          walletEligible: competency.wallet_eligible ?? DEFAULT_COMPETENCY_RULES.walletEligible,
+        },
       });
     }
   }
@@ -185,6 +210,12 @@ export function CourseOutcomesEditor({
                   uuid: competency.uuid,
                   name: competency.name.trim(),
                   rubric_uuids: competency.rubrics.map(rubric => rubric.uuid),
+                  attainment_threshold_percentage: competency.rules.threshold,
+                  minimum_qualifying_tasks: competency.rules.minimumTasks,
+                  evidence_aggregation: competency.rules.aggregation,
+                  required_for_completion: competency.rules.requiredForCompletion,
+                  final_evidence_required: competency.rules.finalEvidenceRequired,
+                  wallet_eligible: competency.rules.walletEligible,
                 })),
             })),
         },
@@ -347,6 +378,8 @@ export function CourseOutcomesEditor({
                       outcomes={current.outcomes}
                       siblings={current.competencies}
                       creatorUuid={creatorUuid}
+                      courseUuid={courseUuid}
+                      upgradeBlocked={dirty ? 'Save the course before upgrading a rubric' : undefined}
                       disabled={busy}
                       onChange={change => patchCompetency(competency.key, change)}
                       onRemove={() =>
@@ -367,6 +400,7 @@ export function CourseOutcomesEditor({
                         current.outcomes.length === 1 ? (current.outcomes[0]?.key ?? null) : null,
                       name,
                       rubrics: [],
+                      rules: DEFAULT_COMPETENCY_RULES,
                     },
                   ])
                 }
@@ -405,6 +439,8 @@ function CompetencyRow({
   outcomes,
   siblings,
   creatorUuid,
+  courseUuid,
+  upgradeBlocked,
   disabled,
   onChange,
   onRemove,
@@ -414,6 +450,9 @@ function CompetencyRow({
   outcomes: readonly CourseOutcomeDraft[];
   siblings: readonly CourseOutcomeCompetencyDraft[];
   creatorUuid?: string;
+  courseUuid?: string;
+  /** Why an upgrade cannot run right now (unsaved changes), or undefined when it can. */
+  upgradeBlocked?: string;
   disabled: boolean;
   onChange: (change: Partial<CourseOutcomeCompetencyDraft>) => void;
   onRemove: () => void;
@@ -473,6 +512,17 @@ function CompetencyRow({
         {competency.rubrics.map(rubric => (
           <Badge key={rubric.uuid} variant='outline' className='max-w-full gap-1'>
             <span className='truncate'>{rubric.title}</span>
+            {rubric.version != null && (
+              <span className='text-muted-foreground'>v{rubric.version}</span>
+            )}
+            {rubric.latestUuid && courseUuid && (
+              <RubricUpgradeButton
+                courseUuid={courseUuid}
+                rubric={rubric}
+                blocked={upgradeBlocked}
+                disabled={disabled}
+              />
+            )}
             <button
               type='button'
               className='hover:text-foreground'
@@ -518,6 +568,11 @@ function CompetencyRow({
             )}
           </PopoverContent>
         </Popover>
+        <CompetencyRulesButton
+          competency={competency}
+          disabled={disabled}
+          onChange={rules => onChange({ rules })}
+        />
       </div>
 
       <Button
@@ -532,6 +587,166 @@ function CompetencyRow({
         <X className='size-3.5' />
       </Button>
     </li>
+  );
+}
+
+/** Moves the course to a rubric's latest version; the outcomes reload with the new link. */
+function RubricUpgradeButton({
+  courseUuid,
+  rubric,
+  blocked,
+  disabled,
+}: {
+  courseUuid: string;
+  rubric: { uuid: string; title: string };
+  blocked?: string;
+  disabled: boolean;
+}) {
+  const queryClient = useQueryClient();
+  const upgrade = useMutation(upgradeCourseRubricMutation());
+  const run = async () => {
+    try {
+      const response = await upgrade.mutateAsync({ path: { courseUuid, rubricUuid: rubric.uuid } });
+      if (response.error || response.success === false) {
+        throw new Error(getErrorMessage(response, 'Could not upgrade the rubric.'));
+      }
+      const result = response.data;
+      toast.success(
+        `${rubric.title} moved to v${result?.to_version ?? ''}${
+          result?.dropped_rows ? `; ${result.dropped_rows} task mapping${result.dropped_rows === 1 ? '' : 's'} dropped` : ''
+        }.`
+      );
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: getCourseLearningOutcomesQueryKey({ path: { uuid: courseUuid } }) }),
+        queryClient.invalidateQueries({ queryKey: ['getCourseAssessments'] }),
+        queryClient.invalidateQueries({ queryKey: ['getLineItems'] }),
+      ]);
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Could not upgrade the rubric.'));
+    }
+  };
+  return (
+    <button
+      type='button'
+      className='text-primary hover:underline disabled:opacity-50'
+      title={blocked ?? `A newer version of ${rubric.title} exists; move this course to it`}
+      aria-label={`Upgrade ${rubric.title} to its latest version`}
+      disabled={disabled || upgrade.isPending || Boolean(blocked)}
+      onClick={() => void run()}
+    >
+      {upgrade.isPending ? '…' : 'Upgrade'}
+    </button>
+  );
+}
+
+const AGGREGATION_LABELS: Record<CompetencyEvidenceAggregation, string> = {
+  weighted: 'Weighted evidence',
+  mean: 'Mean of the evidence',
+  latest: 'Latest evidence only',
+};
+
+/** The competency's attainment rules, behind a small button that summarises them. */
+function CompetencyRulesButton({
+  competency,
+  disabled,
+  onChange,
+}: {
+  competency: CourseOutcomeCompetencyDraft;
+  disabled: boolean;
+  onChange: (rules: CompetencyRulesDraft) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const { rules } = competency;
+  const patch = (change: Partial<CompetencyRulesDraft>) => onChange({ ...rules, ...change });
+  const number = (value: string, fallback: number) => {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : fallback;
+  };
+  const summary = `≥${rules.threshold}% · ${rules.minimumTasks} task${rules.minimumTasks === 1 ? '' : 's'} · ${rules.aggregation}${
+    rules.requiredForCompletion ? ' · required' : ''
+  }${rules.finalEvidenceRequired ? ' · final' : ''}`;
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          type='button'
+          variant='outline'
+          size='sm'
+          className='h-7 max-w-full'
+          disabled={disabled}
+          aria-label={`Attainment rules for ${competency.name}: ${summary}`}
+        >
+          <SlidersHorizontal className='size-3.5 shrink-0' />
+          <span className='truncate'>{summary}</span>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align='start' className='w-80 max-w-[calc(100vw-2rem)] space-y-3 p-3'>
+        <p className='text-sm font-medium'>When is {competency.name} attained?</p>
+        <div className='grid grid-cols-2 gap-2'>
+          <label className='space-y-1 text-xs'>
+            <span className='text-muted-foreground'>Threshold (%)</span>
+            <Input
+              type='number'
+              min={0}
+              max={100}
+              step={1}
+              value={rules.threshold}
+              aria-label={`Attainment threshold for ${competency.name}`}
+              onChange={event => patch({ threshold: number(event.target.value, rules.threshold) })}
+            />
+          </label>
+          <label className='space-y-1 text-xs'>
+            <span className='text-muted-foreground'>Minimum tasks</span>
+            <Input
+              type='number'
+              min={1}
+              max={100}
+              step={1}
+              value={rules.minimumTasks}
+              aria-label={`Minimum qualifying tasks for ${competency.name}`}
+              onChange={event => patch({ minimumTasks: number(event.target.value, rules.minimumTasks) })}
+            />
+          </label>
+        </div>
+        <div className='space-y-1 text-xs'>
+          <span className='text-muted-foreground'>Evidence aggregation</span>
+          <Select
+            value={rules.aggregation}
+            onValueChange={value => patch({ aggregation: value as CompetencyEvidenceAggregation })}
+          >
+            <SelectTrigger className='w-full' aria-label={`Evidence aggregation for ${competency.name}`}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {competencyEvidenceAggregations.map(option => (
+                <SelectItem key={option} value={option}>
+                  {AGGREGATION_LABELS[option]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className='space-y-2'>
+          {(
+            [
+              ['requiredForCompletion', 'Required to pass the course'],
+              ['finalEvidenceRequired', 'Needs evidence from a final assessment'],
+              ['walletEligible', 'Goes to the Skills Wallet when attained'],
+            ] as const
+          ).map(([field, text]) => (
+            <label key={field} className='flex items-center gap-2 text-sm'>
+              <Checkbox
+                checked={rules[field]}
+                aria-label={`${text} (${competency.name})`}
+                onCheckedChange={checked => patch({ [field]: checked === true })}
+              />
+              <span>{text}</span>
+            </label>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 
