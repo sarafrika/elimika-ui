@@ -51,6 +51,7 @@ import DeleteModal from '../../../../../components/custom-modals/delete-modal';
 import { stripHtml } from '../../../../../src/features/dashboard/courses/shared/_components/courses-data';
 import { AssignmentPreviewSheet } from '../../_components/AssignmentPreviewSheet';
 import { CourseAssessmentPolicyForm } from '../../_components/course-assessment-policy-form';
+import { CourseAssessmentPreviewPanel } from '../../_components/course-assessment-preview';
 import CourseBrandingForm from '../../_components/course-branding-form';
 import { COURSE_BUILDER_STEPS, type CourseBuilderStepKey, CourseBuilderStepper } from '../../_components/course-builder-steps';
 import {
@@ -1422,11 +1423,19 @@ export default function CreateCoursePage() {
                             </TabsContent>
 
                             <TabsContent value='preview'>
-                                <Card className='p-6'>
-                                    <EmptyState
-                                        title='Preview and validate'
-                                        description='Simulating a learner against the configured structure and policy, and listing configuration errors before publishing, will live here.'
-                                    />
+                                <Card className='space-y-6 p-6'>
+                                    <div>
+                                        <h2 className='text-lg font-semibold'>Preview and validate</h2>
+                                        <p className='text-muted-foreground text-sm'>
+                                            The assessment read back as one piece with its problems, the competency coverage, and a
+                                            simulator that runs an imagined learner through the structure, the policy and the competency rules.
+                                        </p>
+                                    </div>
+                                    {resolvedCourseId ? (
+                                        <CourseAssessmentPreviewPanel courseUuid={resolvedCourseId} />
+                                    ) : (
+                                        <EmptyState title='Save the course first' description='The preview is read from the course once it exists.' />
+                                    )}
                                     <StepNav
                                         previousLabel='Previous step'
                                         nextLabel='Next step'

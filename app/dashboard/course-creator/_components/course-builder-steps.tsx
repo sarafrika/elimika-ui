@@ -35,8 +35,7 @@ export const COURSE_BUILDER_STEPS = [
   {
     key: 'preview',
     title: 'Preview & Validate',
-    description: 'Simulate learner results and identify configuration errors',
-    comingSoon: true,
+    description: 'Check the configuration and simulate a learner',
   },
   { key: 'branding', title: 'Branding', description: 'Thumbnail, banner and intro video' },
   { key: 'pricing', title: 'Pricing', description: 'Fees and revenue shares' },
@@ -107,11 +106,6 @@ export function CourseBuilderStepper({
                   <span className='text-muted-foreground block text-xs leading-snug'>
                     {step.description}
                   </span>
-                  {'comingSoon' in step && step.comingSoon && (
-                    <span className='text-muted-foreground mt-1 block text-[10px] font-medium tracking-wide uppercase'>
-                      Coming next
-                    </span>
-                  )}
                 </span>
                 <span className='text-sm font-medium lg:hidden'>{step.title}</span>
               </button>
