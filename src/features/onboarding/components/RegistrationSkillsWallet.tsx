@@ -72,10 +72,12 @@ function WalletFieldInput({
   field,
   value,
   onChange,
+  max,
 }: {
   field: WalletField;
   value: string;
   onChange: (value: string) => void;
+  max?: string;
 }) {
   const id = useId();
   return (
@@ -117,7 +119,7 @@ function WalletFieldInput({
                 : 'text'
           }
           min={field.type === 'number' ? 1 : undefined}
-          max={field.type === 'number' ? 9999 : undefined}
+          max={field.type === 'number' ? 9999 : max}
           step={field.type === 'number' ? 1 : undefined}
           value={value}
           placeholder={field.placeholder}
@@ -319,6 +321,14 @@ export function RegistrationSkillsWallet({
     const values = drafts[section];
     if (definition?.fields.some(field => field.required && !values[field.key]?.trim())) {
       setError('Complete the required fields before saving.');
+      return;
+    }
+    if (
+      section === 'skills' &&
+      values.lastAssessed &&
+      values.lastAssessed > dayjs().format('YYYY-MM-DD')
+    ) {
+      setError("Last assessed date can't be in the future.");
       return;
     }
     if (values.startDate && values.endDate && values.endDate < values.startDate) {
@@ -544,6 +554,9 @@ export function RegistrationSkillsWallet({
                             key={field.key}
                             field={field}
                             value={draft[field.key] ?? ''}
+                            max={
+                              field.key === 'lastAssessed' ? dayjs().format('YYYY-MM-DD') : undefined
+                            }
                             onChange={value =>
                               setDrafts(current => ({
                                 ...current,

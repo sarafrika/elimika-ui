@@ -1,26 +1,29 @@
 'use client';
 
-import { ShoppingCart } from 'lucide-react';
-import Image from 'next/image';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { surfaceTheme } from '@/components/data-display/page-shell';
 import LoginButton from '@/components/LoginButton';
 import { ThemeSwitcher } from '@/components/theme-switcher';
 import { Badge } from '@/components/ui/badge';
-import { surfaceTheme } from '@/components/data-display/page-shell';
 import { Button } from '@/components/ui/button';
 import { useSavedCart } from '@/hooks/use-saved-cart';
 import { cn } from '@/lib/utils';
 import { PublicSearch } from '@/src/features/search/components/public-search';
+import { ShoppingCart } from 'lucide-react';
+import { useSession } from 'next-auth/react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 
 /** Wide public pages (the catalogue) use the screen up to 2400px instead of a 1280px column. */
 export const WIDE_PUBLIC_CONTAINER = surfaceTheme.pageWide;
 
 export function MarketingTopNav({ wide = false }: { wide?: boolean }) {
   const pathname = usePathname();
+  const { data: session } = useSession();
 
   const { data: cartData } = useSavedCart();
   const cartItemCount = cartData?.items?.length ?? 0;
+  const cartHref = session?.user ? '/dashboard/cart' : '/cart';
 
   const navLinks: { label: string; href: string; external?: boolean }[] = [
     { label: 'Courses', href: '/courses' },
@@ -78,7 +81,7 @@ export function MarketingTopNav({ wide = false }: { wide?: boolean }) {
           </div>
 
           <Link
-            href='/dashboard/cart'
+            href={cartHref}
             className='focus-visible:ring-primary/50 rounded-full focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none'
           >
             <Button

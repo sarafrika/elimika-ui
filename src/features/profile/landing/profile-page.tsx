@@ -244,7 +244,7 @@ export function ProfilePage({
       const sharedUpdates = {
         bio: normalizeOptionalString(values.bio),
         professional_headline: normalizeOptionalString(values.professional_headline),
-        website: normalizeOptionalString(values.website),
+        website: values.website.trim() || null,
         location_name: normalizeOptionalString(values.location_name),
         latitude: parseCoordinate(values.latitude),
         longitude: parseCoordinate(values.longitude),
@@ -387,6 +387,10 @@ export function ProfilePage({
 
     if (!values.last_name.trim()) {
       nextErrors.last_name = 'Last name is required.';
+    }
+
+    if (supportsExtendedDetails && !values.professional_headline.trim()) {
+      nextErrors.professional_headline = 'Enter a professional headline.';
     }
 
     if (supportsExtendedDetails && values.website.trim() && !isValidUrl(values.website.trim())) {

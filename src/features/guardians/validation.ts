@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { passwordStrength, WEAK_PASSWORD_MESSAGE } from '@/src/features/auth/password-strength';
 
 export function ageOnDate(dob: string, today = new Date()): number {
   const [year = Number.NaN, month = Number.NaN, day = Number.NaN] = dob.split('-').map(Number);
@@ -19,6 +20,16 @@ export function ageOnDate(dob: string, today = new Date()): number {
   );
 }
 
+export function childDateOfBirthError(dob: string, today = new Date()): string {
+  const age = ageOnDate(dob, today);
+  if (!dob) return 'Enter your child’s date of birth.';
+  if (!Number.isFinite(age)) return 'Enter a valid date of birth.';
+  if (age < 0) return 'Date of birth cannot be in the future.';
+  if (age < 5) return 'Your child must be at least 5 years old.';
+  if (age >= 18) return 'Your child must be under 18 years old.';
+  return '';
+}
+
 const name = z.string().trim().min(1, 'Enter a name.');
 export const childIdentitySchema = z.object({
   gender: z.enum(['MALE', 'FEMALE'], {
@@ -30,10 +41,9 @@ export const childSchema = childIdentitySchema.extend({
   first_name: name,
   middle_name: z.string().trim().optional(),
   last_name: name,
-  dob: z.string().refine(value => {
-    const age = ageOnDate(value);
-    return age >= 5 && age < 18;
-  }, 'Your child must be at least 5 and under 18 years old.'),
+  dob: z.string().refine(value => !childDateOfBirthError(value), {
+    message: 'Enter a date of birth for a child aged 5 to 17.',
+  }),
   relationship_type: z.enum(['PARENT', 'GUARDIAN']),
 });
 
@@ -43,8 +53,8 @@ export const guardianRegistrationSchema = z.object({
   email: z.string().trim().email('Enter the email address that received the invitation.'),
   password: z
     .string()
-    .min(8, 'Use at least 8 characters.')
-    .max(128, 'Use no more than 128 characters.'),
+    .max(128, 'Use no more than 128 characters.')
+    .refine(value => passwordStrength(value) === 'strong', WEAK_PASSWORD_MESSAGE),
   dob: z
     .string()
     .refine(

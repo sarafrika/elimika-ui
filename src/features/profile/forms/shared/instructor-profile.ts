@@ -15,9 +15,13 @@ export const instructorProfileSchema = zInstructor
     has_location_coordinates: true,
   })
   .extend({
-    website: z.union([z.string().url(), z.literal(''), z.undefined()]).optional(),
-    bio: z.string().max(2000).optional(),
-    professional_headline: z.string().max(150).optional(),
+    website: z.union([
+      z.string().url('Enter a full web address, such as https://example.com'),
+      z.literal(''),
+      z.undefined(),
+    ]).optional(),
+    bio: z.string().max(2000, 'Use 2000 characters or fewer').optional(),
+    professional_headline: z.string().max(150, 'Use 150 characters or fewer').optional(),
   });
 
 export type InstructorProfileFormData = z.infer<typeof instructorProfileSchema>;

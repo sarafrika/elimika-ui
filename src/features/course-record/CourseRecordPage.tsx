@@ -469,7 +469,7 @@ export function CourseRecordPage({
     (onPrimaryAction || !defaultPrimaryHref ? undefined : (
       <Button asChild className='h-10 w-full rounded-[10px]'>
         <Link href={defaultPrimaryHref}>
-          {fillCourseCopy(capability.primaryAction, { price: priceLabel })}
+          {fillCourseCopy(capability.primaryAction, {})}
         </Link>
       </Button>
     ));
@@ -904,6 +904,7 @@ function toClassRow(definition: ClassDefinition): CourseClassRow[] {
       seatsTotal: definition.max_participants,
       dates: dateRange(definition.academic_period_start_date, definition.academic_period_end_date),
       price: definition.sale_price ?? undefined,
+      priceBasis: definition.rate_basis,
       openForEnrolment: isOpenForEnrolment(definition),
     },
   ];

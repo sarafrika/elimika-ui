@@ -18,9 +18,13 @@ export const courseCreatorProfileSchema = zCourseCreator
   })
   .extend({
     full_name: z.string().min(2, 'Full name must be at least 2 characters'),
-    bio: z.string().max(2000).optional(),
-    professional_headline: z.string().max(150).optional(),
-    website: z.union([z.string().url(), z.literal(''), z.undefined()]).optional(),
+    bio: z.string().max(2000, 'Use 2000 characters or fewer').optional(),
+    professional_headline: z.string().max(150, 'Use 150 characters or fewer').optional(),
+    website: z.union([
+      z.string().url('Enter a full web address, such as https://example.com'),
+      z.literal(''),
+      z.undefined(),
+    ]).optional(),
   });
 
 export type CourseCreatorProfileFormData = z.infer<typeof courseCreatorProfileSchema>;

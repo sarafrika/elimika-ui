@@ -104,7 +104,6 @@ const nextConfig: NextConfig = {
   async redirects() {
     const learnerRoles = ['student', 'course-creator', 'parent'];
     return [
-      { source: '/cart', destination: '/dashboard/cart', permanent: false },
       ...learnerRoles.flatMap(role => [
         {
           source: `/dashboard/${role}/all-courses/:path*`,

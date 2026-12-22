@@ -10,7 +10,6 @@ import { ApplicationSubmissionDate } from '@/src/features/onboarding/components/
 import { useApplicationDraft } from '@/src/features/onboarding/hooks/use-application-draft';
 import { routeAfterDomainOnboarding } from '@/src/features/onboarding/lib/after-domain-onboarding';
 import { acceptedProfileUuid } from '@/src/features/onboarding/lib/application-draft';
-import { getValidationMessages } from '@/src/features/onboarding/lib/validation-messages';
 import { useUserProfile } from '@/src/features/profile/context/profile-context';
 import { InstructorLocationFields } from '@/src/features/profile/forms/shared/components/InstructorLocationFields';
 import { InstructorProfessionalFields } from '@/src/features/profile/forms/shared/components/InstructorProfessionalFields';
@@ -24,7 +23,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { BookOpen } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { type Control, useForm, useWatch } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 const instructorOnboardingSchema = instructorProfileSchema.extend({
@@ -43,26 +42,15 @@ const instructorOnboardingSchema = instructorProfileSchema.extend({
 });
 
 function InstructorSubmitButton({
-  control,
   disabled,
   isSubmitting,
 }: {
-  control: Control<InstructorProfileFormData>;
   disabled: boolean;
   isSubmitting: boolean;
 }) {
-  const values = useWatch({ control });
-  const result = instructorOnboardingSchema.safeParse(values);
-  const messages = result.success ? [] : getValidationMessages(result.error.issues);
-
   return (
-    <div className='space-y-2'>
-      {messages.length > 0 && (
-        <ul role='status' aria-live='polite' className='text-destructive list-inside list-disc text-sm'>
-          {messages.map(message => <li key={message}>{message}</li>)}
-        </ul>
-      )}
-      <Button type='submit' className='w-full' disabled={disabled || !result.success}>
+    <div>
+      <Button type='submit' className='w-full' disabled={disabled}>
         {isSubmitting ? (
           <>
             <Spinner />
@@ -84,6 +72,7 @@ export function InstructorOnboardingForm() {
 
   const form = useForm<InstructorProfileFormData>({
     resolver: zodResolver(instructorOnboardingSchema),
+    mode: 'onBlur',
     defaultValues: {
       user_uuid: '',
       latitude: undefined,
@@ -221,7 +210,7 @@ export function InstructorOnboardingForm() {
       </div>
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleSubmit)} className='space-y-4 sm:space-y-6'>
+        <form noValidate onSubmit={form.handleSubmit(handleSubmit)} className='space-y-4 sm:space-y-6'>
           {/* Professional Information */}
           <Card>
             <CardHeader className='px-4 sm:px-5'>
@@ -271,7 +260,6 @@ export function InstructorOnboardingForm() {
           </Card>
 
           <InstructorSubmitButton
-            control={form.control}
             disabled={isSubmitting || application.isLoading || application.isError}
             isSubmitting={isSubmitting}
           />

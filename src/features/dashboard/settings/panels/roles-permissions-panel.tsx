@@ -89,7 +89,7 @@ const fullName = (user?: User) =>
 const initials = (user?: User) =>
   user
     ? `${user.first_name?.[0] ?? ''}${user.last_name?.[0] ?? ''}`.toUpperCase() ||
-      (user.email?.[0] ?? '?').toUpperCase()
+    (user.email?.[0] ?? '?').toUpperCase()
     : '?';
 
 export function RolesPermissionsPanel() {
@@ -205,7 +205,7 @@ export function RolesPermissionsPanel() {
             );
           })}
 
-          <div className='border-border/70 bg-muted/20 flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-dashed p-4'>
+          {/* <div className='border-border/70 bg-muted/20 flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-dashed p-4'>
             <div className='min-w-0'>
               <div className='flex flex-wrap items-center gap-2'>
                 <p className='text-muted-foreground font-medium'>Finance Officer</p>
@@ -216,7 +216,7 @@ export function RolesPermissionsPanel() {
                 to, so it cannot be managed here.
               </p>
             </div>
-          </div>
+          </div> */}
         </CardContent>
       </Card>
 

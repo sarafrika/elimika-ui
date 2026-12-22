@@ -13,7 +13,6 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { coordinatesFromPlace } from '@/lib/location-types';
 
 export type EditableProfileDetails = {
@@ -106,7 +105,7 @@ export function EditProfileDialog({
           {supportsExtendedDetails && (
             <div className='grid gap-5 sm:grid-cols-2'>
               <div className='space-y-2'>
-                <Label htmlFor='profile-headline'>Professional headline</Label>
+                <Label htmlFor='profile-headline'>Professional headline *</Label>
                 <Input
                   id='profile-headline'
                   value={values.professional_headline}
@@ -154,22 +153,12 @@ export function EditProfileDialog({
 
           <div className='w-full space-y-2'>
             <Label htmlFor='profile-bio'>Bio</Label>
-            {supportsExtendedDetails ? (
-              <SimpleEditor
-                value={values.bio}
-                onChange={value => onChange('bio', value)}
-                isEditable
-                showToolbar
-              />
-            ) : (
-              <Textarea
-                id='profile-bio'
-                value={values.bio}
-                onChange={event => onChange('bio', event.target.value)}
-                placeholder='Tell people a little about yourself'
-                className='block min-h-32 w-full max-w-none resize-y'
-              />
-            )}
+            <SimpleEditor
+              value={values.bio}
+              onChange={value => onChange('bio', value)}
+              isEditable
+              showToolbar
+            />
             <FieldError message={errors.bio} />
           </div>
 

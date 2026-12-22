@@ -126,30 +126,30 @@ function CourseDetailsCard({
   const hasTrainingFee = typeof trainingFee === 'number' && Number.isFinite(trainingFee);
   const price = hasTrainingFee
     ? formatPricingLabel({
-        priceAmount: trainingFee,
-        currencyCode: currencyCode ?? null,
-        isFree: trainingFee === 0,
-      })
+      priceAmount: trainingFee,
+      currencyCode: currencyCode ?? null,
+      isFree: trainingFee === 0,
+    })
     : formatPricingLabel({
-        priceAmount: priceAmount ?? null,
-        currencyCode: currencyCode ?? null,
-        isFree,
-      });
+      priceAmount: priceAmount ?? null,
+      currencyCode: currencyCode ?? null,
+      isFree,
+    });
   const created = course?.created_date ? new Date(course.created_date) : null;
   const createdLabel =
     created && !Number.isNaN(created.getTime())
       ? new Intl.DateTimeFormat('en-GB', {
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric',
-          timeZone: 'UTC',
-        }).format(created)
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+      }).format(created)
       : '—';
   return (
     <Card className='gap-0 overflow-hidden py-0'>
       <div className='from-primary to-primary/80 text-primary-foreground bg-gradient-to-br p-5'>
-        <div className='text-xs tracking-wide uppercase'>Starting From</div>
-        <div className='mt-1 font-mono text-3xl font-semibold'>{price}</div>
+        {/* <div className='text-xs tracking-wide uppercase'>Starting From</div>
+        <div className='mt-1 font-mono text-3xl font-semibold'>{price}</div> */}
         {deliveryCount !== undefined && (
           <p className='mt-1 text-xs'>
             {deliveryCount} delivery method{deliveryCount === 1 ? '' : 's'} in active classes

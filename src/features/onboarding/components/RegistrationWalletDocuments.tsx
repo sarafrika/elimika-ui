@@ -445,7 +445,7 @@ export function RegistrationWalletDocuments({
                         value={type.uuid}
                         className='items-start whitespace-normal'
                       >
-                        {type.description || type.name || 'Document'}
+                        {type.description || type.name?.replaceAll('_', ' ') || 'Document'}
                       </SelectItem>
                     ) : null
                   )}

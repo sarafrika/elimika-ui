@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { GraduationCap } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { type Control, useForm, useWatch } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,7 +15,6 @@ import { createCourseCreator, updateCourseCreator } from '@/services/client';
 import { ApplicationSubmissionDate } from '@/src/features/onboarding/components/ApplicationSubmissionDate';
 import { useApplicationDraft } from '@/src/features/onboarding/hooks/use-application-draft';
 import { acceptedProfileUuid } from '@/src/features/onboarding/lib/application-draft';
-import { getValidationMessages } from '@/src/features/onboarding/lib/validation-messages';
 import { routeAfterDomainOnboarding } from '@/src/features/onboarding/lib/after-domain-onboarding';
 import { useUserProfile } from '@/src/features/profile/context/profile-context';
 import { CourseCreatorProfileFields } from '@/src/features/profile/forms/shared/components/CourseCreatorProfileFields';
@@ -43,26 +42,15 @@ const courseCreatorOnboardingSchema = courseCreatorProfileSchema.extend({
 });
 
 function CourseCreatorSubmitButton({
-  control,
   disabled,
   isSubmitting,
 }: {
-  control: Control<CourseCreatorProfileFormData>;
   disabled: boolean;
   isSubmitting: boolean;
 }) {
-  const values = useWatch({ control });
-  const result = courseCreatorOnboardingSchema.safeParse(values);
-  const messages = result.success ? [] : getValidationMessages(result.error.issues);
-
   return (
-    <div className='space-y-2'>
-      {messages.length > 0 && (
-        <ul role='status' aria-live='polite' className='text-destructive list-inside list-disc text-sm'>
-          {messages.map(message => <li key={message}>{message}</li>)}
-        </ul>
-      )}
-      <Button type='submit' className='w-full' disabled={disabled || !result.success}>
+    <div>
+      <Button type='submit' className='w-full' disabled={disabled}>
         {isSubmitting ? 'Creating Account...' : 'Complete Course Creator Registration'}
       </Button>
     </div>
@@ -77,6 +65,7 @@ export function CourseCreatorOnboardingForm() {
 
   const form = useForm<CourseCreatorProfileFormData>({
     resolver: zodResolver(courseCreatorOnboardingSchema),
+    mode: 'onBlur',
     defaultValues: {
       user_uuid: '',
       full_name: '',
@@ -203,7 +192,7 @@ export function CourseCreatorOnboardingForm() {
       </div>
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleSubmit)} className='space-y-4 sm:space-y-6'>
+        <form noValidate onSubmit={form.handleSubmit(handleSubmit)} className='space-y-4 sm:space-y-6'>
           <UserInfoCard user={user} />
 
           {/* Course Creator Profile */}
@@ -237,7 +226,6 @@ export function CourseCreatorOnboardingForm() {
           </Card>
 
           <CourseCreatorSubmitButton
-            control={form.control}
             disabled={isSubmitting || application.isLoading || application.isError}
             isSubmitting={isSubmitting}
           />

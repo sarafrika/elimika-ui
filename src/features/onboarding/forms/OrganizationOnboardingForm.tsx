@@ -49,7 +49,6 @@ import { resubmitOrganisationApplication } from '@/src/features/onboarding/lib/r
 import { ApplicationSubmissionDate } from '@/src/features/onboarding/components/ApplicationSubmissionDate';
 import { useApplicationDraft } from '@/src/features/onboarding/hooks/use-application-draft';
 import { acceptedProfileUuid } from '@/src/features/onboarding/lib/application-draft';
-import { getValidationMessages } from '@/src/features/onboarding/lib/validation-messages';
 import { routeAfterDomainOnboarding } from '@/src/features/onboarding/lib/after-domain-onboarding';
 import {
   ORGANISATION_CAPABILITIES,
@@ -92,7 +91,7 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type ChangeEvent, type DragEvent, type ReactNode, useMemo, useRef, useState } from 'react';
-import { type Control, useForm, useWatch } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import {
@@ -133,8 +132,16 @@ const getContextCountryName = (context: unknown): string | undefined => {
 
 const normalizeExtension = (extension: string) => extension.replace(/^\./, '').toLowerCase();
 
-const getDocumentTypeLabel = (documentType: DocumentTypeOption) =>
-  documentType.name || 'Validation document';
+const DOCUMENT_TYPE_LABELS: Record<string, string> = {
+  CERTIFICATE_OF_REGISTRATION: 'Certificate of registration',
+  AUTHORISING_REPRESENTATIVE_LETTER: 'Authorising representative letter',
+  LICENCE_OR_ACCREDITATION: 'Licence or accreditation',
+};
+
+const getDocumentTypeLabel = (documentType: DocumentTypeOption) => {
+  const rawName = documentType.name || '';
+  return DOCUMENT_TYPE_LABELS[rawName] ?? (rawName.replaceAll('_', ' ') || 'Validation document');
+};
 
 const getAllowedExtensions = (documentType: DocumentTypeOption) => {
   const extensions = documentType.allowed_extensions
@@ -509,47 +516,15 @@ function ValidationDocumentsStep({
 }
 
 function OrganisationContinueButton({
-  control,
-  step,
   disabled,
   onContinue,
 }: {
-  control: Control<OrganisationRegistrationFormData>;
-  step: number;
   disabled: boolean;
   onContinue: () => Promise<void>;
 }) {
-  const values = useWatch({ control });
-  const canContinue =
-    step === 1
-      ? organisationRegistrationSchema.safeParse(values).success &&
-        ORGANISATION_CATEGORIES.some(category => category === values.category) &&
-        values.is_representative === true
-      : Boolean(values.capabilities?.length);
-  const validation = organisationRegistrationSchema.safeParse(values);
-  const messages =
-    step === 1
-      ? [
-          ...(validation.success ? [] : getValidationMessages(validation.error.issues)),
-          ...(!ORGANISATION_CATEGORIES.some(category => category === values.category)
-            ? ['Select an organisation category.']
-            : []),
-          ...(values.is_representative !== true
-            ? ['Confirm that you are authorised to represent this organisation.']
-            : []),
-        ]
-      : values.capabilities?.length
-        ? []
-        : ['Select at least one organisation capability.'];
-
   return (
-    <div className='space-y-2'>
-      {!disabled && messages.length > 0 && (
-        <ul role='status' aria-live='polite' className='text-destructive list-inside list-disc text-sm'>
-          {messages.map(message => <li key={message}>{message}</li>)}
-        </ul>
-      )}
-      <Button type='button' disabled={disabled || !canContinue} onClick={onContinue}>
+    <div>
+      <Button type='button' disabled={disabled} onClick={onContinue}>
         Continue <ArrowRight className='size-4' />
       </Button>
     </div>
@@ -580,6 +555,7 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
 
   const form = useForm<OrganisationRegistrationFormData>({
     resolver: zodResolver(organisationRegistrationSchema),
+    mode: 'onBlur',
     defaultValues: {
       name: '',
       category: '',
@@ -960,6 +936,7 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
       ) : null}
       <Form {...form}>
         <form
+          noValidate
           onSubmit={event => {
             if (step !== 3) {
               event.preventDefault();
@@ -1407,8 +1384,6 @@ export function OrganizationOnboardingForm({ initialStep = 1 }: { initialStep?: 
               )}
               {step < 3 ? (
                 <OrganisationContinueButton
-                  control={form.control}
-                  step={step}
                   disabled={busy || unavailable}
                   onContinue={continueStep}
                 />

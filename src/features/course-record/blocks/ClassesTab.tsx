@@ -1,14 +1,17 @@
 'use client';
 
 import { Check, Minus } from 'lucide-react';
-import { useState } from 'react';
 import Link from 'next/link';
+import { useState } from 'react';
 
 import { AsyncSection } from '@/components/data/async-section';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { formatRateBasis } from '@/lib/rate-card';
+import type { UserDomain } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { useUserDomain } from '@/src/features/dashboard/context/user-domain-context';
 
 import { type CourseAccess, type CourseBlockAsyncProps, courseCapability } from '../types';
 import {
@@ -74,6 +77,7 @@ export function ClassesTab({
   className,
 }: ClassesTabProps) {
   const capability = courseCapability(access);
+  const { activeDomain } = useUserDomain();
   const rows = classes ?? [];
 
   const [filter, setFilter] = useState<ClassFilter>('open');
@@ -132,7 +136,7 @@ export function ClassesTab({
             <ClassPickerRow
               key={row.uuid}
               row={row}
-              access={access}
+              activeDomain={activeDomain}
               courseUuid={courseUuid}
               selected={row.uuid === current}
               onSelect={() => select(row)}
@@ -156,13 +160,13 @@ export function ClassesTab({
  */
 function ClassPickerRow({
   row,
-  access,
+  activeDomain,
   courseUuid,
   selected,
   onSelect,
 }: {
   row: CourseClassRow;
-  access: CourseAccess;
+  activeDomain: UserDomain | null;
   courseUuid?: string;
   selected: boolean;
   onSelect: () => void;
@@ -171,12 +175,16 @@ function ClassPickerRow({
   const price = formatCourseMoney(row.price, row.currency);
   const where = [row.host, row.place].filter(Boolean).join(' · ');
   const enrolment = enrolmentChip(row);
+  const isStudent = activeDomain === 'student';
+  const canEnroll = isStudent || activeDomain === 'parent';
+  const isEnrolledStudent = isStudent && row.enrolled;
+
   const studentActionHref =
-    access !== 'student' || !courseUuid
+    !canEnroll || !courseUuid
       ? undefined
-      : row.enrolled
+      : isEnrolledStudent
         ? `/dashboard/student/learning/${encodeURIComponent(row.uuid)}`
-        : `/dashboard/student/courses/available-classes/${encodeURIComponent(courseUuid)}/enroll?id=${encodeURIComponent(row.uuid)}`;
+        : `/dashboard/${activeDomain}/courses/available-classes/${encodeURIComponent(courseUuid)}/enroll?id=${encodeURIComponent(row.uuid)}`;
 
   return (
     <div
@@ -258,6 +266,11 @@ function ClassPickerRow({
           <span className='block text-[17px] font-bold tracking-[-0.02em]'>
             {price ?? COURSE_PLACEHOLDER}
           </span>
+          {row.priceBasis ? (
+            <span className='text-muted-foreground mt-0.5 block text-[11.5px]'>
+              {formatRateBasis(row.priceBasis)}
+            </span>
+          ) : null}
           {row.priceNote ? (
             <span className='text-muted-foreground mt-0.5 block text-[11.5px]'>
               {row.priceNote}
@@ -265,14 +278,14 @@ function ClassPickerRow({
           ) : null}
 
           {studentActionHref ? (
-            row.openForEnrolment === false && !row.enrolled ? (
+            row.openForEnrolment === false && !isEnrolledStudent ? (
               <Button type='button' size='sm' className='mt-2' disabled>
                 Enrollment closed
               </Button>
             ) : (
-              <Button asChild size='sm' variant={row.enrolled ? 'outline' : 'default'} className='mt-2'>
+              <Button asChild size='sm' variant={isEnrolledStudent ? 'outline' : 'default'} className='mt-2'>
                 <Link href={studentActionHref} onClick={event => event.stopPropagation()}>
-                  {row.enrolled ? 'Go to my class' : 'Enroll'}
+                  {isEnrolledStudent ? 'Go to my class' : 'Enroll'}
                 </Link>
               </Button>
             )
@@ -280,12 +293,12 @@ function ClassPickerRow({
             <span
               className={cn(
                 'mt-2 inline-flex h-[30px] items-center justify-center rounded-[10px] border px-[13px] text-[12.5px] font-semibold',
-                row.enrolled
+                isEnrolledStudent
                   ? 'border-border bg-card text-foreground'
                   : 'border-primary bg-primary text-primary-foreground'
               )}
             >
-              {row.enrolled ? 'Go to my class' : 'Enroll'}
+              {isEnrolledStudent ? 'Go to my class' : 'Enroll'}
             </span>
           )}
         </span>

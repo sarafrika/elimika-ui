@@ -134,12 +134,12 @@ export function EnrolPanel({
         emptyDescription='Enrolment opens once a provider publishes a price for this course.'
       >
         <div>
-          <div className='flex items-baseline justify-between gap-2.5'>
+          {/* <div className='flex items-baseline justify-between gap-2.5'>
             <span className='text-[26px] font-extrabold tracking-[-0.03em]'>{headline}</span>
             {priceNote ? (
               <span className='text-muted-foreground text-xs'>{priceNote}</span>
             ) : null}
-          </div>
+          </div> */}
 
           {perBlock ? (
             <p className='text-muted-foreground mt-1 text-xs'>

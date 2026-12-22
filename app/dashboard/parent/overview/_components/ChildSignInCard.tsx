@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -20,6 +21,8 @@ import { Label } from '@/components/ui/label';
 import Spinner from '@/components/ui/spinner';
 import { httpStatusOf } from '@/lib/api-errors';
 import { getErrorMessage } from '@/lib/error-utils';
+import { PasswordStrengthMeter } from '@/src/features/auth/PasswordStrengthMeter';
+import { passwordStrength } from '@/src/features/auth/password-strength';
 import { getMyStudentsQueryKey } from '@/services/client/@tanstack/react-query.gen';
 import { resendChildEmailConfirmation, setUpChildSignIn } from '@/services/client/sdk.gen';
 import type { GuardianLinkedStudent } from '@/services/guardian';
@@ -42,6 +45,8 @@ export function ChildSignInCard({
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [accessDenied, setAccessDenied] = useState(false);
+  const [setupConsent, setSetupConsent] = useState(false);
+  const [passwordValue, setPasswordValue] = useState('');
   const submitting = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
   const status = student.sign_in_status;
@@ -65,8 +70,8 @@ export function ChildSignInCard({
       const emailInput = formRef.current?.elements.namedItem('email');
       const password = passwordInput instanceof HTMLInputElement ? passwordInput.value : '';
       const email = emailInput instanceof HTMLInputElement ? emailInput.value.trim() : '';
-      if (action !== 'resend' && password.length < 8)
-        throw new Error('Password must contain at least 8 characters.');
+      if (action !== 'resend' && passwordStrength(password) !== 'strong')
+        throw new Error('Use 12+ characters with upper and lower case letters, a number, and a symbol.');
       if (
         (action === 'setup' || action === 'change') &&
         !z.string().email().safeParse(email).success
@@ -120,6 +125,8 @@ export function ChildSignInCard({
   function open(next: Action) {
     setError('');
     setNotice('');
+    setSetupConsent(false);
+    setPasswordValue('');
     setAction(next);
   }
 
@@ -128,6 +135,11 @@ export function ChildSignInCard({
     if (submitting.current || mutation.isPending) return;
     submitting.current = true;
     setError('');
+    if (action === 'setup' && !setupConsent) {
+      submitting.current = false;
+      setError('Confirm that you agree to manage your child’s account with full access.');
+      return;
+    }
     mutation.mutate();
   }
 
@@ -241,15 +253,27 @@ export function ChildSignInCard({
                       id={`${fieldId}-password`}
                       name='password'
                       type='password'
-                      minLength={8}
+                      minLength={12}
                       required
                       autoComplete='new-password'
                       aria-describedby={`${fieldId}-password-help`}
+                      onChange={event => setPasswordValue(event.target.value)}
                     />
-                    <p id={`${fieldId}-password-help`} className='text-muted-foreground text-xs'>
-                      Use at least 8 characters. Sarafrika ID password rules also apply.
-                    </p>
+                    <PasswordStrengthMeter password={passwordValue} id={`${fieldId}-password-help`} />
                   </div>
+                )}
+                {action === 'setup' && (
+                  <label className='flex items-start gap-3 text-sm leading-6'>
+                    <Checkbox
+                      checked={setupConsent}
+                      onCheckedChange={checked => setSetupConsent(checked === true)}
+                      aria-label='I agree that I am setting up this child’s sign-in and will retain full academic and billing access'
+                    />
+                    <span>
+                      I agree to set up this child’s sign-in and understand that I retain full
+                      access to their account, including academic information and billing activity.
+                    </span>
+                  </label>
                 )}
               </fieldset>
               {error && (
@@ -269,7 +293,10 @@ export function ChildSignInCard({
                 >
                   Cancel
                 </Button>
-                <Button type='submit' disabled={mutation.isPending || !canManage}>
+                <Button
+                  type='submit'
+                  disabled={mutation.isPending || !canManage || (action === 'setup' && !setupConsent) || (action !== 'resend' && passwordStrength(passwordValue) !== 'strong')}
+                >
                   {mutation.isPending && <Spinner />}
                   {mutation.isPending
                     ? 'Processing…'
