@@ -49,6 +49,7 @@ import type { UserDomain } from '@/lib/types';
 import { ApplicantTypeEnum } from '@/services/client';
 import {
   getAllCategoriesOptions,
+  getAllClassDefinitionsOptions,
   getAllDifficultyLevelsOptions,
   getAllTrainingProgramsOptions,
   getClassDefinitionsForCourseQueryKey,
@@ -339,6 +340,7 @@ const createCatalogCards = (
   courseApplicationMap: Map<string, CatalogTrainingApplicationData>,
   programApplicationMap: Map<string, CatalogTrainingApplicationData>,
   countsById: Map<string, CardCounts>,
+  programClassCounts: Map<string, number>,
   instructorCountFor: (kind: UnifiedContentItem['kind'], id: string) => number | undefined
 ): CoursesCatalogCardData[] =>
   items.map((item, index) => {
@@ -479,7 +481,8 @@ const createCatalogCards = (
       categoryNames: programCategoryNames ?? item.categoryLabels ?? undefined,
 
       // Unknown when the catalogue missed this id, so the card hides it.
-      activeClasses: counts?.classes,
+      activeClasses:
+        item.kind === 'program' ? programClassCounts.get(item.id) : counts?.classes,
       instructorCount: instructorCountFor(item.kind, item.id),
       application,
 
@@ -650,6 +653,54 @@ export function SharedCoursesPage({ domain }: SharedCoursesPageProps) {
         ),
     [programsResponse]
   );
+  const programIds = useMemo(
+    () => programs.flatMap(program => (program.uuid ? [program.uuid] : [])),
+    [programs]
+  );
+  const programClassesQueryOptions = useMemo(
+    () => ({
+      query: {
+        pageable: { page: 0, size: 100 },
+        ...(programIds.length ? { program_uuid_in: programIds.join(',') } : {}),
+        is_active_eq: 'true',
+        class_visibility_eq: 'PUBLIC',
+      },
+    }),
+    [programIds]
+  );
+  const { data: programClassesResponse } = useQuery({
+    ...getAllClassDefinitionsOptions(programClassesQueryOptions),
+    enabled: programIds.length > 0,
+    staleTime: STALE_TIMES.entity,
+    refetchOnWindowFocus: false,
+  });
+  const programClassCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    if (
+      !programClassesResponse ||
+      programClassesResponse.error ||
+      programClassesResponse.success === false
+    ) {
+      return counts;
+    }
+
+    const page = programClassesResponse.data;
+    for (const row of page?.content ?? []) {
+      const programUuid = row.class_definition?.program_uuid;
+      if (programUuid) counts.set(programUuid, (counts.get(programUuid) ?? 0) + 1);
+    }
+
+    const hasCompleteResult =
+      page?.metadata?.hasNext === false ||
+      (typeof page?.metadata?.totalPages === 'number' && page.metadata.totalPages <= 1);
+    if (hasCompleteResult) {
+      for (const programUuid of programIds) {
+        if (!counts.has(programUuid)) counts.set(programUuid, 0);
+      }
+    }
+
+    return counts;
+  }, [programClassesResponse, programIds]);
   const categories = useMemo(() => categoriesResponse?.data?.content ?? [], [categoriesResponse]);
 
   const { data: instructorCourseApplications, isFetching: instructorCourseApplicationsFetching } =
@@ -950,9 +1001,9 @@ export function SharedCoursesPage({ domain }: SharedCoursesPageProps) {
     () =>
       fromCatalogue
         ? catalogueCourses.map((item, index) => ({
-            ...mapCatalogueCourse(item, index, domain),
-            videoUrl: catalogueMedia.courseMap[item.uuid ?? '']?.intro_video_url ?? undefined,
-          }))
+          ...mapCatalogueCourse(item, index, domain),
+          videoUrl: catalogueMedia.courseMap[item.uuid ?? '']?.intro_video_url ?? undefined,
+        }))
         : mappedFullCourses,
     [catalogueCourses, catalogueMedia.courseMap, domain, fromCatalogue, mappedFullCourses]
   );
@@ -1427,6 +1478,7 @@ export function SharedCoursesPage({ domain }: SharedCoursesPageProps) {
         activeCourseApplicationMap,
         activeProgramApplicationMap,
         countsById,
+        programClassCounts,
         (kind, id) => cachedInstructorCount(qc, kind, id)
       ),
     [
@@ -1440,6 +1492,7 @@ export function SharedCoursesPage({ domain }: SharedCoursesPageProps) {
       activeCourseApplicationMap,
       activeProgramApplicationMap,
       countsById,
+      programClassCounts,
       qc,
     ]
   );
