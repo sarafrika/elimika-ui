@@ -67,6 +67,17 @@ const generalProfileSchema = z.object({
         latitude: z.number().optional(),
         longitude: z.number().optional(),
         formatted_location: z.string().optional(),
+        professional_headline: z
+          .string()
+          .trim()
+          .min(1, 'Enter a professional headline.')
+          .max(150, 'Use 150 characters or fewer.'),
+        website: z.union([
+          z.string().url('Enter a full web address, such as https://example.com.'),
+          z.literal(''),
+          z.null(),
+          z.undefined(),
+        ]),
       })
     )
     .omit({
@@ -197,7 +208,10 @@ export default function CourseCreatorProfile() {
                   path: {
                     uuid: courseCreator.uuid!,
                   },
-                  body: updatedProfileData.courseCreator,
+                  body: {
+                    ...updatedProfileData.courseCreator,
+                    website: updatedProfileData.courseCreator.website?.trim() || null,
+                  },
                 })
               : createCourseCreator({
                   body: updatedProfileData.courseCreator,
@@ -596,7 +610,7 @@ export default function CourseCreatorProfile() {
                 name='courseCreator.professional_headline'
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Professional headline</FormLabel>
+                    <FormLabel>Professional headline *</FormLabel>
                     <FormControl>
                       <Input
                         placeholder='Expert curriculum developer with 15+ years experience'

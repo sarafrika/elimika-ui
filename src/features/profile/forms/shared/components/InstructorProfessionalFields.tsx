@@ -33,7 +33,7 @@ export function InstructorProfessionalFields({
         name='professional_headline'
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Professional Headline</FormLabel>
+            <FormLabel>Professional Headline *</FormLabel>
             <FormControl>
               <Input placeholder={professionalHeadlinePlaceholder} {...field} />
             </FormControl>
@@ -50,7 +50,7 @@ export function InstructorProfessionalFields({
         name='bio'
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Bio</FormLabel>
+            <FormLabel>Bio *</FormLabel>
             <FormControl>
               <SimpleEditor
                 value={field.value ?? ''}

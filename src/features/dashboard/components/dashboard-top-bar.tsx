@@ -52,6 +52,7 @@ import {
 import { domainFromPath } from '@/src/features/dashboard/lib/dashboard-url';
 import { organisationAdminAffiliations } from '@/src/features/dashboard/lib/org-admin-affiliation';
 import { useUserProfile } from '@/src/features/profile/context/profile-context';
+import { isMinor } from '@/src/features/profile/lib/is-minor';
 import { LazyGlobalSearchSheet } from '@/src/features/search/components/global-search-sheet-lazy';
 import { GlobalSearchTrigger } from '@/src/features/search/components/global-search-trigger';
 import { useGlobalSearchShortcut } from '@/src/features/search/hooks/use-global-search-shortcut';
@@ -262,6 +263,7 @@ export default function DashboardTopBar() {
                 availableDomains={domain.domains}
                 activeDomain={activeDomain}
                 onSwitch={handleDashboardSwitch}
+                allowAddProfile={!isMinor(profile?.dob)}
                 onAddProfile={() => router.push('/dashboard/add-profile')}
                 onLogout={async () => {
                   await logout({
@@ -321,6 +323,7 @@ type DashboardProfileMenuProps = {
   availableDomains: UserDomain[];
   activeDomain: UserDomain | null;
   onSwitch: (domain: UserDomain) => void;
+  allowAddProfile: boolean;
   onAddProfile: () => void;
   onLogout: () => Promise<void>;
 };
@@ -344,6 +347,7 @@ function DashboardProfileMenu({
   availableDomains,
   activeDomain,
   onSwitch,
+  allowAddProfile,
   onAddProfile,
   onLogout,
 }: DashboardProfileMenuProps) {
@@ -489,6 +493,7 @@ function DashboardProfileMenu({
         <div className='grid gap-1'>
           <DropdownMenuItem
             className='hover:bg-primary/15 focus:bg-primary/15 h-10 cursor-pointer rounded-md px-3'
+            disabled={!allowAddProfile}
             onClick={onAddProfile}
           >
             Add another profile

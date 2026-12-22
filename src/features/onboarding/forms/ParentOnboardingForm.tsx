@@ -9,11 +9,20 @@ import { type FormEvent, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import Spinner from '@/components/ui/spinner';
 import { httpStatusOf } from '@/lib/api-errors';
-import { localDate } from '@/lib/date';
+import { dayjs, localDate } from '@/lib/date';
 import { getErrorMessage, getFieldErrorMessage } from '@/lib/error-utils';
 import {
   addChildMutation,
@@ -24,7 +33,7 @@ import {
 import { useRefreshSessionIdentity } from '@/src/features/auth/use-refresh-session-identity';
 import { ChildIdentityFields } from '@/src/features/guardians/ChildIdentityFields';
 import { readAddedChild } from '@/src/features/guardians/child-response';
-import { childSchema } from '@/src/features/guardians/validation';
+import { childDateOfBirthError, childSchema } from '@/src/features/guardians/validation';
 import { routeAfterDomainOnboarding } from '@/src/features/onboarding/lib/after-domain-onboarding';
 import { useUserProfile } from '@/src/features/profile/context/profile-context';
 
@@ -42,7 +51,11 @@ export function ParentOnboardingForm({
   const [successMessage, setSuccessMessage] = useState('');
   const [error, setError] = useState('');
   const [genderError, setGenderError] = useState('');
+  const [dobError, setDobError] = useState('');
   const [duplicate, setDuplicate] = useState(false);
+  const [consentOpen, setConsentOpen] = useState(false);
+  const [consentChecked, setConsentChecked] = useState(false);
+  const [childToAdd, setChildToAdd] = useState<ReturnType<typeof childSchema.parse> | null>(null);
   const [fields, setFields] = useState({
     first_name: '',
     middle_name: '',
@@ -120,20 +133,43 @@ export function ParentOnboardingForm({
     if (add.isPending || duplicate) return;
     setError('');
     setGenderError('');
+    setDobError('');
     const parsed = childSchema.safeParse(fields);
     if (!parsed.success) {
       setGenderError(parsed.error.issues.find(issue => issue.path[0] === 'gender')?.message ?? '');
-      setError(parsed.error.issues.map(issue => issue.message).join('\n'));
+      setDobError(childDateOfBirthError(fields.dob));
+      setError(
+        parsed.error.issues
+          .filter(issue => issue.path[0] !== 'gender' && issue.path[0] !== 'dob')
+          .map(issue => issue.message)
+          .join('\n')
+      );
       return;
     }
+    setChildToAdd(parsed.data);
+    setConsentChecked(false);
+    setConsentOpen(true);
+  }
+
+  function confirmAddChild() {
+    if (!childToAdd || !consentChecked || add.isPending) return;
+    setConsentOpen(false);
     add.mutate({
       body: {
-        ...parsed.data,
-        middle_name: parsed.data.middle_name || undefined,
-        dob: localDate(parsed.data.dob),
+        ...childToAdd,
+        middle_name: childToAdd.middle_name || undefined,
+        dob: localDate(childToAdd.dob),
       },
     });
   }
+
+  const fiveYearsAgo = new Date();
+  fiveYearsAgo.setFullYear(fiveYearsAgo.getFullYear() - 5);
+  const eighteenYearsAgo = new Date();
+  eighteenYearsAgo.setFullYear(eighteenYearsAgo.getFullYear() - 18);
+  eighteenYearsAgo.setDate(eighteenYearsAgo.getDate() + 1);
+  const minimumDob = dayjs(eighteenYearsAgo).format('YYYY-MM-DD');
+  const maximumDob = dayjs(fiveYearsAgo).format('YYYY-MM-DD');
 
   if (successMessage)
     return (
@@ -179,13 +215,23 @@ export function ParentOnboardingForm({
                   id={`child-${key}`}
                   type={type}
                   value={fields[key]}
+                  min={key === 'dob' ? minimumDob : undefined}
+                  max={key === 'dob' ? maximumDob : undefined}
+                  aria-invalid={key === 'dob' ? Boolean(dobError) : undefined}
+                  aria-describedby={key === 'dob' ? 'child-dob-error' : undefined}
                   required={key !== 'middle_name'}
                   onChange={event => {
                     setFields(previous => ({ ...previous, [key]: event.target.value }));
                     setError('');
                     setDuplicate(false);
+                    if (key === 'dob') setDobError(childDateOfBirthError(event.target.value));
                   }}
                 />
+                {key === 'dob' && dobError ? (
+                  <p id='child-dob-error' role='alert' className='text-destructive text-sm'>
+                    {dobError}
+                  </p>
+                ) : null}
               </div>
             ))}
             <ChildIdentityFields
@@ -234,6 +280,43 @@ export function ParentOnboardingForm({
           </Button>
         </form>
       </Card>
+      <Dialog open={consentOpen} onOpenChange={open => !add.isPending && setConsentOpen(open)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirm your guardian access</DialogTitle>
+            <DialogDescription>
+              By adding this child, you will be linked as their parent or guardian with full access
+              to their account, including academic information and billing activity. You are
+              responsible for managing this access. Contact support if the guardian link needs to
+              be changed.
+            </DialogDescription>
+          </DialogHeader>
+          <label className='flex items-start gap-3 text-sm leading-6'>
+            <Checkbox
+              checked={consentChecked}
+              onCheckedChange={checked => setConsentChecked(checked === true)}
+              aria-label='I confirm that I am the child’s parent or guardian and consent to full account access'
+            />
+            <span>
+              I confirm that I am this child’s parent or guardian and consent to being linked with
+              full academic and billing access.
+            </span>
+          </label>
+          <DialogFooter>
+            <Button type='button' variant='outline' onClick={() => setConsentOpen(false)}>
+              Go back
+            </Button>
+            <Button
+              type='button'
+              disabled={!consentChecked || add.isPending}
+              onClick={confirmAddChild}
+            >
+              {add.isPending ? <Spinner className='size-4' /> : null}
+              Confirm and add child
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

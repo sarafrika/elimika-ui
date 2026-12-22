@@ -36,6 +36,7 @@ export const WALLET_SECTIONS: WalletSection[] = [
       { key: 'skill', required: true, label: 'Skill', placeholder: 'e.g. Curriculum design' },
       {
         key: 'proficiency',
+        required: true,
         label: 'Proficiency level',
         type: 'select',
         options: ['Beginner', 'Intermediate', 'Advanced', 'Expert'],

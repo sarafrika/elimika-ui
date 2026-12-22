@@ -17,6 +17,7 @@ import { useMemo } from 'react';
 import { useUserDomain } from '../../../dashboard/context/user-domain-context';
 import { roleScopedDashboardPath } from '../../../dashboard/lib/active-domain-storage';
 import { profileSetupTarget } from '../lib/profile-setup-target';
+import { isMinor } from '../../lib/is-minor';
 
 type ProfileAccent = {
   icon: string;
@@ -125,10 +126,11 @@ export default function AddProfileSelector() {
     const account = accountQuery.data;
     if (!account) return [];
     return profileTypes.flatMap(type => {
+      if (isMinor(profile?.dob) && type.id !== 'student') return [];
       const target = profileSetupTarget(account, type.id, existingDomains);
       return target.approved ? [] : [{ ...type, ...target }];
     });
-  }, [accountQuery.data, existingDomains]);
+  }, [accountQuery.data, existingDomains, profile?.dob]);
   if (!profile || profile.isLoading || accountQuery.isPending) {
     return <Skeleton className='mx-auto h-80 w-full max-w-5xl' />;
   }

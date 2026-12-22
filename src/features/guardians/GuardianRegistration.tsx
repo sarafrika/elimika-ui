@@ -16,6 +16,8 @@ import Spinner from '@/components/ui/spinner';
 import { httpStatusOf } from '@/lib/api-errors';
 import { localDate } from '@/lib/date';
 import { getErrorMessage } from '@/lib/error-utils';
+import { PasswordStrengthMeter } from '@/src/features/auth/PasswordStrengthMeter';
+import { passwordStrength } from '@/src/features/auth/password-strength';
 import { STALE_TIMES } from '@/lib/query-client';
 import type { GenderEnum2 } from '@/services/client';
 import {
@@ -122,7 +124,15 @@ function GuardianRegistrationContent({ token }: { token: string }) {
     try {
       const response = await registration.mutateAsync({
         path: { token },
-        body: { ...parsed.data, dob: localDate(parsed.data.dob) },
+        body: {
+          first_name: fields.first_name.trim(),
+          last_name: fields.last_name.trim(),
+          email: fields.email.trim(),
+          password: fields.password,
+          dob: localDate(fields.dob),
+          ...(gender ? { gender } : {}),
+          terms_accepted: true,
+        },
       });
       const link = requireApiData(response);
       if (!link.uuid || !link.student_uuid)
@@ -260,8 +270,9 @@ function GuardianRegistrationContent({ token }: { token: string }) {
                   autoComplete={autoComplete}
                   required
                   value={fields[key]}
-                  minLength={key === 'password' ? 8 : undefined}
+                  minLength={key === 'password' ? 12 : undefined}
                   maxLength={key === 'password' ? 128 : undefined}
+                  aria-describedby={key === 'password' ? 'guardian-password-help' : undefined}
                   onChange={event =>
                     setFields(previous => ({ ...previous, [key]: event.target.value }))
                   }
@@ -277,10 +288,7 @@ function GuardianRegistrationContent({ token }: { token: string }) {
                   </p>
                 )}
                 {key === 'password' && (
-                  <p className='text-muted-foreground text-xs'>
-                    Use 8–128 characters. Additional password requirements will be shown if your
-                    password is rejected.
-                  </p>
+                  <PasswordStrengthMeter password={fields.password} id='guardian-password-help' />
                 )}
               </div>
             ))}
@@ -316,7 +324,7 @@ function GuardianRegistrationContent({ token }: { token: string }) {
               </Label>
             </div>
           </fieldset>
-          <Button type='submit' disabled={pending} className='w-full'>
+          <Button type='submit' disabled={pending || passwordStrength(fields.password) !== 'strong'} className='w-full'>
             {pending && <Spinner />}
             {registration.isPending ? 'Creating account…' : 'Create guardian account'}
           </Button>

@@ -300,11 +300,11 @@ export default function LocationInput({
 
       {isOpen && suggestions.length > 0 ? (
         <div
-          className='border-border bg-popover absolute z-30 mt-1 w-full rounded-md border shadow-lg'
+          className='border-border bg-popover absolute z-50 mt-1 w-full overflow-hidden rounded-md border shadow-lg'
           onMouseDown={cancelCloseTimer}
           onMouseUp={startCloseTimer}
         >
-          <ScrollArea className='max-h-60'>
+          <ScrollArea className='h-60 max-h-[min(15rem,40vh)] overflow-y-auto'>
             <ul className='py-1 text-sm'>
               {suggestions.map(suggestion => (
                 <li key={suggestion.mapbox_id}>

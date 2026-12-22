@@ -14,7 +14,7 @@ const optionalTrimmedString = (maxLength: number) =>
   z
     .string()
     .trim()
-    .max(maxLength)
+    .max(maxLength, `Use ${maxLength} characters or fewer`)
     .optional()
     .or(z.literal(''))
     .transform(value => {
@@ -36,7 +36,11 @@ const optionalCoordinate = z.preprocess(value => {
 }, z.number().optional());
 
 export const organisationRegistrationSchema = z.object({
-  name: z.string().trim().min(1, 'Organisation name is required').max(50),
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Enter your registered organisation name')
+    .max(50, 'Use 50 characters or fewer'),
   category: z.string().default(''),
   capabilities: z.array(z.enum(['train', 'publish', 'fund', 'hire'])).default([]),
   is_representative: z.boolean().default(false),

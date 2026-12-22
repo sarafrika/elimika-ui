@@ -60,6 +60,8 @@ import { AgeGroupsPanel } from '../panels/age-groups-panel';
 import { InstitutionProfilePanel } from '../panels/institution-profile-panel';
 import { RolesPermissionsPanel } from '../panels/roles-permissions-panel';
 import { SessionReportsPanel } from '../panels/session-reports-panel';
+import { GuardianSettingsPanel } from '../panels/guardian-settings-panel';
+import { isMinor } from '@/src/features/profile/lib/is-minor';
 import {
   type DashboardSettingsVariant,
   formatDate,
@@ -302,10 +304,16 @@ function DashboardSettingsPageBody({ variant }: DashboardSettingsPageProps) {
   );
 
   // Tabs are URL-driven so panels can be deep-linked.
-  const tabValues = useMemo(() => config.tabs.map(tab => tab.value), [config.tabs]);
+  const settingsTabs = useMemo(
+    () => variant === 'student'
+      ? [...config.tabs, { value: 'guardian', label: 'Parent / Guardian' }]
+      : config.tabs,
+    [config.tabs, variant]
+  );
+  const tabValues = useMemo(() => settingsTabs.map(tab => tab.value), [settingsTabs]);
   const sectionTabs = useMemo(
-    () => config.tabs.map(tab => ({ id: tab.value, label: tab.label })),
-    [config.tabs]
+    () => settingsTabs.map(tab => ({ id: tab.value, label: tab.label })),
+    [settingsTabs]
   );
   const {
     value: activeTab,
@@ -1027,6 +1035,17 @@ function DashboardSettingsPageBody({ variant }: DashboardSettingsPageProps) {
               </div>
             )}
           </SectionTabPanel>
+
+          {variant === 'student' ? (
+            <SectionTabPanel value='guardian'>
+              {activeTab === 'guardian' ? (
+                <GuardianSettingsPanel
+                  studentUuid={profile.student?.uuid}
+                  minor={isMinor(profile.dob)}
+                />
+              ) : null}
+            </SectionTabPanel>
+          ) : null}
 
           {variant === 'instructor' || variant === 'organisation' ? (
             <SectionTabPanel value='age-groups'>

@@ -282,8 +282,6 @@ export async function resolveDashboardGuard(
   if (result.redirectTo === '/') return result;
   const account = await fetchAccountReview();
   if (needsInitialOnboarding(account)) return { redirectTo: '/onboarding', activeDomain: null };
-  // Missing profile data still shows a retry for an existing account.
-  if (result.unavailable) return result;
   if (!account)
     return { redirectTo: awaitingApprovalPath(preferredDomain ?? undefined), activeDomain: null };
   const approved = account.approved_domains ?? [];
@@ -296,6 +294,8 @@ export async function resolveDashboardGuard(
       redirectTo: awaitingApprovalPath(application.domain),
       activeDomain: application.domain,
     };
+  // Missing profile data with no pending application still shows a retry for an existing account.
+  if (result.unavailable) return result;
   return approved.length
     ? result
     : { redirectTo: null, activeDomain: result.activeDomain, unavailable: true };
