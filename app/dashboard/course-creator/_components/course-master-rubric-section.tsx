@@ -15,7 +15,8 @@ import { getCourseLearningOutcomesOptions } from '@/services/client/@tanstack/re
 
 type MasterRubricRow = {
   competency: string;
-  outcomes: number[];
+  code: string;
+  outcomes: string[];
   rubrics: { uuid: string; title: string }[];
 };
 
@@ -33,21 +34,16 @@ export function CourseMasterRubricSection({ courseUuid }: { courseUuid?: string 
   const failed = query.isError || Boolean(query.data?.error) || query.data?.success === false;
 
   const rows = useMemo<MasterRubricRow[]>(() => {
-    const byCompetency = new Map<string, MasterRubricRow>();
-    for (const [index, outcome] of (failed ? [] : (query.data?.data ?? [])).entries()) {
-      for (const competency of outcome.competencies ?? []) {
-        const name = competency.name ?? 'Competency';
-        const row = byCompetency.get(name) ?? { competency: name, outcomes: [], rubrics: [] };
-        if (!row.outcomes.includes(index + 1)) row.outcomes.push(index + 1);
-        for (const rubric of competency.rubrics ?? []) {
-          if (rubric.uuid && !row.rubrics.some(item => item.uuid === rubric.uuid)) {
-            row.rubrics.push({ uuid: rubric.uuid, title: rubric.title || 'Untitled rubric' });
-          }
-        }
-        byCompetency.set(name, row);
-      }
-    }
-    return [...byCompetency.values()];
+    const data = failed ? undefined : query.data?.data;
+    const codes = new Map((data?.outcomes ?? []).map(outcome => [outcome.uuid ?? '', outcome.code ?? '']));
+    return (data?.competencies ?? []).map(competency => ({
+      competency: competency.name ?? 'Competency',
+      code: competency.code ?? '',
+      outcomes: (competency.outcome_uuids ?? []).map(uuid => codes.get(uuid) ?? '').filter(Boolean),
+      rubrics: (competency.rubrics ?? []).flatMap(rubric =>
+        rubric.uuid ? [{ uuid: rubric.uuid, title: rubric.title || 'Untitled rubric' }] : []
+      ),
+    }));
   }, [failed, query.data]);
   const rubricCount = new Set(rows.flatMap(row => row.rubrics.map(rubric => rubric.uuid))).size;
 
@@ -109,7 +105,7 @@ export function CourseMasterRubricSection({ courseUuid }: { courseUuid?: string 
                   <div className='min-w-0'>
                     <p className='text-sm font-semibold'>{row.competency}</p>
                     <p className='text-muted-foreground text-xs'>
-                      Outcome{row.outcomes.length === 1 ? '' : 's'} {row.outcomes.join(', ')}
+                      {row.code} · {row.outcomes.join(', ') || 'no outcome'}
                     </p>
                   </div>
                   <div className='flex flex-wrap items-center gap-1.5'>

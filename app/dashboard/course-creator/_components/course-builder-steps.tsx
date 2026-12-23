@@ -5,11 +5,11 @@ import { cn } from '@/lib/utils';
 /** The course builder's steps, in the order the assessment model is configured. */
 export const COURSE_BUILDER_STEPS = [
   { key: 'details', title: 'Course Details', description: 'Name, description, duration, prerequisites' },
-  { key: 'outcomes', title: 'Course Learning Outcomes', description: 'Define measurable learning outcomes' },
+  { key: 'outcomes', title: 'Learning Outcomes', description: 'What learners can do, under what conditions, to what standard' },
   {
     key: 'competencies',
     title: 'Competencies',
-    description: 'Select or create competencies and map outcomes',
+    description: 'The skills evidence is collected for, their outcomes, rubrics and rules',
   },
   {
     key: 'master-rubric',

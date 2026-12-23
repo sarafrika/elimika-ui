@@ -228,12 +228,10 @@ function GradingForm({
   });
   const competencies = useMemo(
     () =>
-      (outcomesQuery.data?.data ?? []).flatMap((outcome, outcomeIndex) =>
-        (outcome.competencies ?? []).flatMap(competency =>
-          competency.uuid && competency.name
-            ? [{ uuid: competency.uuid, name: competency.name, label: `${competency.name} (outcome ${outcomeIndex + 1})` }]
-            : []
-        )
+      (outcomesQuery.data?.data?.competencies ?? []).flatMap(competency =>
+        competency.uuid && competency.name
+          ? [{ uuid: competency.uuid, name: competency.name, label: `${competency.code ? `${competency.code} ` : ''}${competency.name}` }]
+          : []
       ),
     [outcomesQuery.data]
   );

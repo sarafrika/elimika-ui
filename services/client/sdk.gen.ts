@@ -5882,9 +5882,11 @@ export const replaceCoursePrerequisites = <ThrowOnError extends boolean = false>
   });
 
 /**
- * List a course's learning outcomes
+ * List a course's learning outcomes and competencies
  *
- * In display order. Readable by anyone who can read the course; a course the caller may not read
+ * Two lists in display order: outcomes (code, statement, learning domain, conditions, performance
+ * standard) and competencies (code, name, description, level, the outcomes each serves, its rubrics
+ * and attainment rules). Readable by anyone who can read the course; a course the caller may not read
  * answers 404. Anonymous visitors may read the outcomes of a public course (published, active,
  * admin-approved).
  *

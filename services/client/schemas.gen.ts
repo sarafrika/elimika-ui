@@ -7395,17 +7395,22 @@ export const CoursePrerequisiteSchema = {
 
 export const CourseLearningOutcomesRequestSchema = {
   type: 'object',
-  description: "Replaces a course's learning outcomes",
+  description: "Replaces a course's learning outcomes and competencies",
   example: {
     outcomes: [
       {
-        description: 'Play a C major scale hands together',
-        competencies: [
-          {
-            name: 'Note Reading Accuracy',
-            rubric_uuids: ['7c9e6679-7425-40de-944b-e07fc1f90ae7'],
-          },
-        ],
+        description: 'Play a steady eight-bar rhythm',
+        learning_domain: 'practical_skill',
+        conditions: 'Unseen score, 60 seconds of preparation',
+        performance_standard: 'A steady pulse through all eight bars',
+      },
+    ],
+    competencies: [
+      {
+        name: 'Pulse control',
+        level: 'Foundation',
+        outcome_indexes: [0],
+        rubric_uuids: ['7c9e6679-7425-40de-944b-e07fc1f90ae7'],
       },
     ],
   },
@@ -7420,8 +7425,18 @@ export const CourseLearningOutcomesRequestSchema = {
       maxItems: 50,
       minItems: 0,
     },
+    competencies: {
+      type: 'array',
+      description:
+        '**[REQUIRED]** Every competency the course should have, in display order; an empty list clears them.',
+      items: {
+        $ref: '#/components/schemas/CourseLearningOutcomesRequestCompetency',
+      },
+      maxItems: 100,
+      minItems: 0,
+    },
   },
-  required: ['outcomes'],
+  required: ['competencies', 'outcomes'],
 } as const;
 
 export const CourseLearningOutcomesRequestCompetencySchema = {
@@ -7431,14 +7446,36 @@ export const CourseLearningOutcomesRequestCompetencySchema = {
       type: 'string',
       format: 'uuid',
       description:
-        '**[OPTIONAL]** An existing competency of this outcome to keep its identifier; omit for a new one. A new competency whose name the outcome already has reuses that row.',
+        '**[OPTIONAL]** An existing competency of this course to keep its identifier and code; omit for a new one. A new competency whose name the course already has reuses that row.',
     },
     name: {
       type: 'string',
-      description:
-        "**[REQUIRED]** The competency's name. Unique within the outcome, ignoring case.",
+      description: "**[REQUIRED]** The competency's name. Unique within the course, ignoring case.",
       maxLength: 255,
       minLength: 0,
+    },
+    description: {
+      type: 'string',
+      description: '**[OPTIONAL]** What the capability is.',
+      maxLength: 2000,
+      minLength: 0,
+    },
+    level: {
+      type: 'string',
+      description: '**[OPTIONAL]** The level the course develops it at, e.g. Foundation.',
+      maxLength: 50,
+      minLength: 0,
+    },
+    outcome_indexes: {
+      type: 'array',
+      description:
+        '**[REQUIRED]** Positions (0-based) in `outcomes` of the outcomes this competency serves. At least one, each within the list.',
+      items: {
+        type: 'integer',
+        format: 'int32',
+      },
+      maxItems: 50,
+      minItems: 0,
     },
     rubric_uuids: {
       type: 'array',
@@ -7487,7 +7524,7 @@ export const CourseLearningOutcomesRequestCompetencySchema = {
         '**[OPTIONAL]** Whether an attained competency may go to the skills wallet. True when omitted.',
     },
   },
-  required: ['name'],
+  required: ['name', 'outcome_indexes'],
 } as const;
 
 export const CourseLearningOutcomesRequestItemSchema = {
@@ -7497,39 +7534,42 @@ export const CourseLearningOutcomesRequestItemSchema = {
       type: 'string',
       format: 'uuid',
       description:
-        '**[OPTIONAL]** An existing outcome of this course to keep its identifier; omit for a new outcome.',
+        '**[OPTIONAL]** An existing outcome of this course to keep its identifier and code; omit for a new outcome.',
     },
     description: {
       type: 'string',
-      description: '**[REQUIRED]** What learners will be able to do.',
+      description:
+        '**[REQUIRED]** What learners will be able to do. Start with an observable action.',
       maxLength: 500,
       minLength: 0,
     },
-    competencies: {
-      type: 'array',
-      description:
-        '**[REQUIRED]** The competencies the outcome develops, in order, each named by the creator with the rubrics that evidence it. At least one.',
-      items: {
-        $ref: '#/components/schemas/CourseLearningOutcomesRequestCompetency',
-      },
-      maxItems: 10,
-      minItems: 0,
+    learning_domain: {
+      $ref: '#/components/schemas/LearningDomainEnum',
+    },
+    conditions: {
+      type: 'string',
+      description: '**[OPTIONAL]** Under what conditions the outcome is shown.',
+      maxLength: 1000,
+      minLength: 0,
+    },
+    performance_standard: {
+      type: 'string',
+      description: '**[OPTIONAL]** The measurable standard of good performance.',
+      maxLength: 2000,
+      minLength: 0,
     },
   },
-  required: ['competencies', 'description'],
+  required: ['description'],
 } as const;
 
-export const ApiResponseListCourseLearningOutcomeSchema = {
+export const ApiResponseCourseLearningOutcomesSchema = {
   type: 'object',
   properties: {
     success: {
       type: 'boolean',
     },
     data: {
-      type: 'array',
-      items: {
-        $ref: '#/components/schemas/CourseLearningOutcome',
-      },
+      $ref: '#/components/schemas/CourseLearningOutcomes',
     },
     message: {
       type: 'string',
@@ -7538,66 +7578,44 @@ export const ApiResponseListCourseLearningOutcomeSchema = {
   },
 } as const;
 
-export const CourseLearningOutcomeSchema = {
+export const CourseCompetencySchema = {
   type: 'object',
-  description:
-    'What learners can do by the end of a course, the competencies it develops (named by the creator) and, per competency, the rubrics that evidence it',
+  description: 'One competency of the course, with its rules and the outcomes it serves',
   properties: {
     uuid: {
       type: 'string',
       format: 'uuid',
-      description: '**[READ-ONLY]** Identifier of the outcome.',
-      readOnly: true,
     },
-    course_uuid: {
+    code: {
       type: 'string',
-      format: 'uuid',
-      description:
-        '**[READ-ONLY]** The course that has the outcome. On a live course with a pending edit this is the draft course after a PUT.',
-      readOnly: true,
-    },
-    description: {
-      type: 'string',
-      description: 'What learners will be able to do.',
-      example: 'Play a C major scale hands together',
-    },
-    competencies: {
-      type: 'array',
-      description:
-        'The competencies the outcome develops, in order. Empty only on outcomes carried over from the old objectives text, which must be given one before they can be saved again.',
-      items: {
-        $ref: '#/components/schemas/CourseLearningOutcomeCompetency',
-      },
-    },
-    display_order: {
-      type: 'integer',
-      format: 'int32',
-      description: '**[READ-ONLY]** Position in the list, from 1.',
-      readOnly: true,
-    },
-  },
-} as const;
-
-export const CourseLearningOutcomeCompetencySchema = {
-  type: 'object',
-  description:
-    'A competency an outcome develops, named by the course creator, and the rubrics that evidence it',
-  properties: {
-    uuid: {
-      type: 'string',
-      format: 'uuid',
-      description: '**[READ-ONLY]** Identifier of the competency.',
-      readOnly: true,
+      description: 'CMP-nn, given once per course and never reused',
+      example: 'CMP-01',
     },
     name: {
       type: 'string',
-      description: "The competency's name, as the course creator wrote it.",
-      example: 'Rhythmic Accuracy',
+      description: "The creator's name for it; unique within the course, ignoring case",
+      example: 'Pulse control',
+    },
+    description: {
+      type: 'string',
+      description: 'What the capability is',
+    },
+    level: {
+      type: 'string',
+      description: 'The level the course develops it at',
+      example: 'Foundation',
+    },
+    outcome_uuids: {
+      type: 'array',
+      description: 'The outcomes it contributes to, in order; at least one',
+      items: {
+        type: 'string',
+        format: 'uuid',
+      },
     },
     rubric_uuids: {
       type: 'array',
-      description:
-        "Rubrics that evidence the competency, in order. Together across the course's outcomes these are the course's master rubric: the only rubrics an assessment component or line item may newly attach.",
+      description: 'The rubrics that evidence it, in order',
       items: {
         type: 'string',
         format: 'uuid',
@@ -7605,50 +7623,46 @@ export const CourseLearningOutcomeCompetencySchema = {
     },
     rubrics: {
       type: 'array',
-      description: "**[READ-ONLY]** The linked rubrics' titles, in the same order.",
+      description: 'Each linked rubric with its title and version standing',
       items: {
-        $ref: '#/components/schemas/CourseLearningOutcomeRubric',
+        $ref: '#/components/schemas/CourseCompetencyRubric',
       },
-      readOnly: true,
     },
     attainment_threshold_percentage: {
       type: 'number',
-      description: 'Evidence score, in percent, at or above which the competency is attained.',
-      example: 70,
+      description: 'Evidence score, in percent, at or above which the competency is attained',
     },
     minimum_qualifying_tasks: {
       type: 'integer',
       format: 'int32',
-      description:
-        'Distinct tasks that must have graded evidence before the competency is decided.',
-      example: 1,
+      description: 'Distinct tasks that must have graded evidence before it is decided',
     },
     evidence_aggregation: {
       $ref: '#/components/schemas/EvidenceAggregationEnum',
     },
     required_for_completion: {
       type: 'boolean',
-      description: 'A learner must attain the competency to pass the course.',
+      description: 'Whether a learner must attain it to complete the course',
     },
     final_evidence_required: {
       type: 'boolean',
-      description: 'At least one graded piece of evidence must come from a final assessment.',
+      description:
+        'Whether at least one graded piece of evidence must come from a final assessment',
     },
     wallet_eligible: {
       type: 'boolean',
-      description: "An attained competency may go to the learner's skills wallet.",
+      description: 'Whether an attained competency may go to the skills wallet',
     },
     display_order: {
       type: 'integer',
       format: 'int32',
-      description: '**[READ-ONLY]** Position under the outcome, from 1.',
-      readOnly: true,
     },
   },
 } as const;
 
-export const CourseLearningOutcomeRubricSchema = {
+export const CourseCompetencyRubricSchema = {
   type: 'object',
+  description: 'A rubric a competency links, with its version standing',
   properties: {
     uuid: {
       type: 'string',
@@ -7660,15 +7674,85 @@ export const CourseLearningOutcomeRubricSchema = {
     version_number: {
       type: 'integer',
       format: 'int32',
-      description: "**[READ-ONLY]** The linked version's number.",
-      readOnly: true,
+      description: "1 for the first version, counting up within the rubric's family",
     },
     latest_version_uuid: {
       type: 'string',
       format: 'uuid',
+      description: "The family's latest version when this is not it; null when it is",
+    },
+  },
+} as const;
+
+export const CourseLearningOutcomeSchema = {
+  type: 'object',
+  description: 'One outcome: what a learner can do at the end of the course',
+  properties: {
+    uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    code: {
+      type: 'string',
+      description: 'CLO-nn, given once per course and never reused',
+      example: 'CLO-01',
+    },
+    description: {
+      type: 'string',
+      description: 'What the learner will be able to do',
+      example: 'Play a steady eight-bar rhythm',
+    },
+    learning_domain: {
+      $ref: '#/components/schemas/LearningDomainEnum',
+    },
+    conditions: {
+      type: 'string',
+      description: 'Under what conditions the outcome is shown',
+      example: 'Unseen score, 60 seconds of preparation',
+    },
+    performance_standard: {
+      type: 'string',
+      description: 'The measurable standard of good performance',
+      example: 'At least 17 of 20 pitches correct at first reading',
+    },
+    competency_uuids: {
+      type: 'array',
+      description: 'The competencies that serve this outcome, in competency order',
+      items: {
+        type: 'string',
+        format: 'uuid',
+      },
+    },
+    display_order: {
+      type: 'integer',
+      format: 'int32',
+    },
+  },
+} as const;
+
+export const CourseLearningOutcomesSchema = {
+  type: 'object',
+  description: "A course's learning outcomes and the competencies that show them",
+  properties: {
+    course_uuid: {
+      type: 'string',
+      format: 'uuid',
       description:
-        '**[READ-ONLY]** A newer version of the rubric when one exists; upgrade the course with POST /courses/{uuid}/rubrics/{rubricUuid}/upgrade.',
-      readOnly: true,
+        'The course the lists belong to (the draft course when a live course has a pending edit)',
+    },
+    outcomes: {
+      type: 'array',
+      description: 'The outcomes, in display order',
+      items: {
+        $ref: '#/components/schemas/CourseLearningOutcome',
+      },
+    },
+    competencies: {
+      type: 'array',
+      description: 'The competencies, in display order',
+      items: {
+        $ref: '#/components/schemas/CourseCompetency',
+      },
     },
   },
 } as const;
@@ -18656,12 +18740,16 @@ export const CourseCompetencyAttainmentSchema = {
     competency_name: {
       type: 'string',
     },
-    outcome_uuid: {
+    competency_code: {
       type: 'string',
-      format: 'uuid',
+      description: 'CMP-nn',
     },
-    outcome_description: {
-      type: 'string',
+    outcomes: {
+      type: 'array',
+      description: 'The outcomes the competency serves',
+      items: {
+        $ref: '#/components/schemas/CourseCompetencyAttainmentOutcome',
+      },
     },
     attainment_threshold_percentage: {
       type: 'number',
@@ -18740,6 +18828,22 @@ export const CourseCompetencyAttainmentEvidenceSchema = {
     graded_at: {
       type: 'string',
       format: 'date-time',
+    },
+  },
+} as const;
+
+export const CourseCompetencyAttainmentOutcomeSchema = {
+  type: 'object',
+  properties: {
+    uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    code: {
+      type: 'string',
+    },
+    description: {
+      type: 'string',
     },
   },
 } as const;
@@ -31154,9 +31258,25 @@ export const CourseAssessmentPreviewSchema = {
         $ref: '#/components/schemas/CourseAssessmentPreviewIssue',
       },
     },
+    steps: {
+      type: 'array',
+      description: "Each builder step's readiness, in builder order",
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentPreviewStep',
+      },
+    },
+    valid_steps: {
+      type: 'integer',
+      format: 'int32',
+      description: 'Steps in the valid states, over the steps counted',
+    },
+    total_steps: {
+      type: 'integer',
+      format: 'int32',
+    },
     ready: {
       type: 'boolean',
-      description: 'True when no issue is an error.',
+      description: 'True when no issue is an error: the configuration can be published.',
     },
   },
 } as const;
@@ -31168,11 +31288,26 @@ export const CourseAssessmentPreviewCompetencySchema = {
       type: 'string',
       format: 'uuid',
     },
+    code: {
+      type: 'string',
+      description: 'CMP-nn',
+    },
     name: {
       type: 'string',
     },
-    outcome_description: {
-      type: 'string',
+    outcome_codes: {
+      type: 'array',
+      description: 'Codes of the outcomes the competency serves, e.g. CLO-01, CLO-03',
+      items: {
+        type: 'string',
+      },
+    },
+    outcome_uuids: {
+      type: 'array',
+      items: {
+        type: 'string',
+        format: 'uuid',
+      },
     },
     attainment_threshold_percentage: {
       type: 'number',
@@ -31196,6 +31331,12 @@ export const CourseAssessmentPreviewCompetencySchema = {
       items: {
         $ref: '#/components/schemas/CourseAssessmentPreviewCompetencyTask',
       },
+    },
+    planned_tasks: {
+      type: 'integer',
+      format: 'int32',
+      description:
+        'Distinct tasks that feed the competency evidence; planned coverage, not attainment',
     },
     final_evidence_mapped: {
       type: 'boolean',
@@ -31283,6 +31424,38 @@ export const CourseAssessmentPreviewIssueSchema = {
     subject_uuid: {
       type: 'string',
       format: 'uuid',
+    },
+    step: {
+      type: 'string',
+      description:
+        'The builder step where this is fixed: course, outcomes, competencies, evaluation, structure, lessons, tasks or policy',
+    },
+  },
+} as const;
+
+export const CourseAssessmentPreviewStepSchema = {
+  type: 'object',
+  properties: {
+    key: {
+      type: 'string',
+      description:
+        'course, outcomes, competencies, evaluation, structure, lessons, tasks or policy',
+    },
+    state: {
+      type: 'string',
+      description: 'not_started, needs_fixing, valid_with_notes or valid',
+    },
+    errors: {
+      type: 'integer',
+      format: 'int32',
+    },
+    warnings: {
+      type: 'integer',
+      format: 'int32',
+    },
+    notes: {
+      type: 'integer',
+      format: 'int32',
     },
   },
 } as const;
@@ -35949,6 +36122,13 @@ export const EvidenceAggregationEnumSchema = {
   enum: ['weighted', 'mean', 'latest'],
 } as const;
 
+export const LearningDomainEnumSchema = {
+  type: 'string',
+  description:
+    '**[OPTIONAL]** knowledge, practical_skill, integrated_skill or professional_behaviour.',
+  enum: ['knowledge', 'practical_skill', 'integrated_skill', 'professional_behaviour'],
+} as const;
+
 export const StatusEnum8Schema = {
   type: 'string',
   description: '**[READ-ONLY]** Current status of the application.',
@@ -40395,108 +40575,6 @@ export const CoursePrerequisiteWritableSchema = {
     is_mandatory: {
       type: 'boolean',
       description: 'true: required before starting; false: recommended only.',
-    },
-  },
-} as const;
-
-export const ApiResponseListCourseLearningOutcomeWritableSchema = {
-  type: 'object',
-  properties: {
-    success: {
-      type: 'boolean',
-    },
-    data: {
-      type: 'array',
-      items: {
-        $ref: '#/components/schemas/CourseLearningOutcomeWritable',
-      },
-    },
-    message: {
-      type: 'string',
-    },
-    error: {},
-  },
-} as const;
-
-export const CourseLearningOutcomeWritableSchema = {
-  type: 'object',
-  description:
-    'What learners can do by the end of a course, the competencies it develops (named by the creator) and, per competency, the rubrics that evidence it',
-  properties: {
-    description: {
-      type: 'string',
-      description: 'What learners will be able to do.',
-      example: 'Play a C major scale hands together',
-    },
-    competencies: {
-      type: 'array',
-      description:
-        'The competencies the outcome develops, in order. Empty only on outcomes carried over from the old objectives text, which must be given one before they can be saved again.',
-      items: {
-        $ref: '#/components/schemas/CourseLearningOutcomeCompetencyWritable',
-      },
-    },
-  },
-} as const;
-
-export const CourseLearningOutcomeCompetencyWritableSchema = {
-  type: 'object',
-  description:
-    'A competency an outcome develops, named by the course creator, and the rubrics that evidence it',
-  properties: {
-    name: {
-      type: 'string',
-      description: "The competency's name, as the course creator wrote it.",
-      example: 'Rhythmic Accuracy',
-    },
-    rubric_uuids: {
-      type: 'array',
-      description:
-        "Rubrics that evidence the competency, in order. Together across the course's outcomes these are the course's master rubric: the only rubrics an assessment component or line item may newly attach.",
-      items: {
-        type: 'string',
-        format: 'uuid',
-      },
-    },
-    attainment_threshold_percentage: {
-      type: 'number',
-      description: 'Evidence score, in percent, at or above which the competency is attained.',
-      example: 70,
-    },
-    minimum_qualifying_tasks: {
-      type: 'integer',
-      format: 'int32',
-      description:
-        'Distinct tasks that must have graded evidence before the competency is decided.',
-      example: 1,
-    },
-    evidence_aggregation: {
-      $ref: '#/components/schemas/EvidenceAggregationEnum',
-    },
-    required_for_completion: {
-      type: 'boolean',
-      description: 'A learner must attain the competency to pass the course.',
-    },
-    final_evidence_required: {
-      type: 'boolean',
-      description: 'At least one graded piece of evidence must come from a final assessment.',
-    },
-    wallet_eligible: {
-      type: 'boolean',
-      description: "An attained competency may go to the learner's skills wallet.",
-    },
-  },
-} as const;
-
-export const CourseLearningOutcomeRubricWritableSchema = {
-  type: 'object',
-  properties: {
-    uuid: {
-      type: 'string',
-      format: 'uuid',
-    },
-    title: {
-      type: 'string',
     },
   },
 } as const;
@@ -49213,9 +49291,25 @@ export const CourseAssessmentPreviewWritableSchema = {
         $ref: '#/components/schemas/CourseAssessmentPreviewIssue',
       },
     },
+    steps: {
+      type: 'array',
+      description: "Each builder step's readiness, in builder order",
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentPreviewStep',
+      },
+    },
+    valid_steps: {
+      type: 'integer',
+      format: 'int32',
+      description: 'Steps in the valid states, over the steps counted',
+    },
+    total_steps: {
+      type: 'integer',
+      format: 'int32',
+    },
     ready: {
       type: 'boolean',
-      description: 'True when no issue is an error.',
+      description: 'True when no issue is an error: the configuration can be published.',
     },
   },
 } as const;

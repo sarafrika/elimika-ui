@@ -3590,24 +3590,40 @@ export type CoursePrerequisite = {
 };
 
 /**
- * Replaces a course's learning outcomes
+ * Replaces a course's learning outcomes and competencies
  */
 export type CourseLearningOutcomesRequest = {
   /**
    * **[REQUIRED]** Every outcome the course should have, in display order; an empty list clears them.
    */
   outcomes: Array<CourseLearningOutcomesRequestItem>;
+  /**
+   * **[REQUIRED]** Every competency the course should have, in display order; an empty list clears them.
+   */
+  competencies: Array<CourseLearningOutcomesRequestCompetency>;
 };
 
 export type CourseLearningOutcomesRequestCompetency = {
   /**
-   * **[OPTIONAL]** An existing competency of this outcome to keep its identifier; omit for a new one. A new competency whose name the outcome already has reuses that row.
+   * **[OPTIONAL]** An existing competency of this course to keep its identifier and code; omit for a new one. A new competency whose name the course already has reuses that row.
    */
   uuid?: string;
   /**
-   * **[REQUIRED]** The competency's name. Unique within the outcome, ignoring case.
+   * **[REQUIRED]** The competency's name. Unique within the course, ignoring case.
    */
   name: string;
+  /**
+   * **[OPTIONAL]** What the capability is.
+   */
+  description?: string;
+  /**
+   * **[OPTIONAL]** The level the course develops it at, e.g. Foundation.
+   */
+  level?: string;
+  /**
+   * **[REQUIRED]** Positions (0-based) in `outcomes` of the outcomes this competency serves. At least one, each within the list.
+   */
+  outcome_indexes: Array<number>;
   /**
    * **[OPTIONAL]** Rubrics that evidence the competency, in order. Omit or [] for none.
    */
@@ -3637,110 +3653,149 @@ export type CourseLearningOutcomesRequestCompetency = {
 
 export type CourseLearningOutcomesRequestItem = {
   /**
-   * **[OPTIONAL]** An existing outcome of this course to keep its identifier; omit for a new outcome.
+   * **[OPTIONAL]** An existing outcome of this course to keep its identifier and code; omit for a new outcome.
    */
   uuid?: string;
   /**
-   * **[REQUIRED]** What learners will be able to do.
+   * **[REQUIRED]** What learners will be able to do. Start with an observable action.
    */
   description: string;
+  learning_domain?: LearningDomainEnum;
   /**
-   * **[REQUIRED]** The competencies the outcome develops, in order, each named by the creator with the rubrics that evidence it. At least one.
+   * **[OPTIONAL]** Under what conditions the outcome is shown.
    */
-  competencies: Array<CourseLearningOutcomesRequestCompetency>;
+  conditions?: string;
+  /**
+   * **[OPTIONAL]** The measurable standard of good performance.
+   */
+  performance_standard?: string;
 };
 
-export type ApiResponseListCourseLearningOutcome = {
+export type ApiResponseCourseLearningOutcomes = {
   success?: boolean;
-  data?: Array<CourseLearningOutcome>;
+  data?: CourseLearningOutcomes;
   message?: string;
   error?: unknown;
 };
 
 /**
- * What learners can do by the end of a course, the competencies it develops (named by the creator) and, per competency, the rubrics that evidence it
+ * One competency of the course, with its rules and the outcomes it serves
  */
-export type CourseLearningOutcome = {
+export type CourseCompetency = {
+  uuid?: string;
   /**
-   * **[READ-ONLY]** Identifier of the outcome.
+   * CMP-nn, given once per course and never reused
    */
-  readonly uuid?: string;
+  code?: string;
   /**
-   * **[READ-ONLY]** The course that has the outcome. On a live course with a pending edit this is the draft course after a PUT.
-   */
-  readonly course_uuid?: string;
-  /**
-   * What learners will be able to do.
-   */
-  description?: string;
-  /**
-   * The competencies the outcome develops, in order. Empty only on outcomes carried over from the old objectives text, which must be given one before they can be saved again.
-   */
-  competencies?: Array<CourseLearningOutcomeCompetency>;
-  /**
-   * **[READ-ONLY]** Position in the list, from 1.
-   */
-  readonly display_order?: number;
-};
-
-/**
- * A competency an outcome develops, named by the course creator, and the rubrics that evidence it
- */
-export type CourseLearningOutcomeCompetency = {
-  /**
-   * **[READ-ONLY]** Identifier of the competency.
-   */
-  readonly uuid?: string;
-  /**
-   * The competency's name, as the course creator wrote it.
+   * The creator's name for it; unique within the course, ignoring case
    */
   name?: string;
   /**
-   * Rubrics that evidence the competency, in order. Together across the course's outcomes these are the course's master rubric: the only rubrics an assessment component or line item may newly attach.
+   * What the capability is
+   */
+  description?: string;
+  /**
+   * The level the course develops it at
+   */
+  level?: string;
+  /**
+   * The outcomes it contributes to, in order; at least one
+   */
+  outcome_uuids?: Array<string>;
+  /**
+   * The rubrics that evidence it, in order
    */
   rubric_uuids?: Array<string>;
   /**
-   * **[READ-ONLY]** The linked rubrics' titles, in the same order.
+   * Each linked rubric with its title and version standing
    */
-  readonly rubrics?: Array<CourseLearningOutcomeRubric>;
+  rubrics?: Array<CourseCompetencyRubric>;
   /**
-   * Evidence score, in percent, at or above which the competency is attained.
+   * Evidence score, in percent, at or above which the competency is attained
    */
   attainment_threshold_percentage?: number;
   /**
-   * Distinct tasks that must have graded evidence before the competency is decided.
+   * Distinct tasks that must have graded evidence before it is decided
    */
   minimum_qualifying_tasks?: number;
   evidence_aggregation?: EvidenceAggregationEnum;
   /**
-   * A learner must attain the competency to pass the course.
+   * Whether a learner must attain it to complete the course
    */
   required_for_completion?: boolean;
   /**
-   * At least one graded piece of evidence must come from a final assessment.
+   * Whether at least one graded piece of evidence must come from a final assessment
    */
   final_evidence_required?: boolean;
   /**
-   * An attained competency may go to the learner's skills wallet.
+   * Whether an attained competency may go to the skills wallet
    */
   wallet_eligible?: boolean;
-  /**
-   * **[READ-ONLY]** Position under the outcome, from 1.
-   */
-  readonly display_order?: number;
+  display_order?: number;
 };
 
-export type CourseLearningOutcomeRubric = {
+/**
+ * A rubric a competency links, with its version standing
+ */
+export type CourseCompetencyRubric = {
   uuid?: string;
   title?: string;
   /**
-   * **[READ-ONLY]** The linked version's number.
+   * 1 for the first version, counting up within the rubric's family
    */
-  readonly version_number?: number;
+  version_number?: number;
   /**
-   * **[READ-ONLY]** A newer version of the rubric when one exists; upgrade the course with POST /courses/{uuid}/rubrics/{rubricUuid}/upgrade.
+   * The family's latest version when this is not it; null when it is
    */
-  readonly latest_version_uuid?: string;
+  latest_version_uuid?: string;
+};
+
+/**
+ * One outcome: what a learner can do at the end of the course
+ */
+export type CourseLearningOutcome = {
+  uuid?: string;
+  /**
+   * CLO-nn, given once per course and never reused
+   */
+  code?: string;
+  /**
+   * What the learner will be able to do
+   */
+  description?: string;
+  learning_domain?: LearningDomainEnum;
+  /**
+   * Under what conditions the outcome is shown
+   */
+  conditions?: string;
+  /**
+   * The measurable standard of good performance
+   */
+  performance_standard?: string;
+  /**
+   * The competencies that serve this outcome, in competency order
+   */
+  competency_uuids?: Array<string>;
+  display_order?: number;
+};
+
+/**
+ * A course's learning outcomes and the competencies that show them
+ */
+export type CourseLearningOutcomes = {
+  /**
+   * The course the lists belong to (the draft course when a live course has a pending edit)
+   */
+  course_uuid?: string;
+  /**
+   * The outcomes, in display order
+   */
+  outcomes?: Array<CourseLearningOutcome>;
+  /**
+   * The competencies, in display order
+   */
+  competencies?: Array<CourseCompetency>;
 };
 
 export type ApiResponseCourseTrainingRequirement = {
@@ -9341,8 +9396,14 @@ export type CourseAssessmentSimulationTask = {
 export type CourseCompetencyAttainment = {
   competency_uuid?: string;
   competency_name?: string;
-  outcome_uuid?: string;
-  outcome_description?: string;
+  /**
+   * CMP-nn
+   */
+  competency_code?: string;
+  /**
+   * The outcomes the competency serves
+   */
+  outcomes?: Array<CourseCompetencyAttainmentOutcome>;
   attainment_threshold_percentage?: number;
   minimum_qualifying_tasks?: number;
   evidence_aggregation?: EvidenceAggregationEnum;
@@ -9375,6 +9436,12 @@ export type CourseCompetencyAttainmentEvidence = {
    */
   percentage?: number;
   graded_at?: Date;
+};
+
+export type CourseCompetencyAttainmentOutcome = {
+  uuid?: string;
+  code?: string;
+  description?: string;
 };
 
 export type ApiResponseCourseCreator = {
@@ -15820,15 +15887,32 @@ export type CourseAssessmentPreview = {
   competencies?: Array<CourseAssessmentPreviewCompetency>;
   issues?: Array<CourseAssessmentPreviewIssue>;
   /**
-   * True when no issue is an error.
+   * Each builder step's readiness, in builder order
+   */
+  steps?: Array<CourseAssessmentPreviewStep>;
+  /**
+   * Steps in the valid states, over the steps counted
+   */
+  valid_steps?: number;
+  total_steps?: number;
+  /**
+   * True when no issue is an error: the configuration can be published.
    */
   ready?: boolean;
 };
 
 export type CourseAssessmentPreviewCompetency = {
   uuid?: string;
+  /**
+   * CMP-nn
+   */
+  code?: string;
   name?: string;
-  outcome_description?: string;
+  /**
+   * Codes of the outcomes the competency serves, e.g. CLO-01, CLO-03
+   */
+  outcome_codes?: Array<string>;
+  outcome_uuids?: Array<string>;
   attainment_threshold_percentage?: number;
   minimum_qualifying_tasks?: number;
   evidence_aggregation?: EvidenceAggregationEnum;
@@ -15838,6 +15922,10 @@ export type CourseAssessmentPreviewCompetency = {
    * Tasks that feed the competency, with how many evidence rows each contributes.
    */
   tasks?: Array<CourseAssessmentPreviewCompetencyTask>;
+  /**
+   * Distinct tasks that feed the competency evidence; planned coverage, not attainment
+   */
+  planned_tasks?: number;
   final_evidence_mapped?: boolean;
   /**
    * Enough tasks (and final evidence, when required) are mapped for the competency to be decidable.
@@ -15878,6 +15966,24 @@ export type CourseAssessmentPreviewIssue = {
    */
   subject_type?: string;
   subject_uuid?: string;
+  /**
+   * The builder step where this is fixed: course, outcomes, competencies, evaluation, structure, lessons, tasks or policy
+   */
+  step?: string;
+};
+
+export type CourseAssessmentPreviewStep = {
+  /**
+   * course, outcomes, competencies, evaluation, structure, lessons, tasks or policy
+   */
+  key?: string;
+  /**
+   * not_started, needs_fixing, valid_with_notes or valid
+   */
+  state?: string;
+  errors?: number;
+  warnings?: number;
+  notes?: number;
 };
 
 export type CourseAssessmentPreviewTask = {
@@ -18731,6 +18837,21 @@ export const EvidenceAggregationEnum = {
  */
 export type EvidenceAggregationEnum =
   (typeof EvidenceAggregationEnum)[keyof typeof EvidenceAggregationEnum];
+
+/**
+ * **[OPTIONAL]** knowledge, practical_skill, integrated_skill or professional_behaviour.
+ */
+export const LearningDomainEnum = {
+  KNOWLEDGE: 'knowledge',
+  PRACTICAL_SKILL: 'practical_skill',
+  INTEGRATED_SKILL: 'integrated_skill',
+  PROFESSIONAL_BEHAVIOUR: 'professional_behaviour',
+} as const;
+
+/**
+ * **[OPTIONAL]** knowledge, practical_skill, integrated_skill or professional_behaviour.
+ */
+export type LearningDomainEnum = (typeof LearningDomainEnum)[keyof typeof LearningDomainEnum];
 
 /**
  * **[READ-ONLY]** Current status of the application.
@@ -21605,67 +21726,6 @@ export type CoursePrerequisiteWritable = {
    * true: required before starting; false: recommended only.
    */
   is_mandatory?: boolean;
-};
-
-export type ApiResponseListCourseLearningOutcomeWritable = {
-  success?: boolean;
-  data?: Array<CourseLearningOutcomeWritable>;
-  message?: string;
-  error?: unknown;
-};
-
-/**
- * What learners can do by the end of a course, the competencies it develops (named by the creator) and, per competency, the rubrics that evidence it
- */
-export type CourseLearningOutcomeWritable = {
-  /**
-   * What learners will be able to do.
-   */
-  description?: string;
-  /**
-   * The competencies the outcome develops, in order. Empty only on outcomes carried over from the old objectives text, which must be given one before they can be saved again.
-   */
-  competencies?: Array<CourseLearningOutcomeCompetencyWritable>;
-};
-
-/**
- * A competency an outcome develops, named by the course creator, and the rubrics that evidence it
- */
-export type CourseLearningOutcomeCompetencyWritable = {
-  /**
-   * The competency's name, as the course creator wrote it.
-   */
-  name?: string;
-  /**
-   * Rubrics that evidence the competency, in order. Together across the course's outcomes these are the course's master rubric: the only rubrics an assessment component or line item may newly attach.
-   */
-  rubric_uuids?: Array<string>;
-  /**
-   * Evidence score, in percent, at or above which the competency is attained.
-   */
-  attainment_threshold_percentage?: number;
-  /**
-   * Distinct tasks that must have graded evidence before the competency is decided.
-   */
-  minimum_qualifying_tasks?: number;
-  evidence_aggregation?: EvidenceAggregationEnum;
-  /**
-   * A learner must attain the competency to pass the course.
-   */
-  required_for_completion?: boolean;
-  /**
-   * At least one graded piece of evidence must come from a final assessment.
-   */
-  final_evidence_required?: boolean;
-  /**
-   * An attained competency may go to the learner's skills wallet.
-   */
-  wallet_eligible?: boolean;
-};
-
-export type CourseLearningOutcomeRubricWritable = {
-  uuid?: string;
-  title?: string;
 };
 
 export type ApiResponseCourseTrainingRequirementWritable = {
@@ -25780,7 +25840,16 @@ export type CourseAssessmentPreviewWritable = {
   competencies?: Array<CourseAssessmentPreviewCompetency>;
   issues?: Array<CourseAssessmentPreviewIssue>;
   /**
-   * True when no issue is an error.
+   * Each builder step's readiness, in builder order
+   */
+  steps?: Array<CourseAssessmentPreviewStep>;
+  /**
+   * Steps in the valid states, over the steps counted
+   */
+  valid_steps?: number;
+  total_steps?: number;
+  /**
+   * True when no issue is an error: the configuration can be published.
    */
   ready?: boolean;
 };
@@ -30349,7 +30418,7 @@ export type GetCourseLearningOutcomesResponses = {
   /**
    * OK
    */
-  200: ApiResponseListCourseLearningOutcome;
+  200: ApiResponseCourseLearningOutcomes;
 };
 
 export type GetCourseLearningOutcomesResponse =
@@ -30382,7 +30451,7 @@ export type ReplaceCourseLearningOutcomesResponses = {
   /**
    * OK
    */
-  200: ApiResponseListCourseLearningOutcome;
+  200: ApiResponseCourseLearningOutcomes;
 };
 
 export type ReplaceCourseLearningOutcomesResponse =

@@ -57,6 +57,7 @@ import {
   ItemsEnum7,
   ItemTypeEnum,
   ItemTypeEnum2,
+  LearningDomainEnum,
   LocationTypeEnum,
   LocationTypeEnum2,
   MandatoryTaskFailureEnum,
@@ -1603,26 +1604,27 @@ export const zApiResponseListCoursePrerequisite = z.object({
   error: z.unknown().optional(),
 });
 
-export const zCourseLearningOutcomeRubric = z.object({
-  uuid: z.string().uuid().optional(),
-  title: z.string().optional(),
-  version_number: z
-    .number()
-    .int()
-    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
-    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
-    .describe("**[READ-ONLY]** The linked version's number.")
-    .readonly()
-    .optional(),
-  latest_version_uuid: z
-    .string()
-    .uuid()
-    .describe(
-      '**[READ-ONLY]** A newer version of the rubric when one exists; upgrade the course with POST /courses/{uuid}/rubrics/{rubricUuid}/upgrade.'
-    )
-    .readonly()
-    .optional(),
-});
+/**
+ * A rubric a competency links, with its version standing
+ */
+export const zCourseCompetencyRubric = z
+  .object({
+    uuid: z.string().uuid().optional(),
+    title: z.string().optional(),
+    version_number: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .describe("1 for the first version, counting up within the rubric's family")
+      .optional(),
+    latest_version_uuid: z
+      .string()
+      .uuid()
+      .describe("The family's latest version when this is not it; null when it is")
+      .optional(),
+  })
+  .describe('A rubric a competency links, with its version standing');
 
 /**
  * Association between a course and a rubric for assessment purposes
@@ -4214,6 +4216,12 @@ export const zCourseCompetencyAttainmentEvidence = z.object({
     .describe("The learner's result on this evidence, in percent; null until graded.")
     .optional(),
   graded_at: z.string().datetime().optional(),
+});
+
+export const zCourseCompetencyAttainmentOutcome = z.object({
+  uuid: z.string().uuid().optional(),
+  code: z.string().optional(),
+  description: z.string().optional(),
 });
 
 export const zApiResponseCourseCreator = z.object({
@@ -7568,6 +7576,38 @@ export const zCourseAssessmentPreviewIssue = z.object({
     .describe('component, task, competency, lesson, rubric or policy.')
     .optional(),
   subject_uuid: z.string().uuid().optional(),
+  step: z
+    .string()
+    .describe(
+      'The builder step where this is fixed: course, outcomes, competencies, evaluation, structure, lessons, tasks or policy'
+    )
+    .optional(),
+});
+
+export const zCourseAssessmentPreviewStep = z.object({
+  key: z
+    .string()
+    .describe('course, outcomes, competencies, evaluation, structure, lessons, tasks or policy')
+    .optional(),
+  state: z.string().describe('not_started, needs_fixing, valid_with_notes or valid').optional(),
+  errors: z
+    .number()
+    .int()
+    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
+  warnings: z
+    .number()
+    .int()
+    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
+  notes: z
+    .number()
+    .int()
+    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
 });
 
 export const zCourseAssessmentPreviewTask = z.object({
@@ -14866,14 +14906,39 @@ export const zCourseLearningOutcomesRequestCompetency = z.object({
     .string()
     .uuid()
     .describe(
-      '**[OPTIONAL]** An existing competency of this outcome to keep its identifier; omit for a new one. A new competency whose name the outcome already has reuses that row.'
+      '**[OPTIONAL]** An existing competency of this course to keep its identifier and code; omit for a new one. A new competency whose name the course already has reuses that row.'
     )
     .optional(),
   name: z
     .string()
     .min(0)
     .max(255)
-    .describe("**[REQUIRED]** The competency's name. Unique within the outcome, ignoring case."),
+    .describe("**[REQUIRED]** The competency's name. Unique within the course, ignoring case."),
+  description: z
+    .string()
+    .min(0)
+    .max(2000)
+    .describe('**[OPTIONAL]** What the capability is.')
+    .optional(),
+  level: z
+    .string()
+    .min(0)
+    .max(50)
+    .describe('**[OPTIONAL]** The level the course develops it at, e.g. Foundation.')
+    .optional(),
+  outcome_indexes: z
+    .array(
+      z
+        .number()
+        .int()
+        .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+        .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+    )
+    .min(0)
+    .max(50)
+    .describe(
+      '**[REQUIRED]** Positions (0-based) in `outcomes` of the outcomes this competency serves. At least one, each within the list.'
+    ),
   rubric_uuids: z
     .array(z.string().uuid())
     .min(0)
@@ -14918,153 +14983,73 @@ export const zCourseLearningOutcomesRequestCompetency = z.object({
     .optional(),
 });
 
-export const zCourseLearningOutcomesRequestItem = z.object({
-  uuid: z
-    .string()
-    .uuid()
-    .describe(
-      '**[OPTIONAL]** An existing outcome of this course to keep its identifier; omit for a new outcome.'
-    )
-    .optional(),
-  description: z
-    .string()
-    .min(0)
-    .max(500)
-    .describe('**[REQUIRED]** What learners will be able to do.'),
-  competencies: z
-    .array(zCourseLearningOutcomesRequestCompetency)
-    .min(0)
-    .max(10)
-    .describe(
-      '**[REQUIRED]** The competencies the outcome develops, in order, each named by the creator with the rubrics that evidence it. At least one.'
-    ),
-});
-
 /**
- * Replaces a course's learning outcomes
+ * One competency of the course, with its rules and the outcomes it serves
  */
-export const zCourseLearningOutcomesRequest = z
+export const zCourseCompetency = z
   .object({
-    outcomes: z
-      .array(zCourseLearningOutcomesRequestItem)
-      .min(0)
-      .max(50)
-      .describe(
-        '**[REQUIRED]** Every outcome the course should have, in display order; an empty list clears them.'
-      ),
-  })
-  .describe("Replaces a course's learning outcomes");
-
-/**
- * A competency an outcome develops, named by the course creator, and the rubrics that evidence it
- */
-export const zCourseLearningOutcomeCompetency = z
-  .object({
-    uuid: z
+    uuid: z.string().uuid().optional(),
+    code: z.string().describe('CMP-nn, given once per course and never reused').optional(),
+    name: z
       .string()
-      .uuid()
-      .describe('**[READ-ONLY]** Identifier of the competency.')
-      .readonly()
+      .describe("The creator's name for it; unique within the course, ignoring case")
       .optional(),
-    name: z.string().describe("The competency's name, as the course creator wrote it.").optional(),
+    description: z.string().describe('What the capability is').optional(),
+    level: z.string().describe('The level the course develops it at').optional(),
+    outcome_uuids: z
+      .array(z.string().uuid())
+      .describe('The outcomes it contributes to, in order; at least one')
+      .optional(),
     rubric_uuids: z
       .array(z.string().uuid())
-      .describe(
-        "Rubrics that evidence the competency, in order. Together across the course's outcomes these are the course's master rubric: the only rubrics an assessment component or line item may newly attach."
-      )
+      .describe('The rubrics that evidence it, in order')
       .optional(),
     rubrics: z
-      .array(zCourseLearningOutcomeRubric)
-      .describe("**[READ-ONLY]** The linked rubrics' titles, in the same order.")
-      .readonly()
+      .array(zCourseCompetencyRubric)
+      .describe('Each linked rubric with its title and version standing')
       .optional(),
     attainment_threshold_percentage: z
       .number()
-      .describe('Evidence score, in percent, at or above which the competency is attained.')
+      .describe('Evidence score, in percent, at or above which the competency is attained')
       .optional(),
     minimum_qualifying_tasks: z
       .number()
       .int()
       .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
       .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
-      .describe('Distinct tasks that must have graded evidence before the competency is decided.')
+      .describe('Distinct tasks that must have graded evidence before it is decided')
       .optional(),
     evidence_aggregation: zEvidenceAggregationEnum.optional(),
     required_for_completion: z
       .boolean()
-      .describe('A learner must attain the competency to pass the course.')
+      .describe('Whether a learner must attain it to complete the course')
       .optional(),
     final_evidence_required: z
       .boolean()
-      .describe('At least one graded piece of evidence must come from a final assessment.')
+      .describe('Whether at least one graded piece of evidence must come from a final assessment')
       .optional(),
     wallet_eligible: z
       .boolean()
-      .describe("An attained competency may go to the learner's skills wallet.")
+      .describe('Whether an attained competency may go to the skills wallet')
       .optional(),
     display_order: z
       .number()
       .int()
       .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
       .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
-      .describe('**[READ-ONLY]** Position under the outcome, from 1.')
-      .readonly()
       .optional(),
   })
-  .describe(
-    'A competency an outcome develops, named by the course creator, and the rubrics that evidence it'
-  );
-
-/**
- * What learners can do by the end of a course, the competencies it develops (named by the creator) and, per competency, the rubrics that evidence it
- */
-export const zCourseLearningOutcome = z
-  .object({
-    uuid: z
-      .string()
-      .uuid()
-      .describe('**[READ-ONLY]** Identifier of the outcome.')
-      .readonly()
-      .optional(),
-    course_uuid: z
-      .string()
-      .uuid()
-      .describe(
-        '**[READ-ONLY]** The course that has the outcome. On a live course with a pending edit this is the draft course after a PUT.'
-      )
-      .readonly()
-      .optional(),
-    description: z.string().describe('What learners will be able to do.').optional(),
-    competencies: z
-      .array(zCourseLearningOutcomeCompetency)
-      .describe(
-        'The competencies the outcome develops, in order. Empty only on outcomes carried over from the old objectives text, which must be given one before they can be saved again.'
-      )
-      .optional(),
-    display_order: z
-      .number()
-      .int()
-      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
-      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
-      .describe('**[READ-ONLY]** Position in the list, from 1.')
-      .readonly()
-      .optional(),
-  })
-  .describe(
-    'What learners can do by the end of a course, the competencies it develops (named by the creator) and, per competency, the rubrics that evidence it'
-  );
-
-export const zApiResponseListCourseLearningOutcome = z.object({
-  success: z.boolean().optional(),
-  data: z.array(zCourseLearningOutcome).optional(),
-  message: z.string().optional(),
-  error: z.unknown().optional(),
-});
+  .describe('One competency of the course, with its rules and the outcomes it serves');
 
 export const zCourseAssessmentPreviewCompetency = z.object({
   uuid: z.string().uuid().optional(),
+  code: z.string().describe('CMP-nn').optional(),
   name: z.string().optional(),
-  outcome_description: z.string().optional(),
+  outcome_codes: z
+    .array(z.string())
+    .describe('Codes of the outcomes the competency serves, e.g. CLO-01, CLO-03')
+    .optional(),
+  outcome_uuids: z.array(z.string().uuid()).optional(),
   attainment_threshold_percentage: z.number().optional(),
   minimum_qualifying_tasks: z
     .number()
@@ -15079,6 +15064,13 @@ export const zCourseAssessmentPreviewCompetency = z.object({
     .array(zCourseAssessmentPreviewCompetencyTask)
     .describe('Tasks that feed the competency, with how many evidence rows each contributes.')
     .optional(),
+  planned_tasks: z
+    .number()
+    .int()
+    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .describe('Distinct tasks that feed the competency evidence; planned coverage, not attainment')
+    .optional(),
   final_evidence_mapped: z.boolean().optional(),
   coverage_ok: z
     .boolean()
@@ -15086,6 +15078,119 @@ export const zCourseAssessmentPreviewCompetency = z.object({
       'Enough tasks (and final evidence, when required) are mapped for the competency to be decidable.'
     )
     .optional(),
+});
+
+/**
+ * **[OPTIONAL]** knowledge, practical_skill, integrated_skill or professional_behaviour.
+ */
+export const zLearningDomainEnum = z
+  .nativeEnum(LearningDomainEnum)
+  .describe(
+    '**[OPTIONAL]** knowledge, practical_skill, integrated_skill or professional_behaviour.'
+  );
+
+export const zCourseLearningOutcomesRequestItem = z.object({
+  uuid: z
+    .string()
+    .uuid()
+    .describe(
+      '**[OPTIONAL]** An existing outcome of this course to keep its identifier and code; omit for a new outcome.'
+    )
+    .optional(),
+  description: z
+    .string()
+    .min(0)
+    .max(500)
+    .describe('**[REQUIRED]** What learners will be able to do. Start with an observable action.'),
+  learning_domain: zLearningDomainEnum.optional(),
+  conditions: z
+    .string()
+    .min(0)
+    .max(1000)
+    .describe('**[OPTIONAL]** Under what conditions the outcome is shown.')
+    .optional(),
+  performance_standard: z
+    .string()
+    .min(0)
+    .max(2000)
+    .describe('**[OPTIONAL]** The measurable standard of good performance.')
+    .optional(),
+});
+
+/**
+ * Replaces a course's learning outcomes and competencies
+ */
+export const zCourseLearningOutcomesRequest = z
+  .object({
+    outcomes: z
+      .array(zCourseLearningOutcomesRequestItem)
+      .min(0)
+      .max(50)
+      .describe(
+        '**[REQUIRED]** Every outcome the course should have, in display order; an empty list clears them.'
+      ),
+    competencies: z
+      .array(zCourseLearningOutcomesRequestCompetency)
+      .min(0)
+      .max(100)
+      .describe(
+        '**[REQUIRED]** Every competency the course should have, in display order; an empty list clears them.'
+      ),
+  })
+  .describe("Replaces a course's learning outcomes and competencies");
+
+/**
+ * One outcome: what a learner can do at the end of the course
+ */
+export const zCourseLearningOutcome = z
+  .object({
+    uuid: z.string().uuid().optional(),
+    code: z.string().describe('CLO-nn, given once per course and never reused').optional(),
+    description: z.string().describe('What the learner will be able to do').optional(),
+    learning_domain: zLearningDomainEnum.optional(),
+    conditions: z.string().describe('Under what conditions the outcome is shown').optional(),
+    performance_standard: z
+      .string()
+      .describe('The measurable standard of good performance')
+      .optional(),
+    competency_uuids: z
+      .array(z.string().uuid())
+      .describe('The competencies that serve this outcome, in competency order')
+      .optional(),
+    display_order: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .optional(),
+  })
+  .describe('One outcome: what a learner can do at the end of the course');
+
+/**
+ * A course's learning outcomes and the competencies that show them
+ */
+export const zCourseLearningOutcomes = z
+  .object({
+    course_uuid: z
+      .string()
+      .uuid()
+      .describe(
+        'The course the lists belong to (the draft course when a live course has a pending edit)'
+      )
+      .optional(),
+    outcomes: z.array(zCourseLearningOutcome).describe('The outcomes, in display order').optional(),
+    competencies: z
+      .array(zCourseCompetency)
+      .describe('The competencies, in display order')
+      .optional(),
+  })
+  .describe("A course's learning outcomes and the competencies that show them");
+
+export const zApiResponseCourseLearningOutcomes = z.object({
+  success: z.boolean().optional(),
+  data: zCourseLearningOutcomes.optional(),
+  message: z.string().optional(),
+  error: z.unknown().optional(),
 });
 
 /**
@@ -15818,7 +15923,27 @@ export const zCourseAssessmentPreview = z
       .optional(),
     competencies: z.array(zCourseAssessmentPreviewCompetency).optional(),
     issues: z.array(zCourseAssessmentPreviewIssue).optional(),
-    ready: z.boolean().describe('True when no issue is an error.').optional(),
+    steps: z
+      .array(zCourseAssessmentPreviewStep)
+      .describe("Each builder step's readiness, in builder order")
+      .optional(),
+    valid_steps: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .describe('Steps in the valid states, over the steps counted')
+      .optional(),
+    total_steps: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .optional(),
+    ready: z
+      .boolean()
+      .describe('True when no issue is an error: the configuration can be published.')
+      .optional(),
   })
   .describe(
     "The components, tasks and competency coverage of a course's assessment, and every configuration problem found"
@@ -18855,8 +18980,11 @@ export const zCourseCompetencyAttainment = z
   .object({
     competency_uuid: z.string().uuid().optional(),
     competency_name: z.string().optional(),
-    outcome_uuid: z.string().uuid().optional(),
-    outcome_description: z.string().optional(),
+    competency_code: z.string().describe('CMP-nn').optional(),
+    outcomes: z
+      .array(zCourseCompetencyAttainmentOutcome)
+      .describe('The outcomes the competency serves')
+      .optional(),
     attainment_threshold_percentage: z.number().optional(),
     minimum_qualifying_tasks: z
       .number()
@@ -23475,76 +23603,6 @@ export const zApiResponseListCoursePrerequisiteWritable = z.object({
   error: z.unknown().optional(),
 });
 
-/**
- * A competency an outcome develops, named by the course creator, and the rubrics that evidence it
- */
-export const zCourseLearningOutcomeCompetencyWritable = z
-  .object({
-    name: z.string().describe("The competency's name, as the course creator wrote it.").optional(),
-    rubric_uuids: z
-      .array(z.string().uuid())
-      .describe(
-        "Rubrics that evidence the competency, in order. Together across the course's outcomes these are the course's master rubric: the only rubrics an assessment component or line item may newly attach."
-      )
-      .optional(),
-    attainment_threshold_percentage: z
-      .number()
-      .describe('Evidence score, in percent, at or above which the competency is attained.')
-      .optional(),
-    minimum_qualifying_tasks: z
-      .number()
-      .int()
-      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
-      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
-      .describe('Distinct tasks that must have graded evidence before the competency is decided.')
-      .optional(),
-    evidence_aggregation: zEvidenceAggregationEnum.optional(),
-    required_for_completion: z
-      .boolean()
-      .describe('A learner must attain the competency to pass the course.')
-      .optional(),
-    final_evidence_required: z
-      .boolean()
-      .describe('At least one graded piece of evidence must come from a final assessment.')
-      .optional(),
-    wallet_eligible: z
-      .boolean()
-      .describe("An attained competency may go to the learner's skills wallet.")
-      .optional(),
-  })
-  .describe(
-    'A competency an outcome develops, named by the course creator, and the rubrics that evidence it'
-  );
-
-/**
- * What learners can do by the end of a course, the competencies it develops (named by the creator) and, per competency, the rubrics that evidence it
- */
-export const zCourseLearningOutcomeWritable = z
-  .object({
-    description: z.string().describe('What learners will be able to do.').optional(),
-    competencies: z
-      .array(zCourseLearningOutcomeCompetencyWritable)
-      .describe(
-        'The competencies the outcome develops, in order. Empty only on outcomes carried over from the old objectives text, which must be given one before they can be saved again.'
-      )
-      .optional(),
-  })
-  .describe(
-    'What learners can do by the end of a course, the competencies it develops (named by the creator) and, per competency, the rubrics that evidence it'
-  );
-
-export const zApiResponseListCourseLearningOutcomeWritable = z.object({
-  success: z.boolean().optional(),
-  data: z.array(zCourseLearningOutcomeWritable).optional(),
-  message: z.string().optional(),
-  error: z.unknown().optional(),
-});
-
-export const zCourseLearningOutcomeRubricWritable = z.object({
-  uuid: z.string().uuid().optional(),
-  title: z.string().optional(),
-});
-
 export const zApiResponseCourseTrainingRequirementWritable = z.object({
   success: z.boolean().optional(),
   data: zCourseTrainingRequirementWritable.optional(),
@@ -27766,7 +27824,27 @@ export const zCourseAssessmentPreviewWritable = z
       .optional(),
     competencies: z.array(zCourseAssessmentPreviewCompetency).optional(),
     issues: z.array(zCourseAssessmentPreviewIssue).optional(),
-    ready: z.boolean().describe('True when no issue is an error.').optional(),
+    steps: z
+      .array(zCourseAssessmentPreviewStep)
+      .describe("Each builder step's readiness, in builder order")
+      .optional(),
+    valid_steps: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .describe('Steps in the valid states, over the steps counted')
+      .optional(),
+    total_steps: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .optional(),
+    ready: z
+      .boolean()
+      .describe('True when no issue is an error: the configuration can be published.')
+      .optional(),
   })
   .describe(
     "The components, tasks and competency coverage of a course's assessment, and every configuration problem found"
@@ -29611,7 +29689,7 @@ export const zGetCourseLearningOutcomesPath = z.object({
 /**
  * OK
  */
-export const zGetCourseLearningOutcomesResponse = zApiResponseListCourseLearningOutcome;
+export const zGetCourseLearningOutcomesResponse = zApiResponseCourseLearningOutcomes;
 
 export const zReplaceCourseLearningOutcomesBody = zCourseLearningOutcomesRequest;
 
@@ -29622,7 +29700,7 @@ export const zReplaceCourseLearningOutcomesPath = z.object({
 /**
  * OK
  */
-export const zReplaceCourseLearningOutcomesResponse = zApiResponseListCourseLearningOutcome;
+export const zReplaceCourseLearningOutcomesResponse = zApiResponseCourseLearningOutcomes;
 
 export const zDeleteCourseTrainingRequirementPath = z.object({
   courseUuid: z.string().uuid(),

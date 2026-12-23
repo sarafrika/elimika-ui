@@ -19,23 +19,49 @@ export type CoursePrerequisiteDraft = {
   isMandatory: boolean;
 };
 
-/** A learning outcome staged in the course editor; `uuid` is set once it has been saved. */
-export type CourseOutcomeDraft = {
-  key: string;
-  uuid?: string;
-  description: string;
+/** The kind of learning an outcome describes (`learning_domain` on the outcome). */
+export const learningDomains = [
+  'knowledge',
+  'practical_skill',
+  'integrated_skill',
+  'professional_behaviour',
+] as const;
+export type LearningDomain = (typeof learningDomains)[number];
+export const LEARNING_DOMAIN_LABELS: Record<LearningDomain, string> = {
+  knowledge: 'Knowledge',
+  practical_skill: 'Practical skill',
+  integrated_skill: 'Integrated skill',
+  professional_behaviour: 'Professional behaviour',
 };
 
 /**
- * A competency staged in the course editor: the creator's own name for it, the outcome it develops
- * (`outcomeKey` is an outcome's `key`, or null until one is chosen) and the rubrics that evidence
- * it. The rubrics across every competency are the course's master rubric.
+ * A learning outcome staged in the course editor: the course promise. `uuid` and `code` (CLO-nn) are
+ * set once it has been saved.
+ */
+export type CourseOutcomeDraft = {
+  key: string;
+  uuid?: string;
+  code?: string;
+  description: string;
+  domain: LearningDomain | null;
+  conditions: string;
+  standard: string;
+};
+
+/**
+ * A competency staged in the course editor: the creator's own name for it, the outcomes it serves
+ * (`outcomeKeys` are outcomes' `key`s; at least one before it can be saved) and the rubrics that
+ * evidence it. The rubrics across every competency are the course's master rubric. `code` (CMP-nn)
+ * is set once it has been saved.
  */
 export type CourseOutcomeCompetencyDraft = {
   key: string;
   uuid?: string;
-  outcomeKey: string | null;
+  code?: string;
   name: string;
+  description: string;
+  level: string;
+  outcomeKeys: string[];
   rubrics: { uuid: string; title: string; version?: number; latestUuid?: string | null }[];
   rules: CompetencyRulesDraft;
 };
@@ -64,7 +90,7 @@ export const DEFAULT_COMPETENCY_RULES: CompetencyRulesDraft = {
   walletEligible: true,
 };
 
-/** Outcomes and competencies are staged together; each competency names its outcome by key. */
+/** Outcomes and competencies are staged together; each competency names its outcomes by key. */
 export type CourseOutcomesDraft = {
   outcomes: CourseOutcomeDraft[];
   competencies: CourseOutcomeCompetencyDraft[];
