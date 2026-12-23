@@ -1,5 +1,9 @@
 'use client';
 
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlertTriangle, Pencil, Plus, Save, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { AsyncSection } from '@/components/data/async-section';
 import {
   AlertDialog,
@@ -22,14 +26,11 @@ import {
 } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { getErrorMessage } from '@/lib/error-utils';
 import { STALE_TIMES } from '@/lib/query-client';
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Pencil, Plus, Save, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { toast } from 'sonner';
 import { Button } from '../../../../components/ui/button';
 import { Input } from '../../../../components/ui/input';
 import Spinner from '../../../../components/ui/spinner';
@@ -66,11 +67,11 @@ const STRUCTURE_COLUMNS = [
   'Code',
   'Title',
   'Weight',
-  'Gate % (Pass mark)',
-  'Scoring',
+  'Pass mark',
+  'Method and rubrics',
   'Linked tasks',
-  'Selection',
-  'Attempt',
+  'Missing work',
+  'Retakes',
   'Actions',
 ];
 
@@ -105,10 +106,32 @@ type AssessmentDraft = {
   per_lesson: boolean;
   rubric_uuids: string[];
   sync_class_attendance: boolean;
+  aggregation_strategy: NonNullable<CourseAssessment['aggregation_strategy']>;
+  pass_mark_percentage: string;
+  must_pass: boolean;
+  allow_reassessment: boolean;
+  missing_work: NonNullable<CourseAssessment['missing_work']>;
+  optional_work: NonNullable<CourseAssessment['optional_work']>;
   savedWithoutId?: boolean;
 };
 
-type DraftErrors = Partial<Record<'title' | 'weight_percentage', string>>;
+type DraftErrors = Partial<Record<'title' | 'weight_percentage' | 'pass_mark_percentage', string>>;
+
+const METHOD_LABELS: Record<string, string> = {
+  points_sum: 'Points sum',
+  weighted_average: 'Weighted tasks',
+  equal: 'Equal shares',
+};
+const MISSING_LABELS: Record<string, string> = {
+  inherit: 'policy',
+  hold_incomplete: 'hold',
+  score_zero: 'zero',
+};
+const OPTIONAL_LABELS: Record<string, string> = {
+  inherit: 'policy',
+  leave_out: 'leave out',
+  score_zero: 'zero',
+};
 
 /** A component's rubrics in marking order; older responses only carry `rubric_uuid`. */
 function componentRubrics(assessment?: Assessment): string[] {
@@ -129,6 +152,12 @@ function newAssessmentDraft(assessment?: Assessment): AssessmentDraft {
     per_lesson: assessment ? assessment.per_lesson === true : true,
     rubric_uuids: componentRubrics(assessment),
     sync_class_attendance: assessment?.sync_class_attendance ?? false,
+    aggregation_strategy: assessment?.aggregation_strategy ?? 'points_sum',
+    pass_mark_percentage: assessment?.pass_mark_percentage != null ? String(assessment.pass_mark_percentage) : '',
+    must_pass: assessment?.must_pass ?? false,
+    allow_reassessment: assessment?.allow_reassessment ?? true,
+    missing_work: assessment?.missing_work ?? 'inherit',
+    optional_work: assessment?.optional_work ?? 'inherit',
   };
 }
 
@@ -215,6 +244,13 @@ function AssessmentBatchEditor({
         draft.weight_percentage > 100
       )
         rowErrors.weight_percentage = 'Enter a weight between 0 and 100.';
+      if (
+        draft.pass_mark_percentage.trim() !== '' &&
+        (!Number.isFinite(Number(draft.pass_mark_percentage)) ||
+          Number(draft.pass_mark_percentage) < 0 ||
+          Number(draft.pass_mark_percentage) > 100)
+      )
+        rowErrors.pass_mark_percentage = 'Enter a pass mark between 0 and 100.';
       if (Object.keys(rowErrors).length) nextErrors[draft.id] = rowErrors;
     }
     setErrors(nextErrors);
@@ -267,10 +303,16 @@ function AssessmentBatchEditor({
           description: draft.description.trim(),
           weight_percentage: Number(draft.weight_percentage),
           is_required: draft.original?.is_required ?? true,
-          aggregation_strategy: draft.original?.aggregation_strategy,
+          aggregation_strategy: draft.aggregation_strategy,
           rubric_uuids: draft.rubric_uuids,
           sync_class_attendance: draft.sync_class_attendance,
           per_lesson: draft.per_lesson,
+          pass_mark_percentage:
+            draft.pass_mark_percentage.trim() === '' ? undefined : Number(draft.pass_mark_percentage),
+          must_pass: draft.must_pass,
+          allow_reassessment: draft.allow_reassessment,
+          missing_work: draft.missing_work,
+          optional_work: draft.optional_work,
         };
         if (
           draft.original &&
@@ -280,7 +322,13 @@ function AssessmentBatchEditor({
           body.weight_percentage === draft.original.weight_percentage &&
           body.per_lesson === (draft.original.per_lesson ?? false) &&
           sameRubrics(draft.rubric_uuids, componentRubrics(draft.original)) &&
-          body.sync_class_attendance === (draft.original.sync_class_attendance ?? false)
+          body.sync_class_attendance === (draft.original.sync_class_attendance ?? false) &&
+          body.aggregation_strategy === (draft.original.aggregation_strategy ?? 'points_sum') &&
+          (body.pass_mark_percentage ?? null) === (draft.original.pass_mark_percentage ?? null) &&
+          body.must_pass === (draft.original.must_pass ?? false) &&
+          body.allow_reassessment === (draft.original.allow_reassessment ?? true) &&
+          body.missing_work === (draft.original.missing_work ?? 'inherit') &&
+          body.optional_work === (draft.original.optional_work ?? 'inherit')
         )
           continue;
         try {
@@ -447,8 +495,65 @@ function AssessmentBatchEditor({
                         </p>
                       )}
                     </td>
-                    <UnavailableCell />
+                    <td className='w-44 space-y-2 px-3 py-4'>
+                      <div className='flex items-center gap-1'>
+                        <Input
+                          type='number'
+                          min={0}
+                          max={100}
+                          step='any'
+                          value={draft.pass_mark_percentage}
+                          disabled={rowDisabled}
+                          aria-label={`Assessment ${index + 1} pass mark (%)`}
+                          aria-invalid={Boolean(rowErrors?.pass_mark_percentage)}
+                          placeholder='Course'
+                          onChange={event =>
+                            patchDraft(draft.id, { pass_mark_percentage: event.target.value })
+                          }
+                        />
+                        <span className='text-muted-foreground'>%</span>
+                      </div>
+                      {rowErrors?.pass_mark_percentage && (
+                        <p role='alert' className='text-destructive text-xs'>
+                          {rowErrors.pass_mark_percentage}
+                        </p>
+                      )}
+                      <div className='flex items-center gap-2'>
+                        <Checkbox
+                          id={`${draft.id}-must-pass`}
+                          checked={draft.must_pass}
+                          disabled={rowDisabled}
+                          onCheckedChange={checked =>
+                            patchDraft(draft.id, { must_pass: checked === true })
+                          }
+                        />
+                        <Label htmlFor={`${draft.id}-must-pass`} className='text-xs'>
+                          Must pass
+                        </Label>
+                      </div>
+                      <p className='text-muted-foreground text-xs'>
+                        Below the mark (the course&apos;s when blank) a must-pass component fails the course.
+                      </p>
+                    </td>
                     <td className='min-w-64 space-y-3 px-3 py-4'>
+                      <Select
+                        value={draft.aggregation_strategy}
+                        disabled={rowDisabled}
+                        onValueChange={value =>
+                          patchDraft(draft.id, {
+                            aggregation_strategy: value as AssessmentDraft['aggregation_strategy'],
+                          })
+                        }
+                      >
+                        <SelectTrigger className='h-8' aria-label={`Assessment ${index + 1} method`}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value='points_sum'>Points sum (by max score)</SelectItem>
+                          <SelectItem value='weighted_average'>Weighted tasks (each task a %)</SelectItem>
+                          <SelectItem value='equal'>Equal shares (mean of task %)</SelectItem>
+                        </SelectContent>
+                      </Select>
                       <OutcomeRubricsPicker
                         courseUuid={courseUuid}
                         value={draft.rubric_uuids}
@@ -475,8 +580,61 @@ function AssessmentBatchEditor({
                         </p>
                       )}
                     </td>
-                    <UnavailableCell />
-                    <UnavailableCell />
+                    <td className='min-w-48 space-y-2 px-3 py-4'>
+                      <div className='space-y-1'>
+                        <p className='text-muted-foreground text-xs'>Required task, no score</p>
+                        <Select
+                          value={draft.missing_work}
+                          disabled={rowDisabled}
+                          onValueChange={value =>
+                            patchDraft(draft.id, { missing_work: value as AssessmentDraft['missing_work'] })
+                          }
+                        >
+                          <SelectTrigger className='h-8' aria-label={`Assessment ${index + 1} missing work rule`}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value='inherit'>As the course policy</SelectItem>
+                            <SelectItem value='hold_incomplete'>Hold the result</SelectItem>
+                            <SelectItem value='score_zero'>Count as zero</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className='space-y-1'>
+                        <p className='text-muted-foreground text-xs'>Optional task, no score</p>
+                        <Select
+                          value={draft.optional_work}
+                          disabled={rowDisabled}
+                          onValueChange={value =>
+                            patchDraft(draft.id, { optional_work: value as AssessmentDraft['optional_work'] })
+                          }
+                        >
+                          <SelectTrigger className='h-8' aria-label={`Assessment ${index + 1} optional work rule`}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value='inherit'>As the course policy</SelectItem>
+                            <SelectItem value='leave_out'>Leave out</SelectItem>
+                            <SelectItem value='score_zero'>Count as zero</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </td>
+                    <td className='px-3 py-4'>
+                      <div className='flex items-center gap-2'>
+                        <Checkbox
+                          id={`${draft.id}-retakes`}
+                          checked={draft.allow_reassessment}
+                          disabled={rowDisabled}
+                          onCheckedChange={checked =>
+                            patchDraft(draft.id, { allow_reassessment: checked === true })
+                          }
+                        />
+                        <Label htmlFor={`${draft.id}-retakes`} className='text-xs'>
+                          Retakes allowed
+                        </Label>
+                      </div>
+                    </td>
                     <td className='px-3 py-4'>
                       <Button
                         type='button'
@@ -851,8 +1009,12 @@ export const CourseAssessmentStructure = ({
                           )}
                         </td>
                         <td className='px-3 py-4 font-medium'>{a.weight_percentage}%</td>
-                        <UnavailableCell />
+                        <td className='px-3 py-4 text-xs'>
+                          {a.pass_mark_percentage != null ? `${a.pass_mark_percentage}%` : <span className='text-muted-foreground'>Course</span>}
+                          {a.must_pass && <p className='mt-1 font-medium'>Must pass</p>}
+                        </td>
                         <td className='min-w-56 px-3 py-4'>
+                          <p className='text-muted-foreground mb-1 text-xs'>{METHOD_LABELS[a.aggregation_strategy ?? 'points_sum'] ?? 'Points sum'}</p>
                           {componentRubrics(a).length ? (
                             <ol className='space-y-1'>
                               {componentRubrics(a).map(rubricUuid => (
@@ -881,8 +1043,11 @@ export const CourseAssessmentStructure = ({
                             onManage={() => setLinkModalTarget(a)}
                           />
                         </td>
-                        <UnavailableCell />
-                        <UnavailableCell />
+                        <td className='text-muted-foreground px-3 py-4 text-xs'>
+                          <p>required: {MISSING_LABELS[a.missing_work ?? 'inherit']}</p>
+                          <p>optional: {OPTIONAL_LABELS[a.optional_work ?? 'inherit']}</p>
+                        </td>
+                        <td className='px-3 py-4 text-xs'>{a.allow_reassessment === false ? 'No' : 'Yes'}</td>
                         <td className='px-3 py-4'>
                           <Button
                             type='button'

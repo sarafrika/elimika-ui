@@ -13,8 +13,8 @@ export const COURSE_BUILDER_STEPS = [
   },
   {
     key: 'master-rubric',
-    title: 'Course Master Rubric',
-    description: 'Configure reusable criteria, scales and descriptors',
+    title: 'Evaluation',
+    description: 'Master rubrics: criteria, ratings, weights and the competencies each criterion shows',
   },
   {
     key: 'assessment',

@@ -62,7 +62,7 @@ import type { CourseCreationFormValues } from '../../_components/course-creation
 import { CourseGradeBandsForm } from '../../_components/course-grade-bands-form';
 // import { CourseEvaluationSection } from '../../_components/course-evaluation-section';
 import CourseGradingSection from '../../_components/course-grading-section';
-import { CourseMasterRubricSection } from '../../_components/course-master-rubric-section';
+import { CourseEvaluationSection } from '@/app/dashboard/course-creator/_components/course-evaluation-section';
 import { CoursePricingForm } from '../../_components/course-pricing-form';
 import {
     getCoursePublishReadiness,
@@ -1383,7 +1383,7 @@ export default function CreateCoursePage() {
                                     title='Save the course first'
                                     description='The master rubric is read from the course once it exists.'
                                 >
-                                    <CourseMasterRubricSection courseUuid={resolvedCourseId || undefined} />
+                                    <CourseEvaluationSection courseUuid={resolvedCourseId || undefined} />
                                     <StepNav
                                         previousLabel='Previous step'
                                         nextLabel='Next step'

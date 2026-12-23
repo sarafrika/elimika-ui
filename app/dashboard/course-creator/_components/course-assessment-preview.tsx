@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, CircleAlert, Info, Play } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,6 +34,11 @@ type Task = {
   evidence: number;
   mandatory_pass: boolean;
   pass_mark_percentage: number | null;
+  formative: boolean;
+  required: boolean;
+  final_assessment: boolean;
+  academic_only: boolean;
+  course_contribution_percentage: number | null;
 };
 type Component = {
   uuid: string;
@@ -42,6 +47,8 @@ type Component = {
   aggregation_strategy: string | null;
   is_required: boolean;
   attendance: boolean;
+  must_pass: boolean;
+  pass_mark_percentage: number | null;
   tasks: Task[];
   task_weight_total: number | null;
 };
@@ -93,6 +100,8 @@ function normalizePreview(api: ApiPreview): Preview {
       aggregation_strategy: component.aggregation_strategy ?? null,
       is_required: Boolean(component.is_required),
       attendance: Boolean(component.attendance),
+      must_pass: Boolean(component.must_pass),
+      pass_mark_percentage: component.pass_mark_percentage ?? null,
       task_weight_total: component.task_weight_total ?? null,
       tasks: (component.tasks ?? []).map(task => ({
         line_item_uuid: task.line_item_uuid ?? '',
@@ -105,6 +114,11 @@ function normalizePreview(api: ApiPreview): Preview {
         evidence: task.evidence ?? 0,
         mandatory_pass: Boolean(task.mandatory_pass),
         pass_mark_percentage: task.pass_mark_percentage ?? null,
+        formative: Boolean(task.formative),
+        required: task.required !== false,
+        final_assessment: Boolean(task.final_assessment),
+        academic_only: Boolean(task.academic_only),
+        course_contribution_percentage: task.course_contribution_percentage ?? null,
       })),
     })),
     component_weight_total: api.component_weight_total ?? null,
@@ -315,24 +329,35 @@ function StructureTable({ preview }: { preview: Preview }) {
           <TableRow>
             <TableHead>Component / task</TableHead>
             <TableHead className='text-right'>Weight</TableHead>
+            <TableHead className='text-right'>Of course</TableHead>
             <TableHead>Marking</TableHead>
             <TableHead>Rules</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {preview.components.map(component => (
-            <>
-              <TableRow key={component.uuid} className='bg-muted/40'>
+            <Fragment key={component.uuid}>
+              <TableRow className='bg-muted/40'>
                 <TableCell className='font-medium'>
                   {component.title}
                   {component.attendance && <span className='text-muted-foreground'> · attendance</span>}
                   {component.is_required && <span className='text-muted-foreground'> · required</span>}
                 </TableCell>
                 <TableCell className='text-right font-medium'>{pct(component.weight_percentage)}</TableCell>
+                <TableCell className='text-right font-medium'>{pct(component.weight_percentage)}</TableCell>
                 <TableCell className='text-muted-foreground text-xs'>
-                  {component.aggregation_strategy === 'weighted_average' ? 'weighted average' : 'points sum'}
+                  {component.aggregation_strategy === 'weighted_average'
+                    ? 'weighted average'
+                    : component.aggregation_strategy === 'equal'
+                      ? 'equal shares'
+                      : 'points sum'}
                 </TableCell>
                 <TableCell className='text-xs'>
+                  {component.must_pass && (
+                    <span className='mr-2'>
+                      must pass{component.pass_mark_percentage != null ? ` ≥${component.pass_mark_percentage}%` : ''}
+                    </span>
+                  )}
                   {component.task_weight_total != null && (
                     <span className={Math.abs(component.task_weight_total - 100) < 0.005 ? 'text-muted-foreground' : 'text-destructive'}>
                       tasks weigh {component.task_weight_total}%
@@ -346,7 +371,10 @@ function StructureTable({ preview }: { preview: Preview }) {
                     {task.title}
                     {task.lesson_number != null && <span className='text-muted-foreground'> · lesson {task.lesson_number}</span>}
                   </TableCell>
-                  <TableCell className='text-right'>{pct(task.weight_percentage)}</TableCell>
+                  <TableCell className='text-right'>{task.formative ? <span className='text-muted-foreground'>—</span> : pct(task.weight_percentage)}</TableCell>
+                  <TableCell className='text-muted-foreground text-right text-xs'>
+                    {task.formative ? '0%' : pct(task.course_contribution_percentage)}
+                  </TableCell>
                   <TableCell className='text-muted-foreground text-xs'>
                     {task.rubrics
                       ? `${task.rubrics} rubric${task.rubrics === 1 ? '' : 's'}${task.criteria ? ` · ${task.criteria} criteria` : ''}`
@@ -354,11 +382,19 @@ function StructureTable({ preview }: { preview: Preview }) {
                     {task.evidence ? ` · ${task.evidence} evidence` : ''}
                   </TableCell>
                   <TableCell className='text-xs'>
-                    {task.mandatory_pass ? `must pass${task.pass_mark_percentage != null ? ` ≥${task.pass_mark_percentage}%` : ''}` : ''}
+                    {[
+                      task.formative ? 'formative' : null,
+                      !task.required ? 'optional' : null,
+                      task.mandatory_pass ? `must pass${task.pass_mark_percentage != null ? ` ≥${task.pass_mark_percentage}%` : ''}` : null,
+                      task.final_assessment ? 'final' : null,
+                      task.academic_only ? 'academic only' : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </TableCell>
                 </TableRow>
               ))}
-            </>
+            </Fragment>
           ))}
         </TableBody>
       </Table>

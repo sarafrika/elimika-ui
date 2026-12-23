@@ -54,7 +54,9 @@ export function CompetencyAttainmentPanel({ courseId, enrollmentId }: { courseId
                 </div>
                 <p className='text-muted-foreground text-xs'>
                   {graded.length}/{row.evidence?.length ?? 0} evidence graded · {row.qualifying_tasks} of{' '}
-                  {row.minimum_qualifying_tasks} task{row.minimum_qualifying_tasks === 1 ? '' : 's'} · {row.evidence_aggregation}
+                  {row.minimum_qualifying_tasks} task{row.minimum_qualifying_tasks === 1 ? '' : 's'} reach the threshold
+                  {row.graded_tasks != null && row.graded_tasks !== row.qualifying_tasks ? ` (${row.graded_tasks} graded)` : ''} · {row.evidence_aggregation}
+                  {row.required_sources_met === false ? ' · a required source is below its minimum' : ''}
                   {row.final_evidence_required ? (row.final_evidence_present ? ' · final evidence in' : ' · final evidence pending') : ''}
                   {row.required_for_completion ? ' · required to pass' : ''}
                 </p>
