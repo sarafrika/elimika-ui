@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, CircleAlert, Play } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CircleAlert, Info, Play } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -48,8 +48,9 @@ type Component = {
 type CompetencyTask = { line_item_uuid: string; title: string; evidence_rows: number; final: boolean };
 type Competency = {
   uuid: string;
+  code: string;
   name: string;
-  outcome_description: string;
+  outcome_codes: string[];
   attainment_threshold_percentage: number | null;
   minimum_qualifying_tasks: number;
   evidence_aggregation: string | null;
@@ -59,12 +60,16 @@ type Competency = {
   final_evidence_mapped: boolean;
   coverage_ok: boolean;
 };
-type Issue = { severity: string; code: string; message: string; subject_type: string; subject_uuid: string | null };
+type Issue = { severity: string; code: string; message: string; subject_type: string; subject_uuid: string | null; step: string };
+type Step = { key: string; state: string; errors: number; warnings: number; notes: number };
 type Preview = {
   components: Component[];
   component_weight_total: number | null;
   competencies: Competency[];
   issues: Issue[];
+  steps: Step[];
+  valid_steps: number;
+  total_steps: number;
   ready: boolean;
 };
 type SimTask = { line_item_uuid: string; title: string; percentage: number | null; counted_percentage: number | null; below_pass_mark: boolean };
@@ -105,8 +110,9 @@ function normalizePreview(api: ApiPreview): Preview {
     component_weight_total: api.component_weight_total ?? null,
     competencies: (api.competencies ?? []).map(competency => ({
       uuid: competency.uuid ?? '',
+      code: competency.code ?? '',
       name: competency.name ?? 'Competency',
-      outcome_description: competency.outcome_description ?? '',
+      outcome_codes: competency.outcome_codes ?? [],
       attainment_threshold_percentage: competency.attainment_threshold_percentage ?? null,
       minimum_qualifying_tasks: competency.minimum_qualifying_tasks ?? 1,
       evidence_aggregation: competency.evidence_aggregation ?? null,
@@ -127,7 +133,17 @@ function normalizePreview(api: ApiPreview): Preview {
       message: issue.message ?? '',
       subject_type: issue.subject_type ?? '',
       subject_uuid: issue.subject_uuid ?? null,
+      step: issue.step ?? '',
     })),
+    steps: (api.steps ?? []).map(step => ({
+      key: step.key ?? '',
+      state: step.state ?? 'valid',
+      errors: step.errors ?? 0,
+      warnings: step.warnings ?? 0,
+      notes: step.notes ?? 0,
+    })),
+    valid_steps: api.valid_steps ?? 0,
+    total_steps: api.total_steps ?? 0,
     ready: Boolean(api.ready),
   };
 }
@@ -194,6 +210,7 @@ export function CourseAssessmentPreviewPanel({ courseUuid }: { courseUuid: strin
   }
   const errors = preview.issues.filter(issue => issue.severity === 'error');
   const warnings = preview.issues.filter(issue => issue.severity === 'warning');
+  const notes = preview.issues.filter(issue => issue.severity === 'note');
 
   return (
     <div className='space-y-4'>
@@ -216,6 +233,7 @@ export function CourseAssessmentPreviewPanel({ courseUuid }: { courseUuid: strin
             {preview.component_weight_total}% · {preview.competencies.length} competenc
             {preview.competencies.length === 1 ? 'y' : 'ies'} · {warnings.length} warning
             {warnings.length === 1 ? '' : 's'}
+            {preview.total_steps > 0 ? ` · ${preview.valid_steps} of ${preview.total_steps} steps valid` : ''}
           </p>
         </div>
         <Button type='button' variant='outline' size='sm' onClick={() => void query.refetch()}>
@@ -234,6 +252,8 @@ export function CourseAssessmentPreviewPanel({ courseUuid }: { courseUuid: strin
         <TabsContent value='validation' className='space-y-2'>
           {preview.issues.length === 0 ? (
             <p className='text-muted-foreground text-sm'>Nothing to report.</p>
+          ) : errors.length + warnings.length === 0 ? (
+            <p className='text-muted-foreground text-sm'>All blocking checks passed.</p>
           ) : (
             <ul className='divide-y rounded-md border'>
               {[...errors, ...warnings].map((issue, index) => (
@@ -245,11 +265,29 @@ export function CourseAssessmentPreviewPanel({ courseUuid }: { courseUuid: strin
                   )}
                   <span className='min-w-0 flex-1'>{issue.message}</span>
                   <Badge variant='outline' className='shrink-0 text-[10px]'>
-                    {issue.subject_type}
+                    {issue.step || issue.subject_type}
                   </Badge>
                 </li>
               ))}
             </ul>
+          )}
+          {notes.length > 0 && (
+            <div className='space-y-1'>
+              <p className='text-muted-foreground text-xs font-medium uppercase tracking-wide'>
+                Content notes · suggestions only, they do not block publishing
+              </p>
+              <ul className='divide-y rounded-md border'>
+                {notes.map((issue, index) => (
+                  <li key={`${issue.code}-${issue.subject_uuid ?? index}`} className='flex items-start gap-2 px-3 py-2 text-sm'>
+                    <Info className='text-muted-foreground mt-0.5 h-4 w-4 shrink-0' />
+                    <span className='min-w-0 flex-1'>{issue.message}</span>
+                    <Badge variant='outline' className='shrink-0 text-[10px]'>
+                      {issue.step || issue.subject_type}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </TabsContent>
 
@@ -355,7 +393,10 @@ function CompetencyMatrix({ preview }: { preview: Preview }) {
             <TableRow key={competency.uuid}>
               <TableCell>
                 <p className='font-medium'>{competency.name}</p>
-                <p className='text-muted-foreground max-w-xs truncate text-xs'>{competency.outcome_description}</p>
+                <p className='text-muted-foreground max-w-xs truncate text-xs'>
+                  {competency.code}
+                  {competency.outcome_codes.length ? ` · ${competency.outcome_codes.join(', ')}` : ''}
+                </p>
               </TableCell>
               {tasks.map(task => {
                 const link = competency.tasks.find(t => t.line_item_uuid === task.line_item_uuid);

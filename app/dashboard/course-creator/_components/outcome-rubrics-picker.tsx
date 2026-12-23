@@ -23,7 +23,7 @@ export function useOutcomeRubrics(courseUuid?: string) {
   });
   const failed = query.isError || Boolean(query.data?.error) || query.data?.success === false;
   const options = useMemo(
-    () => (failed ? [] : outcomeRubricOptions(query.data?.data ?? [])),
+    () => (failed ? [] : outcomeRubricOptions(query.data?.data)),
     [failed, query.data]
   );
   return { query, failed, options };

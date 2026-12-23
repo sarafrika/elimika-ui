@@ -33,33 +33,27 @@ export function writeOutcomeLines(lines: readonly string[]): string {
 }
 
 /**
- * Why the outcomes cannot be saved yet, or null. Every outcome with a description needs a competency,
- * every competency needs an outcome, and an outcome names each competency once.
+ * Why the outcomes cannot be saved yet, or null. Every competency needs a name, serves at least one
+ * outcome that still exists, and the course names each competency once. An outcome may be saved
+ * without a competency; the assessment preview reports it as uncovered.
  */
 export function outcomeDraftProblem(draft: CourseOutcomesDraft): string | null {
   const { outcomes, competencies } = draft;
-  const indexOf = (key: string | null) => outcomes.findIndex(outcome => outcome.key === key);
-  const unassigned = competencies.filter(competency => indexOf(competency.outcomeKey) < 0);
+  const keys = new Set(outcomes.map(outcome => outcome.key));
+  const unassigned = competencies.filter(
+    competency => !competency.outcomeKeys.some(key => keys.has(key))
+  );
   if (unassigned.length) {
-    return `Choose the outcome that ${unassigned.map(competency => competency.name).join(', ')} belongs to.`;
+    return `Choose at least one outcome for ${unassigned.map(competency => competency.name).join(', ')}.`;
   }
   const seen = new Set<string>();
   for (const competency of competencies) {
-    const pair = `${competency.outcomeKey}:${competencyKey(competency.name)}`;
-    if (seen.has(pair)) {
-      return `${competency.name} is linked to learning outcome ${indexOf(competency.outcomeKey) + 1} twice.`;
+    const key = competencyKey(competency.name);
+    if (!key) return 'Every competency needs a name.';
+    if (seen.has(key)) {
+      return `${competency.name.trim()} is listed twice. A course names each competency once.`;
     }
-    seen.add(pair);
-  }
-  const missing = outcomes
-    .map((outcome, index) => ({ outcome, index }))
-    .filter(
-      ({ outcome }) =>
-        outcome.description.trim() &&
-        !competencies.some(competency => competency.outcomeKey === outcome.key)
-    );
-  if (missing.length) {
-    return `Add a competency to learning outcome ${missing.map(({ index }) => index + 1).join(', ')}.`;
+    seen.add(key);
   }
   return null;
 }
@@ -69,8 +63,8 @@ export function competencyKey(name: string): string {
   return name.trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
-/** The shape of an outcome as the API returns it, as far as the master rubric needs. */
-type OutcomeLike = {
+/** The shape of the outcomes response as far as the master rubric needs. */
+type OutcomesLike = {
   competencies?: readonly {
     name?: string | null;
     rubrics?: readonly { uuid?: string; title?: string | null }[];
@@ -78,28 +72,25 @@ type OutcomeLike = {
 };
 
 /**
- * The course's master rubric: every rubric a competency of an outcome links, once, in outcome and
- * competency order, with the competencies it evidences. These are the rubrics an assessment component
- * may attach.
+ * The course's master rubric: every rubric a competency links, once, in competency order, with the
+ * competencies it evidences. These are the rubrics an assessment component may attach.
  */
 export function outcomeRubricOptions(
-  outcomes: readonly OutcomeLike[]
+  data: OutcomesLike | undefined | null
 ): { uuid: string; title: string; competencies: string[] }[] {
   const options = new Map<string, { uuid: string; title: string; competencies: string[] }>();
-  for (const outcome of outcomes) {
-    for (const competency of outcome.competencies ?? []) {
-      for (const rubric of competency.rubrics ?? []) {
-        if (!rubric.uuid) continue;
-        const option = options.get(rubric.uuid) ?? {
-          uuid: rubric.uuid,
-          title: rubric.title || 'Untitled rubric',
-          competencies: [],
-        };
-        if (competency.name && !option.competencies.includes(competency.name)) {
-          option.competencies.push(competency.name);
-        }
-        options.set(rubric.uuid, option);
+  for (const competency of data?.competencies ?? []) {
+    for (const rubric of competency.rubrics ?? []) {
+      if (!rubric.uuid) continue;
+      const option = options.get(rubric.uuid) ?? {
+        uuid: rubric.uuid,
+        title: rubric.title || 'Untitled rubric',
+        competencies: [],
+      };
+      if (competency.name && !option.competencies.includes(competency.name)) {
+        option.competencies.push(competency.name);
       }
+      options.set(rubric.uuid, option);
     }
   }
   return [...options.values()];
