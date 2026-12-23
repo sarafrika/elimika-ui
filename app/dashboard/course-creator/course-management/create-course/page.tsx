@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { CourseEvaluationSection } from '@/app/dashboard/course-creator/_components/course-evaluation-section';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -14,7 +15,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import Spinner from '@/components/ui/spinner';
-import { Tabs, TabsContent } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCourseCreator } from '@/context/course-creator-context';
 import { type CourseSetupDrafts, emptyCourseSetupDrafts } from '@/lib/course-setup';
 import { getErrorMessage } from '@/lib/error-utils';
@@ -52,6 +53,7 @@ import { stripHtml } from '../../../../../src/features/dashboard/courses/shared/
 import { AssignmentPreviewSheet } from '../../_components/AssignmentPreviewSheet';
 import { CourseAssessmentPolicyForm } from '../../_components/course-assessment-policy-form';
 import { CourseAssessmentPreviewPanel } from '../../_components/course-assessment-preview';
+import { CourseAssessmentScenarios } from '../../_components/course-assessment-scenarios';
 import CourseBrandingForm from '../../_components/course-branding-form';
 import { COURSE_BUILDER_STEPS, type CourseBuilderStepKey, CourseBuilderStepper } from '../../_components/course-builder-steps';
 import {
@@ -62,7 +64,6 @@ import type { CourseCreationFormValues } from '../../_components/course-creation
 import { CourseGradeBandsForm } from '../../_components/course-grade-bands-form';
 // import { CourseEvaluationSection } from '../../_components/course-evaluation-section';
 import CourseGradingSection from '../../_components/course-grading-section';
-import { CourseEvaluationSection } from '@/app/dashboard/course-creator/_components/course-evaluation-section';
 import { CoursePricingForm } from '../../_components/course-pricing-form';
 import {
     getCoursePublishReadiness,
@@ -1398,18 +1399,27 @@ export default function CreateCoursePage() {
                                     <div>
                                         <h2 className='text-lg font-semibold'>Assessment policy</h2>
                                         <p className='text-muted-foreground text-sm'>
-                                            The pass mark, the attendance gate, what a must-pass task below its pass mark does, and the
-                                            reassessment rules. Saved as a whole and applied to the live course at once.
+                                            Grading, missing and late work, attendance, retakes, verification and the certificate. Saved as a
+                                            whole and applied to the live course at once. Try it out runs a sample learner through the rules.
                                         </p>
                                     </div>
                                     {resolvedCourseId ? (
-                                        <>
-                                            <CourseAssessmentPolicyForm courseUuid={resolvedCourseId} />
-                                            <div className='space-y-2 border-t pt-6'>
-                                                <h3 className='text-sm font-semibold'>Grade bands</h3>
-                                                <CourseGradeBandsForm courseUuid={resolvedCourseId} />
-                                            </div>
-                                        </>
+                                        <Tabs defaultValue='policy'>
+                                            <TabsList>
+                                                <TabsTrigger value='policy'>Policy</TabsTrigger>
+                                                <TabsTrigger value='try'>Try it out</TabsTrigger>
+                                            </TabsList>
+                                            <TabsContent value='policy' className='space-y-6 pt-4'>
+                                                <CourseAssessmentPolicyForm courseUuid={resolvedCourseId} />
+                                                <div className='space-y-2 border-t pt-6'>
+                                                    <h3 className='text-sm font-semibold'>Grade bands</h3>
+                                                    <CourseGradeBandsForm courseUuid={resolvedCourseId} />
+                                                </div>
+                                            </TabsContent>
+                                            <TabsContent value='try' className='pt-4'>
+                                                <CourseAssessmentScenarios courseUuid={resolvedCourseId} />
+                                            </TabsContent>
+                                        </Tabs>
                                     ) : (
                                         <EmptyState title='Save the course first' description='The policy is read from the course once it exists.' />
                                     )}
