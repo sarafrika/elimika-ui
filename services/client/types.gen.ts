@@ -872,6 +872,18 @@ export type RubricCriteria = {
    */
   display_order: number;
   /**
+   * **[OPTIONAL]** What a learner visibly does when they meet this criterion.
+   */
+  observable_evidence?: string;
+  /**
+   * **[OPTIONAL]** The criterion's grading weight in the master rubric, in percent. A task may set its own weights.
+   */
+  weight_percentage?: number;
+  /**
+   * **[OPTIONAL]** The scoring level (its level_order) a rating must reach; null for no minimum.
+   */
+  minimum_level_order?: number;
+  /**
    * **[READ-ONLY]** Timestamp when the criteria was created. Automatically set by the system.
    */
   readonly created_date?: Date;
@@ -4384,6 +4396,10 @@ export type CourseAssessmentLineItemCriterion = {
    */
   weight_percentage: number;
   /**
+   * **[OPTIONAL]** The scoring level (its level_order) the rating must reach on this task; a rating below it fails the task's criterion gate. Null for no minimum.
+   */
+  minimum_level_order?: number;
+  /**
    * **[READ-ONLY]** Position in the task's list, from 1.
    */
   readonly display_order?: number;
@@ -4422,6 +4438,14 @@ export type CourseAssessmentLineItemEvidence = {
    */
   counts_as_final?: boolean;
   /**
+   * **[OPTIONAL]** Whether the competency cannot be attained unless this source reaches its minimum. False when omitted.
+   */
+  required?: boolean;
+  /**
+   * **[OPTIONAL]** The percentage this source must reach to qualify, 0 to 100; the competency's threshold when omitted.
+   */
+  minimum_percentage?: number;
+  /**
    * **[READ-ONLY]** Position in the task's list, from 1.
    */
   readonly display_order?: number;
@@ -4446,6 +4470,153 @@ export type LessonRow = {
    * One entry per component, in component order; null where the lesson is not graded
    */
   cells?: Array<CourseAssessmentLineItem>;
+};
+
+/**
+ * The competencies a criterion gives evidence for, with the task defaults
+ */
+export type CriterionCompetencyLinksRequest = {
+  /**
+   * **[REQUIRED]** Every competency of this course the criterion shows; an empty list unlinks it.
+   */
+  links: Array<CriterionCompetencyLinksRequestLink>;
+};
+
+export type CriterionCompetencyLinksRequestLink = {
+  /**
+   * **[REQUIRED]** A competency of this course.
+   */
+  competency_uuid: string;
+  /**
+   * **[OPTIONAL]** Relative evidence weight a task starts with; 1 when omitted.
+   */
+  evidence_weight?: number;
+  /**
+   * **[OPTIONAL]** Whether the source is required; false when omitted.
+   */
+  required?: boolean;
+  /**
+   * **[OPTIONAL]** Source minimum, 0 to 100; omitted inherits the competency threshold.
+   */
+  minimum_percentage?: number;
+};
+
+export type ApiResponseCourseEvaluation = {
+  success?: boolean;
+  data?: CourseEvaluation;
+  message?: string;
+  error?: unknown;
+};
+
+/**
+ * A course's master rubrics, their criteria and the competencies each criterion evidences
+ */
+export type CourseEvaluation = {
+  course_uuid?: string;
+  /**
+   * Master rubrics, in competency order; a rubric linked by several competencies appears once
+   */
+  rubrics?: Array<CourseEvaluationRubric>;
+  /**
+   * Every criterion across the master rubrics, in rubric order, with its links
+   */
+  criteria?: Array<CourseEvaluationCriterion>;
+};
+
+export type CourseEvaluationCriterion = {
+  uuid?: string;
+  rubric_uuid?: string;
+  /**
+   * RC-nn within the rubric
+   */
+  code?: string;
+  name?: string;
+  description?: string;
+  observable_evidence?: string;
+  weight_percentage?: number;
+  minimum_level_order?: number;
+  display_order?: number;
+  /**
+   * The descriptor for each level, keyed by level uuid; a missing level has no descriptor yet
+   */
+  descriptors?: Array<CourseEvaluationDescriptor>;
+  /**
+   * The competencies this criterion gives evidence for, with the task defaults
+   */
+  links?: Array<CourseEvaluationLink>;
+  /**
+   * Tasks of this course that mark on this criterion
+   */
+  task_uuids?: Array<string>;
+};
+
+export type CourseEvaluationDescriptor = {
+  level_uuid?: string;
+  description?: string;
+};
+
+export type CourseEvaluationLevel = {
+  uuid?: string;
+  name?: string;
+  description?: string;
+  points?: number;
+  level_order?: number;
+  is_passing?: boolean;
+};
+
+export type CourseEvaluationLink = {
+  competency_uuid?: string;
+  competency_code?: string;
+  competency_name?: string;
+  /**
+   * Relative evidence weight a task starts with
+   */
+  evidence_weight?: number;
+  required?: boolean;
+  /**
+   * Source minimum a task starts with; null inherits the competency threshold
+   */
+  minimum_percentage?: number;
+};
+
+export type CourseEvaluationRubric = {
+  uuid?: string;
+  title?: string;
+  version_number?: number;
+  /**
+   * The family's latest version when this is not it
+   */
+  latest_version_uuid?: string;
+  /**
+   * Graded work or a published course refers to it, so its structure cannot change
+   */
+  locked?: boolean;
+  /**
+   * Competencies that link this rubric, by uuid
+   */
+  competency_uuids?: Array<string>;
+  /**
+   * Scoring levels, lowest first
+   */
+  levels?: Array<CourseEvaluationLevel>;
+  criteria?: Array<CourseEvaluationCriterion>;
+  /**
+   * Sum of the criteria's master grading weights; null when none is set
+   */
+  weight_total?: number;
+  /**
+   * Tasks of this course that mark against the rubric
+   */
+  tasks?: Array<CourseEvaluationTaskUse>;
+};
+
+export type CourseEvaluationTaskUse = {
+  line_item_uuid?: string;
+  title?: string;
+  /**
+   * Criteria of the rubric this task marks on; empty means every criterion, equally
+   */
+  criteria_uuids?: Array<string>;
 };
 
 /**
@@ -9330,6 +9501,72 @@ export type ApiResponseCourseEnrollmentFeedback = {
 };
 
 /**
+ * The criteria a task would be marked on
+ */
+export type CourseEvidencePlanRequest = {
+  /**
+   * **[REQUIRED]** The criteria, from the task's rubrics or any master rubric of the course.
+   */
+  criteria: Array<CourseAssessmentLineItemCriterion>;
+};
+
+export type ApiResponseCourseEvidencePlan = {
+  success?: boolean;
+  data?: CourseEvidencePlan;
+  message?: string;
+  error?: unknown;
+};
+
+/**
+ * The evidence rows a task would carry after choosing its criteria
+ */
+export type CourseEvidencePlan = {
+  line_item_uuid?: string;
+  /**
+   * The rubrics the task would mark against, in criterion order
+   */
+  rubric_uuids?: Array<string>;
+  /**
+   * The criteria as they would be stored, weights and minimums filled in
+   */
+  criteria?: Array<CourseAssessmentLineItemCriterion>;
+  /**
+   * Rows the task already has and keeps
+   */
+  kept?: Array<CourseAssessmentLineItemEvidence>;
+  /**
+   * Rows the criteria's default links add
+   */
+  added?: Array<CourseAssessmentLineItemEvidence>;
+  /**
+   * Rows the task has that would go, their criterion no longer chosen
+   */
+  removed?: Array<CourseAssessmentLineItemEvidence>;
+  /**
+   * The rows to save: kept then added
+   */
+  evidence?: Array<CourseAssessmentLineItemEvidence>;
+  /**
+   * Chosen criteria linked to no competency: they count for the grade only
+   */
+  unlinked_criteria?: Array<string>;
+  /**
+   * Competencies the task would give evidence for
+   */
+  competencies?: Array<CourseEvidencePlanNamed>;
+  /**
+   * Outcomes those competencies serve
+   */
+  outcomes?: Array<CourseEvidencePlanNamed>;
+};
+
+export type CourseEvidencePlanNamed = {
+  uuid?: string;
+  code?: string;
+  name?: string;
+};
+
+/**
  * What the imagined learner scores: a default percentage for every task, per-task overrides, and attendance
  */
 export type CourseAssessmentSimulationRequest = {
@@ -9415,9 +9652,17 @@ export type CourseCompetencyAttainment = {
    */
   score_percentage?: number;
   /**
-   * Distinct tasks with graded evidence for the competency.
+   * Distinct tasks whose graded evidence for the competency reaches the threshold.
    */
   qualifying_tasks?: number;
+  /**
+   * Distinct tasks with graded evidence for the competency, whether or not they reach the threshold.
+   */
+  graded_tasks?: number;
+  /**
+   * Every required source is graded at or above its minimum (true when none is required).
+   */
+  required_sources_met?: boolean;
   final_evidence_present?: boolean;
   status?: StatusEnum20;
   evidence?: Array<CourseCompetencyAttainmentEvidence>;
@@ -9431,6 +9676,14 @@ export type CourseCompetencyAttainmentEvidence = {
   criteria_name?: string;
   evidence_weight?: number;
   counts_as_final?: boolean;
+  /**
+   * The competency cannot be attained unless this source reaches its minimum.
+   */
+  required?: boolean;
+  /**
+   * The percentage this source must reach; null means the competency threshold.
+   */
+  minimum_percentage?: number;
   /**
    * The learner's result on this evidence, in percent; null until graded.
    */
@@ -20466,6 +20719,18 @@ export type RubricCriteriaWritable = {
    * **[REQUIRED]** Display order of the criteria within the rubric for consistent presentation.
    */
   display_order: number;
+  /**
+   * **[OPTIONAL]** What a learner visibly does when they meet this criterion.
+   */
+  observable_evidence?: string;
+  /**
+   * **[OPTIONAL]** The criterion's grading weight in the master rubric, in percent. A task may set its own weights.
+   */
+  weight_percentage?: number;
+  /**
+   * **[OPTIONAL]** The scoring level (its level_order) a rating must reach; null for no minimum.
+   */
+  minimum_level_order?: number;
 };
 
 /**
@@ -22035,6 +22300,10 @@ export type CourseAssessmentLineItemCriterionWritable = {
    * **[REQUIRED]** Share of the task's mark, in percent. A task's criteria add up to 100.
    */
   weight_percentage: number;
+  /**
+   * **[OPTIONAL]** The scoring level (its level_order) the rating must reach on this task; a rating below it fails the task's criterion gate. Null for no minimum.
+   */
+  minimum_level_order?: number;
 };
 
 /**
@@ -22057,6 +22326,14 @@ export type CourseAssessmentLineItemEvidenceWritable = {
    * **[OPTIONAL]** Whether this is final-assessment evidence. False when omitted.
    */
   counts_as_final?: boolean;
+  /**
+   * **[OPTIONAL]** Whether the competency cannot be attained unless this source reaches its minimum. False when omitted.
+   */
+  required?: boolean;
+  /**
+   * **[OPTIONAL]** The percentage this source must reach to qualify, 0 to 100; the competency's threshold when omitted.
+   */
+  minimum_percentage?: number;
   final?: boolean;
 };
 
@@ -23789,6 +24066,66 @@ export type ApiResponseCourseEnrollmentFeedbackWritable = {
   data?: CourseEnrollmentFeedbackWritable;
   message?: string;
   error?: unknown;
+};
+
+/**
+ * The criteria a task would be marked on
+ */
+export type CourseEvidencePlanRequestWritable = {
+  /**
+   * **[REQUIRED]** The criteria, from the task's rubrics or any master rubric of the course.
+   */
+  criteria: Array<CourseAssessmentLineItemCriterionWritable>;
+};
+
+export type ApiResponseCourseEvidencePlanWritable = {
+  success?: boolean;
+  data?: CourseEvidencePlanWritable;
+  message?: string;
+  error?: unknown;
+};
+
+/**
+ * The evidence rows a task would carry after choosing its criteria
+ */
+export type CourseEvidencePlanWritable = {
+  line_item_uuid?: string;
+  /**
+   * The rubrics the task would mark against, in criterion order
+   */
+  rubric_uuids?: Array<string>;
+  /**
+   * The criteria as they would be stored, weights and minimums filled in
+   */
+  criteria?: Array<CourseAssessmentLineItemCriterionWritable>;
+  /**
+   * Rows the task already has and keeps
+   */
+  kept?: Array<CourseAssessmentLineItemEvidenceWritable>;
+  /**
+   * Rows the criteria's default links add
+   */
+  added?: Array<CourseAssessmentLineItemEvidenceWritable>;
+  /**
+   * Rows the task has that would go, their criterion no longer chosen
+   */
+  removed?: Array<CourseAssessmentLineItemEvidenceWritable>;
+  /**
+   * The rows to save: kept then added
+   */
+  evidence?: Array<CourseAssessmentLineItemEvidenceWritable>;
+  /**
+   * Chosen criteria linked to no competency: they count for the grade only
+   */
+  unlinked_criteria?: Array<string>;
+  /**
+   * Competencies the task would give evidence for
+   */
+  competencies?: Array<CourseEvidencePlanNamed>;
+  /**
+   * Outcomes those competencies serve
+   */
+  outcomes?: Array<CourseEvidencePlanNamed>;
 };
 
 export type ApiResponseCourseCreatorWritable = {
@@ -31234,6 +31571,40 @@ export type UpdateCourseEvaluationPlanResponses = {
 
 export type UpdateCourseEvaluationPlanResponse =
   UpdateCourseEvaluationPlanResponses[keyof UpdateCourseEvaluationPlanResponses];
+
+export type ReplaceCriterionCompetencyLinksData = {
+  body: CriterionCompetencyLinksRequest;
+  path: {
+    courseUuid: string;
+    criteriaUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/criteria/{criteriaUuid}/competency-links';
+};
+
+export type ReplaceCriterionCompetencyLinksErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type ReplaceCriterionCompetencyLinksError =
+  ReplaceCriterionCompetencyLinksErrors[keyof ReplaceCriterionCompetencyLinksErrors];
+
+export type ReplaceCriterionCompetencyLinksResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseCourseEvaluation;
+};
+
+export type ReplaceCriterionCompetencyLinksResponse =
+  ReplaceCriterionCompetencyLinksResponses[keyof ReplaceCriterionCompetencyLinksResponses];
 
 export type DeleteCourseAssessmentData = {
   body?: never;
@@ -41284,6 +41655,41 @@ export type CreateLineItemResponses = {
 };
 
 export type CreateLineItemResponse = CreateLineItemResponses[keyof CreateLineItemResponses];
+
+export type PlanLineItemEvidenceData = {
+  body: CourseEvidencePlanRequestWritable;
+  path: {
+    courseUuid: string;
+    assessmentUuid: string;
+    lineItemUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/assessments/{assessmentUuid}/line-items/{lineItemUuid}/evidence-plan';
+};
+
+export type PlanLineItemEvidenceErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type PlanLineItemEvidenceError =
+  PlanLineItemEvidenceErrors[keyof PlanLineItemEvidenceErrors];
+
+export type PlanLineItemEvidenceResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseCourseEvidencePlan;
+};
+
+export type PlanLineItemEvidenceResponse =
+  PlanLineItemEvidenceResponses[keyof PlanLineItemEvidenceResponses];
 
 export type SimulateCourseAssessmentData = {
   body?: CourseAssessmentSimulationRequest;
@@ -53068,6 +53474,38 @@ export type GetEnrollmentCompetencyAttainmentResponses = {
 
 export type GetEnrollmentCompetencyAttainmentResponse =
   GetEnrollmentCompetencyAttainmentResponses[keyof GetEnrollmentCompetencyAttainmentResponses];
+
+export type GetCourseEvaluationData = {
+  body?: never;
+  path: {
+    courseUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/evaluation';
+};
+
+export type GetCourseEvaluationErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type GetCourseEvaluationError = GetCourseEvaluationErrors[keyof GetCourseEvaluationErrors];
+
+export type GetCourseEvaluationResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseCourseEvaluation;
+};
+
+export type GetCourseEvaluationResponse =
+  GetCourseEvaluationResponses[keyof GetCourseEvaluationResponses];
 
 export type GetCourseEnrollmentsData = {
   body?: never;

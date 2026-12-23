@@ -340,6 +340,7 @@ import {
   getCourseEditDiff,
   getCourseEnrollments,
   getCourseEnrollmentsForStudent,
+  getCourseEvaluation,
   getCourseEvaluationPlan,
   getCourseLearningOutcomes,
   getCourseLesson,
@@ -647,6 +648,7 @@ import {
   paymentCallback,
   paymentCallback1,
   payWithMpesa,
+  planLineItemEvidence,
   portfolio,
   publishCourse,
   publishProgram,
@@ -684,6 +686,7 @@ import {
   replaceCourseLearningOutcomes,
   replaceCoursePrerequisites,
   replaceCourseSkills,
+  replaceCriterionCompetencyLinks,
   replaceGradeBands,
   replaceLearnerSkillGoals,
   replaceMarketplaceJobRequiredSkills,
@@ -1862,9 +1865,12 @@ import type {
   GetCourseEnrollmentsForStudentError,
   GetCourseEnrollmentsForStudentResponse,
   GetCourseEnrollmentsResponse,
+  GetCourseEvaluationData,
+  GetCourseEvaluationError,
   GetCourseEvaluationPlanData,
   GetCourseEvaluationPlanError,
   GetCourseEvaluationPlanResponse,
+  GetCourseEvaluationResponse,
   GetCourseLearningOutcomesData,
   GetCourseLearningOutcomesError,
   GetCourseLearningOutcomesResponse,
@@ -2783,6 +2789,9 @@ import type {
   PayWithMpesaData,
   PayWithMpesaError,
   PayWithMpesaResponse,
+  PlanLineItemEvidenceData,
+  PlanLineItemEvidenceError,
+  PlanLineItemEvidenceResponse,
   PortfolioData,
   PortfolioError,
   PortfolioResponse,
@@ -2893,6 +2902,9 @@ import type {
   ReplaceCourseSkillsData,
   ReplaceCourseSkillsError,
   ReplaceCourseSkillsResponse,
+  ReplaceCriterionCompetencyLinksData,
+  ReplaceCriterionCompetencyLinksError,
+  ReplaceCriterionCompetencyLinksResponse,
   ReplaceGradeBandsData,
   ReplaceGradeBandsError,
   ReplaceGradeBandsResponse,
@@ -7420,6 +7432,35 @@ export const updateCourseEvaluationPlanMutation = (
   > = {
     mutationFn: async fnOptions => {
       const { data } = await updateCourseEvaluationPlan({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Set the competencies a criterion gives evidence for
+ *
+ * Replaces the criterion's links within this course: each names a competency of the course with the evidence weight, required flag and source minimum a task starts with when it picks the criterion. Tasks already set up keep their own rows. The criterion must belong to a rubric one of the course's competencies links. Course owner only; on a live, approved course the change lands on its draft.
+ */
+export const replaceCriterionCompetencyLinksMutation = (
+  options?: Partial<Options<ReplaceCriterionCompetencyLinksData>>
+): UseMutationOptions<
+  ReplaceCriterionCompetencyLinksResponse,
+  ReplaceCriterionCompetencyLinksError,
+  Options<ReplaceCriterionCompetencyLinksData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    ReplaceCriterionCompetencyLinksResponse,
+    ReplaceCriterionCompetencyLinksError,
+    Options<ReplaceCriterionCompetencyLinksData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await replaceCriterionCompetencyLinks({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -17273,6 +17314,35 @@ export const createLineItemMutation = (
   > = {
     mutationFn: async fnOptions => {
       const { data } = await createLineItem({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Plan a task's evidence from the criteria it would be marked on
+ *
+ * Nothing is stored. Returns the criteria filled in (a missing weight takes the criterion's master weight scaled to 100%, a missing minimum the master's), the evidence rows the task keeps, the rows the criteria's links add, the rows that would go, the criteria that give no competency evidence, and the competencies and outcomes the task would cover. Save the task with `rubric_uuids`, `criteria` and `evidence` from the plan to apply it. Course owner only.
+ */
+export const planLineItemEvidenceMutation = (
+  options?: Partial<Options<PlanLineItemEvidenceData>>
+): UseMutationOptions<
+  PlanLineItemEvidenceResponse,
+  PlanLineItemEvidenceError,
+  Options<PlanLineItemEvidenceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    PlanLineItemEvidenceResponse,
+    PlanLineItemEvidenceError,
+    Options<PlanLineItemEvidenceData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await planLineItemEvidence({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -30908,6 +30978,33 @@ export const getEnrollmentCompetencyAttainmentOptions = (
       return data;
     },
     queryKey: getEnrollmentCompetencyAttainmentQueryKey(options),
+  });
+
+export const getCourseEvaluationQueryKey = (options: Options<GetCourseEvaluationData>) =>
+  createQueryKey('getCourseEvaluation', options);
+
+/**
+ * Read a course's master rubrics and criterion links
+ *
+ * Every rubric a competency of the course links, with its scoring levels, criteria (code, name, observable evidence, master grading weight, minimum rating, descriptors), the competencies each criterion gives evidence for (with the task defaults: weight, required, source minimum) and the tasks that mark against it. Readable by anyone who can read the course's content.
+ */
+export const getCourseEvaluationOptions = (options: Options<GetCourseEvaluationData>) =>
+  queryOptions<
+    GetCourseEvaluationResponse,
+    GetCourseEvaluationError,
+    GetCourseEvaluationResponse,
+    ReturnType<typeof getCourseEvaluationQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getCourseEvaluation({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getCourseEvaluationQueryKey(options),
   });
 
 export const getCourseEnrollmentsQueryKey = (options: Options<GetCourseEnrollmentsData>) =>

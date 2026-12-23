@@ -1719,6 +1719,29 @@ export const RubricCriteriaSchema = {
       example: 1,
       minimum: 1,
     },
+    observable_evidence: {
+      type: 'string',
+      description: '**[OPTIONAL]** What a learner visibly does when they meet this criterion.',
+      example: 'Maintains a steady pulse through all eight bars',
+      maxLength: 1000,
+      minLength: 0,
+    },
+    weight_percentage: {
+      type: 'number',
+      description:
+        "**[OPTIONAL]** The criterion's grading weight in the master rubric, in percent. A task may set its own weights.",
+      example: 20,
+      maximum: 100,
+      minimum: 0,
+    },
+    minimum_level_order: {
+      type: 'integer',
+      format: 'int32',
+      description:
+        '**[OPTIONAL]** The scoring level (its level_order) a rating must reach; null for no minimum.',
+      example: 3,
+      minimum: 1,
+    },
     created_date: {
       type: 'string',
       format: 'date-time',
@@ -8984,6 +9007,13 @@ export const CourseAssessmentLineItemCriterionSchema = {
       maximum: 100,
       minimum: 0.01,
     },
+    minimum_level_order: {
+      type: 'integer',
+      format: 'int32',
+      description:
+        "**[OPTIONAL]** The scoring level (its level_order) the rating must reach on this task; a rating below it fails the task's criterion gate. Null for no minimum.",
+      example: 3,
+    },
     display_order: {
       type: 'integer',
       format: 'int32',
@@ -9037,6 +9067,19 @@ export const CourseAssessmentLineItemEvidenceSchema = {
     counts_as_final: {
       type: 'boolean',
       description: '**[OPTIONAL]** Whether this is final-assessment evidence. False when omitted.',
+    },
+    required: {
+      type: 'boolean',
+      description:
+        '**[OPTIONAL]** Whether the competency cannot be attained unless this source reaches its minimum. False when omitted.',
+    },
+    minimum_percentage: {
+      type: 'number',
+      description:
+        "**[OPTIONAL]** The percentage this source must reach to qualify, 0 to 100; the competency's threshold when omitted.",
+      example: 75,
+      maximum: 100,
+      minimum: 0,
     },
     display_order: {
       type: 'integer',
@@ -9098,6 +9141,313 @@ export const LessonRowSchema = {
         'One entry per component, in component order; null where the lesson is not graded',
       items: {
         $ref: '#/components/schemas/CourseAssessmentLineItem',
+      },
+    },
+  },
+} as const;
+
+export const CriterionCompetencyLinksRequestSchema = {
+  type: 'object',
+  description: 'The competencies a criterion gives evidence for, with the task defaults',
+  example: {
+    links: [
+      {
+        competency_uuid: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+        evidence_weight: 1,
+        required: false,
+      },
+    ],
+  },
+  properties: {
+    links: {
+      type: 'array',
+      description:
+        '**[REQUIRED]** Every competency of this course the criterion shows; an empty list unlinks it.',
+      items: {
+        $ref: '#/components/schemas/CriterionCompetencyLinksRequestLink',
+      },
+      maxItems: 50,
+      minItems: 0,
+    },
+  },
+  required: ['links'],
+} as const;
+
+export const CriterionCompetencyLinksRequestLinkSchema = {
+  type: 'object',
+  properties: {
+    competency_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description: '**[REQUIRED]** A competency of this course.',
+    },
+    evidence_weight: {
+      type: 'number',
+      description: '**[OPTIONAL]** Relative evidence weight a task starts with; 1 when omitted.',
+      example: 1,
+      maximum: 100,
+      minimum: 0.01,
+    },
+    required: {
+      type: 'boolean',
+      description: '**[OPTIONAL]** Whether the source is required; false when omitted.',
+    },
+    minimum_percentage: {
+      type: 'number',
+      description:
+        '**[OPTIONAL]** Source minimum, 0 to 100; omitted inherits the competency threshold.',
+      maximum: 100,
+      minimum: 0,
+    },
+  },
+  required: ['competency_uuid'],
+} as const;
+
+export const ApiResponseCourseEvaluationSchema = {
+  type: 'object',
+  properties: {
+    success: {
+      type: 'boolean',
+    },
+    data: {
+      $ref: '#/components/schemas/CourseEvaluation',
+    },
+    message: {
+      type: 'string',
+    },
+    error: {},
+  },
+} as const;
+
+export const CourseEvaluationSchema = {
+  type: 'object',
+  description:
+    "A course's master rubrics, their criteria and the competencies each criterion evidences",
+  properties: {
+    course_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    rubrics: {
+      type: 'array',
+      description:
+        'Master rubrics, in competency order; a rubric linked by several competencies appears once',
+      items: {
+        $ref: '#/components/schemas/CourseEvaluationRubric',
+      },
+    },
+    criteria: {
+      type: 'array',
+      description: 'Every criterion across the master rubrics, in rubric order, with its links',
+      items: {
+        $ref: '#/components/schemas/CourseEvaluationCriterion',
+      },
+    },
+  },
+} as const;
+
+export const CourseEvaluationCriterionSchema = {
+  type: 'object',
+  properties: {
+    uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    rubric_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    code: {
+      type: 'string',
+      description: 'RC-nn within the rubric',
+    },
+    name: {
+      type: 'string',
+    },
+    description: {
+      type: 'string',
+    },
+    observable_evidence: {
+      type: 'string',
+    },
+    weight_percentage: {
+      type: 'number',
+    },
+    minimum_level_order: {
+      type: 'integer',
+      format: 'int32',
+    },
+    display_order: {
+      type: 'integer',
+      format: 'int32',
+    },
+    descriptors: {
+      type: 'array',
+      description:
+        'The descriptor for each level, keyed by level uuid; a missing level has no descriptor yet',
+      items: {
+        $ref: '#/components/schemas/CourseEvaluationDescriptor',
+      },
+    },
+    links: {
+      type: 'array',
+      description: 'The competencies this criterion gives evidence for, with the task defaults',
+      items: {
+        $ref: '#/components/schemas/CourseEvaluationLink',
+      },
+    },
+    task_uuids: {
+      type: 'array',
+      description: 'Tasks of this course that mark on this criterion',
+      items: {
+        type: 'string',
+        format: 'uuid',
+      },
+    },
+  },
+} as const;
+
+export const CourseEvaluationDescriptorSchema = {
+  type: 'object',
+  properties: {
+    level_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    description: {
+      type: 'string',
+    },
+  },
+} as const;
+
+export const CourseEvaluationLevelSchema = {
+  type: 'object',
+  properties: {
+    uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    name: {
+      type: 'string',
+    },
+    description: {
+      type: 'string',
+    },
+    points: {
+      type: 'number',
+    },
+    level_order: {
+      type: 'integer',
+      format: 'int32',
+    },
+    is_passing: {
+      type: 'boolean',
+    },
+  },
+} as const;
+
+export const CourseEvaluationLinkSchema = {
+  type: 'object',
+  properties: {
+    competency_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    competency_code: {
+      type: 'string',
+    },
+    competency_name: {
+      type: 'string',
+    },
+    evidence_weight: {
+      type: 'number',
+      description: 'Relative evidence weight a task starts with',
+    },
+    required: {
+      type: 'boolean',
+    },
+    minimum_percentage: {
+      type: 'number',
+      description: 'Source minimum a task starts with; null inherits the competency threshold',
+    },
+  },
+} as const;
+
+export const CourseEvaluationRubricSchema = {
+  type: 'object',
+  properties: {
+    uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    title: {
+      type: 'string',
+    },
+    version_number: {
+      type: 'integer',
+      format: 'int32',
+    },
+    latest_version_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description: "The family's latest version when this is not it",
+    },
+    locked: {
+      type: 'boolean',
+      description: 'Graded work or a published course refers to it, so its structure cannot change',
+    },
+    competency_uuids: {
+      type: 'array',
+      description: 'Competencies that link this rubric, by uuid',
+      items: {
+        type: 'string',
+        format: 'uuid',
+      },
+    },
+    levels: {
+      type: 'array',
+      description: 'Scoring levels, lowest first',
+      items: {
+        $ref: '#/components/schemas/CourseEvaluationLevel',
+      },
+    },
+    criteria: {
+      type: 'array',
+      items: {
+        $ref: '#/components/schemas/CourseEvaluationCriterion',
+      },
+    },
+    weight_total: {
+      type: 'number',
+      description: "Sum of the criteria's master grading weights; null when none is set",
+    },
+    tasks: {
+      type: 'array',
+      description: 'Tasks of this course that mark against the rubric',
+      items: {
+        $ref: '#/components/schemas/CourseEvaluationTaskUse',
+      },
+    },
+  },
+} as const;
+
+export const CourseEvaluationTaskUseSchema = {
+  type: 'object',
+  properties: {
+    line_item_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    title: {
+      type: 'string',
+    },
+    criteria_uuids: {
+      type: 'array',
+      description:
+        'Criteria of the rubric this task marks on; empty means every criterion, equally',
+      items: {
+        type: 'string',
+        format: 'uuid',
       },
     },
   },
@@ -18599,6 +18949,131 @@ export const ApiResponseCourseEnrollmentFeedbackSchema = {
   },
 } as const;
 
+export const CourseEvidencePlanRequestSchema = {
+  type: 'object',
+  description: 'The criteria a task would be marked on',
+  properties: {
+    criteria: {
+      type: 'array',
+      description:
+        "**[REQUIRED]** The criteria, from the task's rubrics or any master rubric of the course.",
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentLineItemCriterion',
+      },
+      maxItems: 50,
+      minItems: 0,
+    },
+  },
+  required: ['criteria'],
+} as const;
+
+export const ApiResponseCourseEvidencePlanSchema = {
+  type: 'object',
+  properties: {
+    success: {
+      type: 'boolean',
+    },
+    data: {
+      $ref: '#/components/schemas/CourseEvidencePlan',
+    },
+    message: {
+      type: 'string',
+    },
+    error: {},
+  },
+} as const;
+
+export const CourseEvidencePlanSchema = {
+  type: 'object',
+  description: 'The evidence rows a task would carry after choosing its criteria',
+  properties: {
+    line_item_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    rubric_uuids: {
+      type: 'array',
+      description: 'The rubrics the task would mark against, in criterion order',
+      items: {
+        type: 'string',
+        format: 'uuid',
+      },
+    },
+    criteria: {
+      type: 'array',
+      description: 'The criteria as they would be stored, weights and minimums filled in',
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentLineItemCriterion',
+      },
+    },
+    kept: {
+      type: 'array',
+      description: 'Rows the task already has and keeps',
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentLineItemEvidence',
+      },
+    },
+    added: {
+      type: 'array',
+      description: "Rows the criteria's default links add",
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentLineItemEvidence',
+      },
+    },
+    removed: {
+      type: 'array',
+      description: 'Rows the task has that would go, their criterion no longer chosen',
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentLineItemEvidence',
+      },
+    },
+    evidence: {
+      type: 'array',
+      description: 'The rows to save: kept then added',
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentLineItemEvidence',
+      },
+    },
+    unlinked_criteria: {
+      type: 'array',
+      description: 'Chosen criteria linked to no competency: they count for the grade only',
+      items: {
+        type: 'string',
+      },
+    },
+    competencies: {
+      type: 'array',
+      description: 'Competencies the task would give evidence for',
+      items: {
+        $ref: '#/components/schemas/CourseEvidencePlanNamed',
+      },
+    },
+    outcomes: {
+      type: 'array',
+      description: 'Outcomes those competencies serve',
+      items: {
+        $ref: '#/components/schemas/CourseEvidencePlanNamed',
+      },
+    },
+  },
+} as const;
+
+export const CourseEvidencePlanNamedSchema = {
+  type: 'object',
+  properties: {
+    uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    code: {
+      type: 'string',
+    },
+    name: {
+      type: 'string',
+    },
+  },
+} as const;
+
 export const CourseAssessmentSimulationRequestSchema = {
   type: 'object',
   description:
@@ -18777,7 +19252,18 @@ export const CourseCompetencyAttainmentSchema = {
     qualifying_tasks: {
       type: 'integer',
       format: 'int32',
-      description: 'Distinct tasks with graded evidence for the competency.',
+      description: 'Distinct tasks whose graded evidence for the competency reaches the threshold.',
+    },
+    graded_tasks: {
+      type: 'integer',
+      format: 'int32',
+      description:
+        'Distinct tasks with graded evidence for the competency, whether or not they reach the threshold.',
+    },
+    required_sources_met: {
+      type: 'boolean',
+      description:
+        'Every required source is graded at or above its minimum (true when none is required).',
     },
     final_evidence_present: {
       type: 'boolean',
@@ -18820,6 +19306,14 @@ export const CourseCompetencyAttainmentEvidenceSchema = {
     },
     counts_as_final: {
       type: 'boolean',
+    },
+    required: {
+      type: 'boolean',
+      description: 'The competency cannot be attained unless this source reaches its minimum.',
+    },
+    minimum_percentage: {
+      type: 'number',
+      description: 'The percentage this source must reach; null means the competency threshold.',
     },
     percentage: {
       type: 'number',
@@ -37699,6 +38193,29 @@ export const RubricCriteriaWritableSchema = {
       example: 1,
       minimum: 1,
     },
+    observable_evidence: {
+      type: 'string',
+      description: '**[OPTIONAL]** What a learner visibly does when they meet this criterion.',
+      example: 'Maintains a steady pulse through all eight bars',
+      maxLength: 1000,
+      minLength: 0,
+    },
+    weight_percentage: {
+      type: 'number',
+      description:
+        "**[OPTIONAL]** The criterion's grading weight in the master rubric, in percent. A task may set its own weights.",
+      example: 20,
+      maximum: 100,
+      minimum: 0,
+    },
+    minimum_level_order: {
+      type: 'integer',
+      format: 'int32',
+      description:
+        '**[OPTIONAL]** The scoring level (its level_order) a rating must reach; null for no minimum.',
+      example: 3,
+      minimum: 1,
+    },
   },
   required: ['component_name', 'display_order', 'rubric_uuid'],
 } as const;
@@ -41281,6 +41798,13 @@ export const CourseAssessmentLineItemCriterionWritableSchema = {
       maximum: 100,
       minimum: 0.01,
     },
+    minimum_level_order: {
+      type: 'integer',
+      format: 'int32',
+      description:
+        "**[OPTIONAL]** The scoring level (its level_order) the rating must reach on this task; a rating below it fails the task's criterion gate. Null for no minimum.",
+      example: 3,
+    },
   },
   required: ['criteria_uuid', 'rubric_uuid', 'weight_percentage'],
 } as const;
@@ -41311,6 +41835,19 @@ export const CourseAssessmentLineItemEvidenceWritableSchema = {
     counts_as_final: {
       type: 'boolean',
       description: '**[OPTIONAL]** Whether this is final-assessment evidence. False when omitted.',
+    },
+    required: {
+      type: 'boolean',
+      description:
+        '**[OPTIONAL]** Whether the competency cannot be attained unless this source reaches its minimum. False when omitted.',
+    },
+    minimum_percentage: {
+      type: 'number',
+      description:
+        "**[OPTIONAL]** The percentage this source must reach to qualify, 0 to 100; the competency's threshold when omitted.",
+      example: 75,
+      maximum: 100,
+      minimum: 0,
     },
     final: {
       type: 'boolean',
@@ -44945,6 +45482,115 @@ export const ApiResponseCourseEnrollmentFeedbackWritableSchema = {
       type: 'string',
     },
     error: {},
+  },
+} as const;
+
+export const CourseEvidencePlanRequestWritableSchema = {
+  type: 'object',
+  description: 'The criteria a task would be marked on',
+  properties: {
+    criteria: {
+      type: 'array',
+      description:
+        "**[REQUIRED]** The criteria, from the task's rubrics or any master rubric of the course.",
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentLineItemCriterionWritable',
+      },
+      maxItems: 50,
+      minItems: 0,
+    },
+  },
+  required: ['criteria'],
+} as const;
+
+export const ApiResponseCourseEvidencePlanWritableSchema = {
+  type: 'object',
+  properties: {
+    success: {
+      type: 'boolean',
+    },
+    data: {
+      $ref: '#/components/schemas/CourseEvidencePlanWritable',
+    },
+    message: {
+      type: 'string',
+    },
+    error: {},
+  },
+} as const;
+
+export const CourseEvidencePlanWritableSchema = {
+  type: 'object',
+  description: 'The evidence rows a task would carry after choosing its criteria',
+  properties: {
+    line_item_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    rubric_uuids: {
+      type: 'array',
+      description: 'The rubrics the task would mark against, in criterion order',
+      items: {
+        type: 'string',
+        format: 'uuid',
+      },
+    },
+    criteria: {
+      type: 'array',
+      description: 'The criteria as they would be stored, weights and minimums filled in',
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentLineItemCriterionWritable',
+      },
+    },
+    kept: {
+      type: 'array',
+      description: 'Rows the task already has and keeps',
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentLineItemEvidenceWritable',
+      },
+    },
+    added: {
+      type: 'array',
+      description: "Rows the criteria's default links add",
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentLineItemEvidenceWritable',
+      },
+    },
+    removed: {
+      type: 'array',
+      description: 'Rows the task has that would go, their criterion no longer chosen',
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentLineItemEvidenceWritable',
+      },
+    },
+    evidence: {
+      type: 'array',
+      description: 'The rows to save: kept then added',
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentLineItemEvidenceWritable',
+      },
+    },
+    unlinked_criteria: {
+      type: 'array',
+      description: 'Chosen criteria linked to no competency: they count for the grade only',
+      items: {
+        type: 'string',
+      },
+    },
+    competencies: {
+      type: 'array',
+      description: 'Competencies the task would give evidence for',
+      items: {
+        $ref: '#/components/schemas/CourseEvidencePlanNamed',
+      },
+    },
+    outcomes: {
+      type: 'array',
+      description: 'Outcomes those competencies serve',
+      items: {
+        $ref: '#/components/schemas/CourseEvidencePlanNamed',
+      },
+    },
   },
 } as const;
 

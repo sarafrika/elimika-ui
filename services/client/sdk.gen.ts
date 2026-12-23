@@ -1677,9 +1677,12 @@ import type {
   GetCourseEnrollmentsForStudentErrors,
   GetCourseEnrollmentsForStudentResponses,
   GetCourseEnrollmentsResponses,
+  GetCourseEvaluationData,
+  GetCourseEvaluationErrors,
   GetCourseEvaluationPlanData,
   GetCourseEvaluationPlanErrors,
   GetCourseEvaluationPlanResponses,
+  GetCourseEvaluationResponses,
   GetCourseLearningOutcomesData,
   GetCourseLearningOutcomesErrors,
   GetCourseLearningOutcomesResponses,
@@ -2598,6 +2601,9 @@ import type {
   PayWithMpesaData,
   PayWithMpesaErrors,
   PayWithMpesaResponses,
+  PlanLineItemEvidenceData,
+  PlanLineItemEvidenceErrors,
+  PlanLineItemEvidenceResponses,
   PortfolioData,
   PortfolioErrors,
   PortfolioResponses,
@@ -2709,6 +2715,9 @@ import type {
   ReplaceCourseSkillsData,
   ReplaceCourseSkillsErrors,
   ReplaceCourseSkillsResponses,
+  ReplaceCriterionCompetencyLinksData,
+  ReplaceCriterionCompetencyLinksErrors,
+  ReplaceCriterionCompetencyLinksResponses,
   ReplaceGradeBandsData,
   ReplaceGradeBandsErrors,
   ReplaceGradeBandsResponses,
@@ -6468,6 +6477,31 @@ export const updateCourseEvaluationPlan = <ThrowOnError extends boolean = false>
       { scheme: 'bearer', type: 'http' },
     ],
     url: '/api/v1/courses/{courseUuid}/evaluation-plan',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Set the competencies a criterion gives evidence for
+ *
+ * Replaces the criterion's links within this course: each names a competency of the course with the evidence weight, required flag and source minimum a task starts with when it picks the criterion. Tasks already set up keep their own rows. The criterion must belong to a rubric one of the course's competencies links. Course owner only; on a live, approved course the change lands on its draft.
+ */
+export const replaceCriterionCompetencyLinks = <ThrowOnError extends boolean = false>(
+  options: Options<ReplaceCriterionCompetencyLinksData, ThrowOnError>
+) =>
+  (options.client ?? client).put<
+    ReplaceCriterionCompetencyLinksResponses,
+    ReplaceCriterionCompetencyLinksErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/criteria/{criteriaUuid}/competency-links',
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -13125,6 +13159,31 @@ export const createLineItem = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
     ],
     url: '/api/v1/courses/{courseUuid}/assessments/{assessmentUuid}/line-items',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Plan a task's evidence from the criteria it would be marked on
+ *
+ * Nothing is stored. Returns the criteria filled in (a missing weight takes the criterion's master weight scaled to 100%, a missing minimum the master's), the evidence rows the task keeps, the rows the criteria's links add, the rows that would go, the criteria that give no competency evidence, and the competencies and outcomes the task would cover. Save the task with `rubric_uuids`, `criteria` and `evidence` from the plan to apply it. Course owner only.
+ */
+export const planLineItemEvidence = <ThrowOnError extends boolean = false>(
+  options: Options<PlanLineItemEvidenceData, ThrowOnError>
+) =>
+  (options.client ?? client).post<
+    PlanLineItemEvidenceResponses,
+    PlanLineItemEvidenceErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/assessments/{assessmentUuid}/line-items/{lineItemUuid}/evidence-plan',
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -20333,6 +20392,27 @@ export const getEnrollmentCompetencyAttainment = <ThrowOnError extends boolean =
       { scheme: 'bearer', type: 'http' },
     ],
     url: '/api/v1/courses/{courseUuid}/gradebook/enrollments/{enrollmentUuid}/competencies',
+    ...options,
+  });
+
+/**
+ * Read a course's master rubrics and criterion links
+ *
+ * Every rubric a competency of the course links, with its scoring levels, criteria (code, name, observable evidence, master grading weight, minimum rating, descriptors), the competencies each criterion gives evidence for (with the task defaults: weight, required, source minimum) and the tasks that mark against it. Readable by anyone who can read the course's content.
+ */
+export const getCourseEvaluation = <ThrowOnError extends boolean = false>(
+  options: Options<GetCourseEvaluationData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    GetCourseEvaluationResponses,
+    GetCourseEvaluationErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/evaluation',
     ...options,
   });
 

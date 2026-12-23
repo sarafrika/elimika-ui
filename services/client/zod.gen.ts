@@ -728,6 +728,29 @@ export const zRubricCriteria = z
       .describe(
         '**[REQUIRED]** Display order of the criteria within the rubric for consistent presentation.'
       ),
+    observable_evidence: z
+      .string()
+      .min(0)
+      .max(1000)
+      .describe('**[OPTIONAL]** What a learner visibly does when they meet this criterion.')
+      .optional(),
+    weight_percentage: z
+      .number()
+      .gte(0)
+      .lte(100)
+      .describe(
+        "**[OPTIONAL]** The criterion's grading weight in the master rubric, in percent. A task may set its own weights."
+      )
+      .optional(),
+    minimum_level_order: z
+      .number()
+      .int()
+      .gte(1)
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .describe(
+        '**[OPTIONAL]** The scoring level (its level_order) a rating must reach; null for no minimum.'
+      )
+      .optional(),
     created_date: z
       .string()
       .datetime()
@@ -1906,6 +1929,15 @@ export const zCourseAssessmentLineItemCriterion = z
       .describe(
         "**[REQUIRED]** Share of the task's mark, in percent. A task's criteria add up to 100."
       ),
+    minimum_level_order: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .describe(
+        "**[OPTIONAL]** The scoring level (its level_order) the rating must reach on this task; a rating below it fails the task's criterion gate. Null for no minimum."
+      )
+      .optional(),
     display_order: z
       .number()
       .int()
@@ -1962,6 +1994,20 @@ export const zCourseAssessmentLineItemEvidence = z
       .boolean()
       .describe('**[OPTIONAL]** Whether this is final-assessment evidence. False when omitted.')
       .optional(),
+    required: z
+      .boolean()
+      .describe(
+        '**[OPTIONAL]** Whether the competency cannot be attained unless this source reaches its minimum. False when omitted.'
+      )
+      .optional(),
+    minimum_percentage: z
+      .number()
+      .gte(0)
+      .lte(100)
+      .describe(
+        "**[OPTIONAL]** The percentage this source must reach to qualify, 0 to 100; the competency's threshold when omitted."
+      )
+      .optional(),
     display_order: z
       .number()
       .int()
@@ -1975,6 +2021,179 @@ export const zCourseAssessmentLineItemEvidence = z
   .describe(
     "A competency the task evidences, from one of its rubric criteria or from the task's own mark, with the weight that evidence carries for the competency"
   );
+
+export const zCriterionCompetencyLinksRequestLink = z.object({
+  competency_uuid: z.string().uuid().describe('**[REQUIRED]** A competency of this course.'),
+  evidence_weight: z
+    .number()
+    .gte(0.01)
+    .lte(100)
+    .describe('**[OPTIONAL]** Relative evidence weight a task starts with; 1 when omitted.')
+    .optional(),
+  required: z
+    .boolean()
+    .describe('**[OPTIONAL]** Whether the source is required; false when omitted.')
+    .optional(),
+  minimum_percentage: z
+    .number()
+    .gte(0)
+    .lte(100)
+    .describe('**[OPTIONAL]** Source minimum, 0 to 100; omitted inherits the competency threshold.')
+    .optional(),
+});
+
+/**
+ * The competencies a criterion gives evidence for, with the task defaults
+ */
+export const zCriterionCompetencyLinksRequest = z
+  .object({
+    links: z
+      .array(zCriterionCompetencyLinksRequestLink)
+      .min(0)
+      .max(50)
+      .describe(
+        '**[REQUIRED]** Every competency of this course the criterion shows; an empty list unlinks it.'
+      ),
+  })
+  .describe('The competencies a criterion gives evidence for, with the task defaults');
+
+export const zCourseEvaluationDescriptor = z.object({
+  level_uuid: z.string().uuid().optional(),
+  description: z.string().optional(),
+});
+
+export const zCourseEvaluationLevel = z.object({
+  uuid: z.string().uuid().optional(),
+  name: z.string().optional(),
+  description: z.string().optional(),
+  points: z.number().optional(),
+  level_order: z
+    .number()
+    .int()
+    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
+  is_passing: z.boolean().optional(),
+});
+
+export const zCourseEvaluationLink = z.object({
+  competency_uuid: z.string().uuid().optional(),
+  competency_code: z.string().optional(),
+  competency_name: z.string().optional(),
+  evidence_weight: z.number().describe('Relative evidence weight a task starts with').optional(),
+  required: z.boolean().optional(),
+  minimum_percentage: z
+    .number()
+    .describe('Source minimum a task starts with; null inherits the competency threshold')
+    .optional(),
+});
+
+export const zCourseEvaluationCriterion = z.object({
+  uuid: z.string().uuid().optional(),
+  rubric_uuid: z.string().uuid().optional(),
+  code: z.string().describe('RC-nn within the rubric').optional(),
+  name: z.string().optional(),
+  description: z.string().optional(),
+  observable_evidence: z.string().optional(),
+  weight_percentage: z.number().optional(),
+  minimum_level_order: z
+    .number()
+    .int()
+    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
+  display_order: z
+    .number()
+    .int()
+    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
+  descriptors: z
+    .array(zCourseEvaluationDescriptor)
+    .describe(
+      'The descriptor for each level, keyed by level uuid; a missing level has no descriptor yet'
+    )
+    .optional(),
+  links: z
+    .array(zCourseEvaluationLink)
+    .describe('The competencies this criterion gives evidence for, with the task defaults')
+    .optional(),
+  task_uuids: z
+    .array(z.string().uuid())
+    .describe('Tasks of this course that mark on this criterion')
+    .optional(),
+});
+
+export const zCourseEvaluationTaskUse = z.object({
+  line_item_uuid: z.string().uuid().optional(),
+  title: z.string().optional(),
+  criteria_uuids: z
+    .array(z.string().uuid())
+    .describe('Criteria of the rubric this task marks on; empty means every criterion, equally')
+    .optional(),
+});
+
+export const zCourseEvaluationRubric = z.object({
+  uuid: z.string().uuid().optional(),
+  title: z.string().optional(),
+  version_number: z
+    .number()
+    .int()
+    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
+  latest_version_uuid: z
+    .string()
+    .uuid()
+    .describe("The family's latest version when this is not it")
+    .optional(),
+  locked: z
+    .boolean()
+    .describe('Graded work or a published course refers to it, so its structure cannot change')
+    .optional(),
+  competency_uuids: z
+    .array(z.string().uuid())
+    .describe('Competencies that link this rubric, by uuid')
+    .optional(),
+  levels: z.array(zCourseEvaluationLevel).describe('Scoring levels, lowest first').optional(),
+  criteria: z.array(zCourseEvaluationCriterion).optional(),
+  weight_total: z
+    .number()
+    .describe("Sum of the criteria's master grading weights; null when none is set")
+    .optional(),
+  tasks: z
+    .array(zCourseEvaluationTaskUse)
+    .describe('Tasks of this course that mark against the rubric')
+    .optional(),
+});
+
+/**
+ * A course's master rubrics, their criteria and the competencies each criterion evidences
+ */
+export const zCourseEvaluation = z
+  .object({
+    course_uuid: z.string().uuid().optional(),
+    rubrics: z
+      .array(zCourseEvaluationRubric)
+      .describe(
+        'Master rubrics, in competency order; a rubric linked by several competencies appears once'
+      )
+      .optional(),
+    criteria: z
+      .array(zCourseEvaluationCriterion)
+      .describe('Every criterion across the master rubrics, in rubric order, with its links')
+      .optional(),
+  })
+  .describe(
+    "A course's master rubrics, their criteria and the competencies each criterion evidences"
+  );
+
+export const zApiResponseCourseEvaluation = z.object({
+  success: z.boolean().optional(),
+  data: zCourseEvaluation.optional(),
+  message: z.string().optional(),
+  error: z.unknown().optional(),
+});
 
 /**
  * Learner score stored against a gradebook line item
@@ -4157,6 +4376,79 @@ export const zApiResponseCourseEnrollmentFeedback = z.object({
 });
 
 /**
+ * The criteria a task would be marked on
+ */
+export const zCourseEvidencePlanRequest = z
+  .object({
+    criteria: z
+      .array(zCourseAssessmentLineItemCriterion)
+      .min(0)
+      .max(50)
+      .describe(
+        "**[REQUIRED]** The criteria, from the task's rubrics or any master rubric of the course."
+      ),
+  })
+  .describe('The criteria a task would be marked on');
+
+export const zCourseEvidencePlanNamed = z.object({
+  uuid: z.string().uuid().optional(),
+  code: z.string().optional(),
+  name: z.string().optional(),
+});
+
+/**
+ * The evidence rows a task would carry after choosing its criteria
+ */
+export const zCourseEvidencePlan = z
+  .object({
+    line_item_uuid: z.string().uuid().optional(),
+    rubric_uuids: z
+      .array(z.string().uuid())
+      .describe('The rubrics the task would mark against, in criterion order')
+      .optional(),
+    criteria: z
+      .array(zCourseAssessmentLineItemCriterion)
+      .describe('The criteria as they would be stored, weights and minimums filled in')
+      .optional(),
+    kept: z
+      .array(zCourseAssessmentLineItemEvidence)
+      .describe('Rows the task already has and keeps')
+      .optional(),
+    added: z
+      .array(zCourseAssessmentLineItemEvidence)
+      .describe("Rows the criteria's default links add")
+      .optional(),
+    removed: z
+      .array(zCourseAssessmentLineItemEvidence)
+      .describe('Rows the task has that would go, their criterion no longer chosen')
+      .optional(),
+    evidence: z
+      .array(zCourseAssessmentLineItemEvidence)
+      .describe('The rows to save: kept then added')
+      .optional(),
+    unlinked_criteria: z
+      .array(z.string())
+      .describe('Chosen criteria linked to no competency: they count for the grade only')
+      .optional(),
+    competencies: z
+      .array(zCourseEvidencePlanNamed)
+      .describe('Competencies the task would give evidence for')
+      .optional(),
+    outcomes: z
+      .array(zCourseEvidencePlanNamed)
+      .describe('Outcomes those competencies serve')
+      .optional(),
+  })
+  .describe('The evidence rows a task would carry after choosing its criteria');
+
+export const zApiResponseCourseEvidencePlan = z.object({
+  success: z.boolean().optional(),
+  data: zCourseEvidencePlan.optional(),
+  message: z.string().optional(),
+  error: z.unknown().optional(),
+});
+
+/**
  * What the imagined learner scores: a default percentage for every task, per-task overrides, and attendance
  */
 export const zCourseAssessmentSimulationRequest = z
@@ -4211,6 +4503,14 @@ export const zCourseCompetencyAttainmentEvidence = z.object({
   criteria_name: z.string().optional(),
   evidence_weight: z.number().optional(),
   counts_as_final: z.boolean().optional(),
+  required: z
+    .boolean()
+    .describe('The competency cannot be attained unless this source reaches its minimum.')
+    .optional(),
+  minimum_percentage: z
+    .number()
+    .describe('The percentage this source must reach; null means the competency threshold.')
+    .optional(),
   percentage: z
     .number()
     .describe("The learner's result on this evidence, in percent; null until graded.")
@@ -19005,7 +19305,22 @@ export const zCourseCompetencyAttainment = z
       .int()
       .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
       .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
-      .describe('Distinct tasks with graded evidence for the competency.')
+      .describe('Distinct tasks whose graded evidence for the competency reaches the threshold.')
+      .optional(),
+    graded_tasks: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .describe(
+        'Distinct tasks with graded evidence for the competency, whether or not they reach the threshold.'
+      )
+      .optional(),
+    required_sources_met: z
+      .boolean()
+      .describe(
+        'Every required source is graded at or above its minimum (true when none is required).'
+      )
       .optional(),
     final_evidence_present: z.boolean().optional(),
     status: zStatusEnum20.optional(),
@@ -22298,6 +22613,29 @@ export const zRubricCriteriaWritable = z
       .describe(
         '**[REQUIRED]** Display order of the criteria within the rubric for consistent presentation.'
       ),
+    observable_evidence: z
+      .string()
+      .min(0)
+      .max(1000)
+      .describe('**[OPTIONAL]** What a learner visibly does when they meet this criterion.')
+      .optional(),
+    weight_percentage: z
+      .number()
+      .gte(0)
+      .lte(100)
+      .describe(
+        "**[OPTIONAL]** The criterion's grading weight in the master rubric, in percent. A task may set its own weights."
+      )
+      .optional(),
+    minimum_level_order: z
+      .number()
+      .int()
+      .gte(1)
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .describe(
+        '**[OPTIONAL]** The scoring level (its level_order) a rating must reach; null for no minimum.'
+      )
+      .optional(),
   })
   .describe('Individual assessment criteria within a rubric defining evaluation components');
 
@@ -23910,6 +24248,15 @@ export const zCourseAssessmentLineItemCriterionWritable = z
       .describe(
         "**[REQUIRED]** Share of the task's mark, in percent. A task's criteria add up to 100."
       ),
+    minimum_level_order: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .describe(
+        "**[OPTIONAL]** The scoring level (its level_order) the rating must reach on this task; a rating below it fails the task's criterion gate. Null for no minimum."
+      )
+      .optional(),
   })
   .describe("A criterion of one of the task's rubrics and its share of the task's mark");
 
@@ -23939,6 +24286,20 @@ export const zCourseAssessmentLineItemEvidenceWritable = z
     counts_as_final: z
       .boolean()
       .describe('**[OPTIONAL]** Whether this is final-assessment evidence. False when omitted.')
+      .optional(),
+    required: z
+      .boolean()
+      .describe(
+        '**[OPTIONAL]** Whether the competency cannot be attained unless this source reaches its minimum. False when omitted.'
+      )
+      .optional(),
+    minimum_percentage: z
+      .number()
+      .gte(0)
+      .lte(100)
+      .describe(
+        "**[OPTIONAL]** The percentage this source must reach to qualify, 0 to 100; the competency's threshold when omitted."
+      )
       .optional(),
     final: z.boolean().optional(),
   })
@@ -25716,6 +26077,73 @@ export const zCourseEnrollmentFeedbackWritable = z
 export const zApiResponseCourseEnrollmentFeedbackWritable = z.object({
   success: z.boolean().optional(),
   data: zCourseEnrollmentFeedbackWritable.optional(),
+  message: z.string().optional(),
+  error: z.unknown().optional(),
+});
+
+/**
+ * The criteria a task would be marked on
+ */
+export const zCourseEvidencePlanRequestWritable = z
+  .object({
+    criteria: z
+      .array(zCourseAssessmentLineItemCriterionWritable)
+      .min(0)
+      .max(50)
+      .describe(
+        "**[REQUIRED]** The criteria, from the task's rubrics or any master rubric of the course."
+      ),
+  })
+  .describe('The criteria a task would be marked on');
+
+/**
+ * The evidence rows a task would carry after choosing its criteria
+ */
+export const zCourseEvidencePlanWritable = z
+  .object({
+    line_item_uuid: z.string().uuid().optional(),
+    rubric_uuids: z
+      .array(z.string().uuid())
+      .describe('The rubrics the task would mark against, in criterion order')
+      .optional(),
+    criteria: z
+      .array(zCourseAssessmentLineItemCriterionWritable)
+      .describe('The criteria as they would be stored, weights and minimums filled in')
+      .optional(),
+    kept: z
+      .array(zCourseAssessmentLineItemEvidenceWritable)
+      .describe('Rows the task already has and keeps')
+      .optional(),
+    added: z
+      .array(zCourseAssessmentLineItemEvidenceWritable)
+      .describe("Rows the criteria's default links add")
+      .optional(),
+    removed: z
+      .array(zCourseAssessmentLineItemEvidenceWritable)
+      .describe('Rows the task has that would go, their criterion no longer chosen')
+      .optional(),
+    evidence: z
+      .array(zCourseAssessmentLineItemEvidenceWritable)
+      .describe('The rows to save: kept then added')
+      .optional(),
+    unlinked_criteria: z
+      .array(z.string())
+      .describe('Chosen criteria linked to no competency: they count for the grade only')
+      .optional(),
+    competencies: z
+      .array(zCourseEvidencePlanNamed)
+      .describe('Competencies the task would give evidence for')
+      .optional(),
+    outcomes: z
+      .array(zCourseEvidencePlanNamed)
+      .describe('Outcomes those competencies serve')
+      .optional(),
+  })
+  .describe('The evidence rows a task would carry after choosing its criteria');
+
+export const zApiResponseCourseEvidencePlanWritable = z.object({
+  success: z.boolean().optional(),
+  data: zCourseEvidencePlanWritable.optional(),
   message: z.string().optional(),
   error: z.unknown().optional(),
 });
@@ -29921,6 +30349,18 @@ export const zUpdateCourseEvaluationPlanPath = z.object({
  */
 export const zUpdateCourseEvaluationPlanResponse = zApiResponseCourseEvaluationPlan;
 
+export const zReplaceCriterionCompetencyLinksBody = zCriterionCompetencyLinksRequest;
+
+export const zReplaceCriterionCompetencyLinksPath = z.object({
+  courseUuid: z.string().uuid(),
+  criteriaUuid: z.string().uuid(),
+});
+
+/**
+ * OK
+ */
+export const zReplaceCriterionCompetencyLinksResponse = zApiResponseCourseEvaluation;
+
 export const zDeleteCourseAssessmentPath = z.object({
   courseUuid: z.string().uuid(),
   assessmentUuid: z.string().uuid(),
@@ -33042,6 +33482,19 @@ export const zCreateLineItemPath = z.object({
  * OK
  */
 export const zCreateLineItemResponse = zApiResponseCourseAssessmentLineItem;
+
+export const zPlanLineItemEvidenceBody = zCourseEvidencePlanRequestWritable;
+
+export const zPlanLineItemEvidencePath = z.object({
+  courseUuid: z.string().uuid(),
+  assessmentUuid: z.string().uuid(),
+  lineItemUuid: z.string().uuid(),
+});
+
+/**
+ * OK
+ */
+export const zPlanLineItemEvidenceResponse = zApiResponseCourseEvidencePlan;
 
 export const zSimulateCourseAssessmentBody = zCourseAssessmentSimulationRequest;
 
@@ -36765,6 +37218,15 @@ export const zGetEnrollmentCompetencyAttainmentPath = z.object({
  */
 export const zGetEnrollmentCompetencyAttainmentResponse =
   zApiResponseListCourseCompetencyAttainment;
+
+export const zGetCourseEvaluationPath = z.object({
+  courseUuid: z.string().uuid(),
+});
+
+/**
+ * OK
+ */
+export const zGetCourseEvaluationResponse = zApiResponseCourseEvaluation;
 
 export const zGetCourseEnrollmentsPath = z.object({
   courseUuid: z.string().uuid(),

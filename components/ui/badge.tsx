@@ -13,7 +13,7 @@ const badgeVariants = cva(
         success: 'border-transparent bg-success text-success-foreground [a&]:hover:bg-success/90',
         warning: 'border-transparent bg-warning text-warning-foreground [a&]:hover:bg-warning/90',
         outlineSuccess: 'border border-success text-success-foreground [a&]:hover:bg-success/90',
-        outlineWarning: 'border border-warning text-warning-foreground [a&]:hover:bg-warning/90',
+        outlineWarning: 'border border-warning text-warning [a&]:hover:bg-warning/10',
         outlineDestructive:
           'border border-destructive text-destructive-foreground [a&]:hover:bg-destructive/90',
         secondary:

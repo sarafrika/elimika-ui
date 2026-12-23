@@ -16,19 +16,16 @@ import { STALE_TIMES } from '@/lib/query-client';
 import {
   createLineItemMutation,
   deleteLineItemMutation,
+  getCourseAssessmentPreviewQueryKey,
   getCourseEvaluationPlanQueryKey,
+  getCourseEvaluationQueryKey,
   getCourseLearningOutcomesOptions,
   getLineItemsOptions,
   getLineItemsQueryKey,
-  getRubricMatrixOptions,
   updateLineItemMutation,
 } from '@/services/client/@tanstack/react-query.gen';
-import type {
-  CourseAssessment,
-  CourseAssessmentLineItem,
-  CourseAssessmentLineItemCriterion,
-} from '@/services/client/types.gen';
-import { useOutcomeRubrics } from './outcome-rubrics-picker';
+import type { CourseAssessment, CourseAssessmentLineItem } from '@/services/client/types.gen';
+import { type EvaluationRubric, useCourseEvaluation } from './course-evaluation-section';
 
 export type GradableTask = {
   kind: 'Quiz' | 'Assignment';
@@ -37,10 +34,36 @@ export type GradableTask = {
   title: string;
 };
 
-type Selection = Record<string, { rubricUuid: string; weight: string }>;
+/** A chosen criterion: its rubric, its weight in this task and the rating it must reach here. */
+type Selection = Record<string, { rubricUuid: string; weight: string; minimum: string }>;
 
 /** One piece of competency evidence being edited; `criteriaUuid` null means the task's own mark. */
-type EvidenceRow = { key: string; competencyUuid: string; criteriaUuid: string | null; weight: string; final: boolean };
+type EvidenceRow = {
+  key: string;
+  competencyUuid: string;
+  criteriaUuid: string | null;
+  weight: string;
+  final: boolean;
+  required: boolean;
+  minimum: string;
+};
+
+/**
+ * Shares 100% out among the chosen criteria in proportion to their master weights (equally when none
+ * has one), to two decimals, the last one taking the remainder.
+ */
+function shareWeights(chosen: { uuid: string; master: number | null }[]): Record<string, string> {
+  const total = chosen.reduce((sum, item) => sum + (item.master ?? 1), 0);
+  let assigned = 0;
+  return Object.fromEntries(
+    chosen.map((item, index) => {
+      const last = index === chosen.length - 1;
+      const share = last ? Math.round((100 - assigned) * 100) / 100 : Math.round(((item.master ?? 1) / (total || 1)) * 10000) / 100;
+      assigned += share;
+      return [item.uuid, String(share)];
+    })
+  );
+}
 
 const TASK_MARK = '__task__';
 
@@ -148,6 +171,8 @@ export function TaskGradingSetup({
               client.invalidateQueries({
                 queryKey: getCourseEvaluationPlanQueryKey({ path: { courseUuid } }),
               }),
+              client.invalidateQueries({ queryKey: getCourseEvaluationQueryKey({ path: { courseUuid } }) }),
+              client.invalidateQueries({ queryKey: getCourseAssessmentPreviewQueryKey({ path: { courseUuid } }) }),
             ]);
           }}
         />
@@ -171,29 +196,10 @@ function GradingForm({
   disabled?: boolean;
   onSaved: (affectedAssessmentUuids: string[]) => Promise<void>;
 }) {
-  const master = useOutcomeRubrics(courseUuid);
-  const matrixQueries = useQueries({
-    queries: master.options.slice(0, MAX_LOOKUPS).map(rubric => ({
-      ...getRubricMatrixOptions({ path: { rubricUuid: rubric.uuid } }),
-      staleTime: STALE_TIMES.entity,
-    })),
-  });
-  const rubrics = useMemo(
-    () =>
-      master.options.slice(0, MAX_LOOKUPS).map((rubric, index) => {
-        const matrix = matrixQueries[index]?.data?.data;
-        return {
-          uuid: rubric.uuid,
-          title: rubric.title,
-          competencies: rubric.competencies,
-          loading: matrixQueries[index]?.isPending ?? true,
-          criteria: (matrix?.criteria ?? []).flatMap(criterion =>
-            criterion.uuid ? [{ uuid: criterion.uuid, name: criterion.component_name ?? 'Criterion' }] : []
-          ),
-        };
-      }),
-    [master.options, matrixQueries]
-  );
+  // The master rubrics with their criteria, levels and competency links: one request for every task.
+  const master = useCourseEvaluation(courseUuid);
+  const rubrics: EvaluationRubric[] = master.rubrics;
+  const criterionOf = (uuid: string) => rubrics.flatMap(rubric => rubric.criteria).find(criterion => criterion.uuid === uuid);
 
   const [componentUuid, setComponentUuid] = useState(existing?.component.uuid ?? components[0]?.uuid ?? '');
   const [weight, setWeight] = useState(
@@ -208,7 +214,16 @@ function GradingForm({
     Object.fromEntries(
       (existing?.item.criteria ?? []).flatMap(row =>
         row.criteria_uuid && row.rubric_uuid
-          ? [[row.criteria_uuid, { rubricUuid: row.rubric_uuid, weight: String(row.weight_percentage ?? '') }]]
+          ? [
+              [
+                row.criteria_uuid,
+                {
+                  rubricUuid: row.rubric_uuid,
+                  weight: String(row.weight_percentage ?? ''),
+                  minimum: row.minimum_level_order != null ? String(row.minimum_level_order) : 'none',
+                },
+              ],
+            ]
           : []
       )
     )
@@ -230,9 +245,21 @@ function GradingForm({
     () =>
       (outcomesQuery.data?.data?.competencies ?? []).flatMap(competency =>
         competency.uuid && competency.name
-          ? [{ uuid: competency.uuid, name: competency.name, label: `${competency.code ? `${competency.code} ` : ''}${competency.name}` }]
+          ? [
+              {
+                uuid: competency.uuid,
+                name: competency.name,
+                label: `${competency.code ? `${competency.code} ` : ''}${competency.name}`,
+                threshold: competency.attainment_threshold_percentage ?? 70,
+                outcomeUuids: competency.outcome_uuids ?? [],
+              },
+            ]
           : []
       ),
+    [outcomesQuery.data]
+  );
+  const outcomeCodes = useMemo(
+    () => new Map((outcomesQuery.data?.data?.outcomes ?? []).map(outcome => [outcome.uuid ?? '', outcome.code ?? ''])),
     [outcomesQuery.data]
   );
   const [evidence, setEvidence] = useState<EvidenceRow[]>(() =>
@@ -245,6 +272,8 @@ function GradingForm({
               criteriaUuid: row.criteria_uuid ?? null,
               weight: String(row.evidence_weight ?? 1),
               final: Boolean(row.counts_as_final),
+              required: Boolean(row.required),
+              minimum: row.minimum_percentage != null ? String(row.minimum_percentage) : '',
             },
           ]
         : []
@@ -265,6 +294,9 @@ function GradingForm({
     for (const row of evidence) {
       if (!row.competencyUuid) return 'Choose a competency for every evidence row.';
       if (!(Number(row.weight) > 0)) return 'Give every evidence row a positive weight.';
+      if (row.minimum.trim() !== '' && !(Number(row.minimum) >= 0 && Number(row.minimum) <= 100)) {
+        return 'A source minimum must be between 0 and 100.';
+      }
       if (row.criteriaUuid && !sources.some(source => source.uuid === row.criteriaUuid)) {
         return 'An evidence row points at a criterion this task is no longer marked on.';
       }
@@ -282,14 +314,66 @@ function GradingForm({
   const remove = useMutation(deleteLineItemMutation());
   const saving = create.isPending || update.isPending || remove.isPending;
 
-  const toggle = (rubricUuid: string, criteriaUuid: string) =>
-    setSelection(current => {
-      if (current[criteriaUuid]) {
-        const { [criteriaUuid]: _dropped, ...rest } = current;
-        return rest;
-      }
-      return { ...current, [criteriaUuid]: { rubricUuid, weight: '' } };
-    });
+  /**
+   * Ticking a criterion shares the weights out again from the master weights, takes the master's
+   * minimum, and adds one evidence row per competency the criterion is linked to; unticking removes
+   * the rows that came from it. Rows can still be edited afterwards.
+   */
+  const toggle = (rubricUuid: string, criteriaUuid: string) => {
+    const criterion = criterionOf(criteriaUuid);
+    const adding = !selection[criteriaUuid];
+    const next: Selection = { ...selection };
+    if (adding) {
+      next[criteriaUuid] = {
+        rubricUuid,
+        weight: '',
+        minimum: criterion?.minimumLevelOrder != null ? String(criterion.minimumLevelOrder) : 'none',
+      };
+    } else {
+      delete next[criteriaUuid];
+    }
+    const shares = shareWeights(
+      Object.keys(next).map(uuid => ({ uuid, master: criterionOf(uuid)?.weightPercentage ?? null }))
+    );
+    for (const uuid of Object.keys(next)) {
+      const row = next[uuid];
+      if (row) next[uuid] = { ...row, weight: shares[uuid] ?? row.weight };
+    }
+    setSelection(next);
+    if (adding && criterion) {
+      setEvidence(current => [
+        ...current,
+        ...criterion.links
+          .filter(link => !current.some(row => row.competencyUuid === link.competencyUuid && row.criteriaUuid === criteriaUuid))
+          .map(link => ({
+            key: crypto.randomUUID(),
+            competencyUuid: link.competencyUuid,
+            criteriaUuid,
+            weight: String(link.evidenceWeight),
+            final: false,
+            required: link.required,
+            minimum: link.minimumPercentage != null ? String(link.minimumPercentage) : '',
+          })),
+      ]);
+    } else if (!adding) {
+      setEvidence(current => current.filter(row => row.criteriaUuid !== criteriaUuid));
+    }
+  };
+  // What the chosen criteria give evidence for, as the match the prototype shows while you tick.
+  const match = useMemo(() => {
+    const competencyUuids = [...new Set(evidence.map(row => row.competencyUuid).filter(Boolean))];
+    const covered = competencies.filter(competency => competencyUuids.includes(competency.uuid));
+    const outcomes = [...new Set(covered.flatMap(competency => competency.outcomeUuids))]
+      .map(uuid => outcomeCodes.get(uuid))
+      .filter(Boolean);
+    const unlinked = selected
+      .map(([uuid]) => criterionOf(uuid))
+      .filter(criterion => criterion && !evidence.some(row => row.criteriaUuid === criterion.uuid))
+      .map(criterion => criterion?.name ?? '');
+    return { covered, outcomes, unlinked };
+    // criterionOf reads `rubrics`, which is in the list.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [evidence, competencies, outcomeCodes, selected, rubrics]);
 
   const save = async () => {
     if (!component || !totalOk || !weightOk || !passMarkOk || evidenceProblem) return;
@@ -314,6 +398,7 @@ function GradingForm({
         rubric_uuid: row.rubricUuid,
         criteria_uuid: criteriaUuid,
         weight_percentage: Number(row.weight),
+        minimum_level_order: row.minimum === 'none' || row.minimum === '' ? undefined : Number(row.minimum),
         display_order: index + 1,
       })),
       evidence: evidence.map(row => ({
@@ -321,6 +406,8 @@ function GradingForm({
         criteria_uuid: row.criteriaUuid ?? undefined,
         evidence_weight: Number(row.weight),
         counts_as_final: row.final,
+        required: row.required,
+        minimum_percentage: row.minimum.trim() === '' ? undefined : Number(row.minimum),
       })),
     };
     const failed = (response: unknown) =>
@@ -466,27 +553,34 @@ function GradingForm({
               <div key={rubric.uuid} className='space-y-1'>
                 <p className='text-sm font-medium'>
                   {rubric.title}
-                  {rubric.competencies.length > 0 && (
-                    <span className='text-muted-foreground font-normal'> · {rubric.competencies.join(', ')}</span>
-                  )}
+                  <span className='text-muted-foreground font-normal'> v{rubric.versionNumber}</span>
                 </p>
-                {rubric.loading ? (
-                  <Skeleton className='h-8 w-full' />
-                ) : rubric.criteria.length === 0 ? (
+                {rubric.criteria.length === 0 ? (
                   <p className='text-muted-foreground text-xs'>This rubric has no criteria yet.</p>
                 ) : (
-                  <ul className='grid gap-1 sm:grid-cols-2'>
+                  <ul className='grid gap-1'>
                     {rubric.criteria.map(criterion => {
                       const row = selection[criterion.uuid];
                       return (
-                        <li key={criterion.uuid} className='flex items-center gap-2 rounded-md border px-2 py-1.5'>
+                        <li key={criterion.uuid} className='flex items-start gap-2 rounded-md border px-2 py-1.5'>
                           <Checkbox
+                            className='mt-0.5'
                             checked={Boolean(row)}
                             disabled={disabled || saving}
                             aria-label={`Mark ${task.title} on ${criterion.name}`}
                             onCheckedChange={() => toggle(rubric.uuid, criterion.uuid)}
                           />
-                          <span className='min-w-0 flex-1 truncate text-sm'>{criterion.name}</span>
+                          <span className='min-w-0 flex-1'>
+                            <span className='block truncate text-sm'>
+                              <span className='text-muted-foreground mr-1 font-mono text-xs'>{criterion.code}</span>
+                              {criterion.name}
+                            </span>
+                            <span className='text-muted-foreground block text-xs'>
+                              {criterion.links.length
+                                ? `Shows ${criterion.links.map(link => link.competencyName).join(', ')}`
+                                : 'No competency linked yet'}
+                            </span>
+                          </span>
                           {row && (
                             <span className='flex items-center gap-1'>
                               <Input
@@ -506,6 +600,25 @@ function GradingForm({
                                 }
                               />
                               <span className='text-muted-foreground text-xs'>%</span>
+                              <Select
+                                value={row.minimum || 'none'}
+                                disabled={disabled || saving}
+                                onValueChange={value =>
+                                  setSelection(current => ({ ...current, [criterion.uuid]: { ...row, minimum: value } }))
+                                }
+                              >
+                                <SelectTrigger className='h-7 w-24' aria-label={`Minimum rating for ${criterion.name} in ${task.title}`}>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value='none'>No min</SelectItem>
+                                  {rubric.levels.map(level => (
+                                    <SelectItem key={level.uuid} value={String(level.levelOrder)}>
+                                      At least {level.name}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
                             </span>
                           )}
                         </li>
@@ -515,6 +628,23 @@ function GradingForm({
                 )}
               </div>
             ))}
+          </div>
+        )}
+        {selected.length > 0 && (
+          <div className='bg-muted/40 rounded-md border px-3 py-2 text-xs'>
+            <p>
+              <b>Competencies:</b>{' '}
+              {match.covered.length ? match.covered.map(competency => competency.label).join(', ') : 'none yet'}
+              {' · '}
+              <b>Outcomes:</b> {match.outcomes.length ? match.outcomes.join(', ') : 'none yet'}
+            </p>
+            {match.unlinked.length > 0 && (
+              <p className='text-warning mt-1'>
+                {match.unlinked.join(', ')} count{match.unlinked.length === 1 ? 's' : ''} towards the grade but give
+                {match.unlinked.length === 1 ? 's' : ''} no competency evidence. Link {match.unlinked.length === 1 ? 'it' : 'them'} on
+                the Evaluation step if {match.unlinked.length === 1 ? 'it' : 'they'} should.
+              </p>
+            )}
           </div>
         )}
         {selected.length === 0 && (
@@ -536,7 +666,7 @@ function GradingForm({
             onClick={() =>
               setEvidence(current => [
                 ...current,
-                { key: crypto.randomUUID(), competencyUuid: competencies[0]?.uuid ?? '', criteriaUuid: null, weight: '1', final: false },
+                { key: crypto.randomUUID(), competencyUuid: competencies[0]?.uuid ?? '', criteriaUuid: null, weight: '1', final: false, required: false, minimum: '' },
               ])
             }
           >
@@ -550,12 +680,13 @@ function GradingForm({
           <p className='text-muted-foreground text-sm'>No competencies yet: add them under the learning outcomes on step 3.</p>
         ) : evidence.length === 0 ? (
           <p className='text-muted-foreground text-xs'>
-            Nothing mapped: this task counts for the course grade only, not for any competency.
+            Nothing mapped: this task counts for the course grade only, not for any competency. Ticking a
+            criterion above adds the competencies it is linked to.
           </p>
         ) : (
           <ul className='space-y-1.5'>
             {evidence.map(row => (
-              <li key={row.key} className='grid items-center gap-1.5 rounded-md border px-2 py-1.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_5.5rem_auto_auto]'>
+              <li key={row.key} className='grid items-center gap-1.5 rounded-md border px-2 py-1.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_5rem_5.5rem_auto_auto_auto]'>
                 <Select value={row.competencyUuid} disabled={disabled || saving} onValueChange={value => patchEvidence(row.key, { competencyUuid: value })}>
                   <SelectTrigger className='h-8 w-full' aria-label='Competency the evidence counts for'>
                     <SelectValue placeholder='Competency…' />
@@ -598,6 +729,29 @@ function GradingForm({
                   />
                   <span className='text-muted-foreground text-xs'>×</span>
                 </span>
+                <span className='flex items-center gap-1'>
+                  <Input
+                    type='number'
+                    min={0}
+                    max={100}
+                    className='h-8'
+                    placeholder={String(competencies.find(c => c.uuid === row.competencyUuid)?.threshold ?? '')}
+                    value={row.minimum}
+                    aria-label='Source minimum percentage; empty inherits the competency threshold'
+                    disabled={disabled || saving}
+                    onChange={event => patchEvidence(row.key, { minimum: event.target.value })}
+                  />
+                  <span className='text-muted-foreground text-xs'>%</span>
+                </span>
+                <label className='flex items-center gap-1.5 text-xs'>
+                  <Checkbox
+                    checked={row.required}
+                    disabled={disabled || saving}
+                    aria-label='Required source'
+                    onCheckedChange={checked => patchEvidence(row.key, { required: checked === true })}
+                  />
+                  Required
+                </label>
                 <label className='flex items-center gap-1.5 text-xs'>
                   <Checkbox
                     checked={row.final}

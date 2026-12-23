@@ -706,6 +706,9 @@ const RubricManager: React.FC<{ rubricUuid?: string }> = ({ rubricUuid }) => {
                 component_name: criterion.component_name,
                 description: criterion.description || '',
                 display_order: index + 1,
+                observable_evidence: criterion.observable_evidence ?? undefined,
+                weight_percentage: criterion.weight_percentage ?? undefined,
+                minimum_level_order: criterion.minimum_level_order ?? undefined,
               } satisfies CreateRubricCriterionBody,
               path: { rubricUuid: newRubricUuid },
             })
@@ -829,6 +832,9 @@ const RubricManager: React.FC<{ rubricUuid?: string }> = ({ rubricUuid }) => {
                 component_name: criterion.component_name,
                 description: criterion.description || '',
                 display_order: criterion.display_order,
+                observable_evidence: criterion.observable_evidence ?? undefined,
+                weight_percentage: criterion.weight_percentage ?? undefined,
+                minimum_level_order: criterion.minimum_level_order ?? undefined,
               };
               if (!criterion.uuid) {
                 const response = await addCriteria.mutateAsync({
@@ -927,6 +933,18 @@ const RubricManager: React.FC<{ rubricUuid?: string }> = ({ rubricUuid }) => {
   ) => {
     if (!currentRubric) return;
     setCurrentRubric({ ...currentRubric, [field]: value });
+  };
+
+  const updateCriterionField = (
+    index: number,
+    field: 'observable_evidence' | 'weight_percentage' | 'minimum_level_order',
+    value: string | number | null
+  ) => {
+    if (!currentRubric) return;
+    const criteria = [...currentRubric.criteria];
+    if (!criteria[index]) return;
+    criteria[index] = { ...criteria[index], [field]: value };
+    setCurrentRubric({ ...currentRubric, criteria });
   };
 
   const updateCriteriaName = (index: number, value: string) => {
@@ -1392,6 +1410,45 @@ const RubricManager: React.FC<{ rubricUuid?: string }> = ({ rubricUuid }) => {
                             placeholder='Criterion name'
                             rows={3}
                           />
+                          <textarea
+                            className='border-input bg-background text-foreground placeholder:text-muted-foreground focus-visible:ring-ring mt-1.5 w-full resize-none rounded-md border px-2 py-1.5 text-xs shadow-sm focus-visible:ring-1 focus-visible:outline-none'
+                            value={c.observable_evidence ?? ''}
+                            onChange={e => updateCriterionField(cIdx, 'observable_evidence', e.target.value || null)}
+                            placeholder='Observable evidence: what a learner visibly does'
+                            rows={2}
+                            aria-label={`Observable evidence for ${c.component_name || `criterion ${cIdx + 1}`}`}
+                          />
+                          <div className='mt-1.5 flex items-center gap-1.5'>
+                            <input
+                              type='number'
+                              min={0}
+                              max={100}
+                              step={0.01}
+                              className='border-input bg-background text-foreground placeholder:text-muted-foreground focus-visible:ring-ring w-20 rounded-md border px-2 py-1 text-xs shadow-sm focus-visible:ring-1 focus-visible:outline-none'
+                              value={c.weight_percentage ?? ''}
+                              onChange={e =>
+                                updateCriterionField(cIdx, 'weight_percentage', e.target.value === '' ? null : Number(e.target.value))
+                              }
+                              placeholder='Weight'
+                              aria-label={`Grading weight percent for ${c.component_name || `criterion ${cIdx + 1}`}`}
+                            />
+                            <span className='text-muted-foreground text-xs'>% · min</span>
+                            <select
+                              className='border-input bg-background text-foreground focus-visible:ring-ring rounded-md border px-1 py-1 text-xs shadow-sm focus-visible:ring-1 focus-visible:outline-none'
+                              value={c.minimum_level_order ?? ''}
+                              onChange={e =>
+                                updateCriterionField(cIdx, 'minimum_level_order', e.target.value === '' ? null : Number(e.target.value))
+                              }
+                              aria-label={`Minimum rating for ${c.component_name || `criterion ${cIdx + 1}`}`}
+                            >
+                              <option value=''>none</option>
+                              {(currentRubric.scoringLevels || []).map((level, levelIdx) => (
+                                <option key={level.uuid || levelIdx} value={level.level_order ?? levelIdx + 1}>
+                                  {level.level_order ?? levelIdx + 1} · {level.name || level.description}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
                         </td>
                         {(currentRubric.scoringLevels || []).map((scoringLevel, slIdx) => {
                           // Resolve scoring entry: prefer UUID match, fall back to position match

@@ -69,6 +69,12 @@ export type Criterion = {
   rubric_uuid: string;
   uuid: string;
   weight_suggestion?: string;
+  /** What a learner visibly does when they meet the criterion. */
+  observable_evidence?: string | null;
+  /** The criterion's grading weight in the master rubric, in percent. */
+  weight_percentage?: number | null;
+  /** The scoring level (its level_order) a rating must reach; null for no minimum. */
+  minimum_level_order?: number | null;
   scoring: CriteriaScoring[];
 };
 
@@ -223,6 +229,9 @@ export const useRubricsData = (courseCreatorUuid?: string, refetchTrigger = 0, q
         rubric_uuid: c.rubric_uuid,
         uuid: c.uuid,
         weight_suggestion: c.weight_suggestion,
+        observable_evidence: c.observable_evidence ?? null,
+        weight_percentage: c.weight_percentage ?? null,
+        minimum_level_order: c.minimum_level_order ?? null,
         scoring: criteriaScoringLevels,
       };
     });
