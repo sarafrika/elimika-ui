@@ -135,7 +135,9 @@ export function TaskGradingSetup({
           existing.item.mandatory_pass
             ? ` · must pass${existing.item.pass_mark_percentage != null ? ` ≥${existing.item.pass_mark_percentage}%` : ''}`
             : ''
-        }`
+        }${existing.item.formative ? ' · formative' : ''}${existing.item.required === false ? ' · optional' : ''}${
+          existing.item.final_assessment ? ' · final' : ''
+        }${existing.item.academic_only ? ' · academic only' : ''}`
       : 'Not graded under a component yet';
 
   return (
@@ -210,6 +212,35 @@ function GradingForm({
     existing?.item.pass_mark_percentage != null ? String(existing.item.pass_mark_percentage) : ''
   );
   const passMarkOk = passMark.trim() === '' || (Number(passMark) >= 0 && Number(passMark) <= 100);
+  // How the task counts (the studio's classification): practice or graded, required or optional, final
+  // evidence, retakes, academic only (no evidence, with a reason), cumulative (earlier outcomes, with a reason).
+  const [formative, setFormative] = useState(Boolean(existing?.item.formative));
+  const [required, setRequired] = useState(existing ? existing.item.required !== false : true);
+  const [finalAssessment, setFinalAssessment] = useState(Boolean(existing?.item.final_assessment));
+  const [allowReassessment, setAllowReassessment] = useState(existing ? existing.item.allow_reassessment !== false : true);
+  const [academicOnly, setAcademicOnly] = useState(Boolean(existing?.item.academic_only));
+  const [academicOnlyReason, setAcademicOnlyReason] = useState(existing?.item.academic_only_reason ?? '');
+  const [cumulative, setCumulative] = useState(Boolean(existing?.item.cumulative));
+  const [cumulativeReason, setCumulativeReason] = useState(existing?.item.cumulative_reason ?? '');
+  const [cumulativeOutcomes, setCumulativeOutcomes] = useState<string[]>(existing?.item.cumulative_outcome_uuids ?? []);
+  const [deliveryContext, setDeliveryContext] = useState<'independent' | 'class'>(
+    existing?.item.delivery_context === 'class' ? 'class' : 'independent'
+  );
+  const [expectedMinutes, setExpectedMinutes] = useState(
+    existing?.item.expected_minutes != null ? String(existing.item.expected_minutes) : ''
+  );
+  const minutesOk = expectedMinutes.trim() === '' || (Number(expectedMinutes) >= 1 && Number(expectedMinutes) <= 1440);
+  const classificationProblem = formative && mustPass
+    ? 'A formative task is practice only; it cannot be a must-pass task.'
+    : mustPass && !required
+      ? 'A must-pass task is required to complete the course; it cannot be optional.'
+      : academicOnly && academicOnlyReason.trim() === ''
+        ? 'Say why this task gives no competency evidence.'
+        : cumulative && (cumulativeReason.trim() === '' || cumulativeOutcomes.length === 0)
+          ? 'A cumulative task needs a reason and the earlier outcomes it assesses.'
+          : !minutesOk
+            ? 'Expected minutes must be between 1 and 1440.'
+            : null;
   const [selection, setSelection] = useState<Selection>(() =>
     Object.fromEntries(
       (existing?.item.criteria ?? []).flatMap(row =>
@@ -376,7 +407,7 @@ function GradingForm({
   }, [evidence, competencies, outcomeCodes, selected, rubrics]);
 
   const save = async () => {
-    if (!component || !totalOk || !weightOk || !passMarkOk || evidenceProblem) return;
+    if (!component || !totalOk || !weightOk || !passMarkOk || evidenceProblem || classificationProblem) return;
     const rubricUuids = [...new Set(selected.map(([, row]) => row.rubricUuid))];
     const body = {
       course_assessment_uuid: component.uuid,
@@ -394,6 +425,17 @@ function GradingForm({
       rubric_uuids: rubricUuids.length ? rubricUuids : (existing?.item.rubric_uuids ?? []),
       mandatory_pass: mustPass,
       pass_mark_percentage: passMark.trim() === '' ? undefined : Number(passMark),
+      formative,
+      required,
+      final_assessment: finalAssessment,
+      allow_reassessment: allowReassessment,
+      academic_only: academicOnly,
+      academic_only_reason: academicOnly ? academicOnlyReason.trim() : undefined,
+      cumulative,
+      cumulative_reason: cumulative ? cumulativeReason.trim() : undefined,
+      cumulative_outcome_uuids: cumulative ? cumulativeOutcomes : [],
+      delivery_context: deliveryContext,
+      expected_minutes: expectedMinutes.trim() === '' ? undefined : Number(expectedMinutes),
       criteria: selected.map(([criteriaUuid, row], index) => ({
         rubric_uuid: row.rubricUuid,
         criteria_uuid: criteriaUuid,
@@ -401,7 +443,7 @@ function GradingForm({
         minimum_level_order: row.minimum === 'none' || row.minimum === '' ? undefined : Number(row.minimum),
         display_order: index + 1,
       })),
-      evidence: evidence.map(row => ({
+      evidence: (academicOnly ? [] : evidence).map(row => ({
         competency_uuid: row.competencyUuid,
         criteria_uuid: row.criteriaUuid ?? undefined,
         evidence_weight: Number(row.weight),
@@ -530,6 +572,170 @@ function GradingForm({
             Below the pass mark the course policy decides: block the result, or count the task as zero.
           </p>
         )}
+      </div>
+
+      <div className='space-y-2 rounded-md border p-3'>
+        <p className='text-muted-foreground text-xs font-medium'>How it counts</p>
+        <div className='grid gap-x-6 gap-y-2 sm:grid-cols-2'>
+          <label className='flex items-start gap-2 text-sm'>
+            <Checkbox
+              className='mt-0.5'
+              checked={formative}
+              disabled={disabled || saving}
+              aria-label={`${task.title} is formative`}
+              onCheckedChange={checked => setFormative(checked === true)}
+            />
+            <span>
+              Formative (practice only)
+              <span className='text-muted-foreground block text-xs'>No weight; no part in the grade or in progress.</span>
+            </span>
+          </label>
+          <label className='flex items-start gap-2 text-sm'>
+            <Checkbox
+              className='mt-0.5'
+              checked={required}
+              disabled={disabled || saving}
+              aria-label={`${task.title} is required`}
+              onCheckedChange={checked => setRequired(checked === true)}
+            />
+            <span>
+              Required to complete the course
+              <span className='text-muted-foreground block text-xs'>Optional work with no score follows the policy: left out, or zero.</span>
+            </span>
+          </label>
+          <label className='flex items-start gap-2 text-sm'>
+            <Checkbox
+              className='mt-0.5'
+              checked={finalAssessment}
+              disabled={disabled || saving}
+              aria-label={`${task.title} is a final assessment`}
+              onCheckedChange={checked => setFinalAssessment(checked === true)}
+            />
+            <span>
+              Final assessment
+              <span className='text-muted-foreground block text-xs'>Every piece of evidence it gives counts as final evidence.</span>
+            </span>
+          </label>
+          <label className='flex items-start gap-2 text-sm'>
+            <Checkbox
+              className='mt-0.5'
+              checked={allowReassessment}
+              disabled={disabled || saving}
+              aria-label={`${task.title} may be retaken`}
+              onCheckedChange={checked => setAllowReassessment(checked === true)}
+            />
+            <span>
+              May be retaken
+              <span className='text-muted-foreground block text-xs'>Unticked, a second grade is refused.</span>
+            </span>
+          </label>
+          <label className='flex items-start gap-2 text-sm'>
+            <Checkbox
+              className='mt-0.5'
+              checked={academicOnly}
+              disabled={disabled || saving}
+              aria-label={`${task.title} is academic only`}
+              onCheckedChange={checked => setAcademicOnly(checked === true)}
+            />
+            <span>
+              Academic only
+              <span className='text-muted-foreground block text-xs'>Counts for the grade; gives no competency evidence.</span>
+            </span>
+          </label>
+          <label className='flex items-start gap-2 text-sm'>
+            <Checkbox
+              className='mt-0.5'
+              checked={cumulative}
+              disabled={disabled || saving}
+              aria-label={`${task.title} is cumulative`}
+              onCheckedChange={checked => setCumulative(checked === true)}
+            />
+            <span>
+              Cumulative
+              <span className='text-muted-foreground block text-xs'>Also assesses outcomes of earlier lessons.</span>
+            </span>
+          </label>
+        </div>
+        {academicOnly && (
+          <Input
+            className='h-8'
+            placeholder='Why this task gives no competency evidence'
+            value={academicOnlyReason}
+            aria-label={`Why ${task.title} is academic only`}
+            disabled={disabled || saving}
+            onChange={event => setAcademicOnlyReason(event.target.value)}
+          />
+        )}
+        {cumulative && (
+          <div className='space-y-2'>
+            <Input
+              className='h-8'
+              placeholder='Why this task reaches back to earlier lessons'
+              value={cumulativeReason}
+              aria-label={`Why ${task.title} is cumulative`}
+              disabled={disabled || saving}
+              onChange={event => setCumulativeReason(event.target.value)}
+            />
+            <div className='flex flex-wrap gap-x-4 gap-y-1'>
+              {(outcomesQuery.data?.data?.outcomes ?? []).flatMap(outcome =>
+                outcome.uuid
+                  ? [
+                      <label key={outcome.uuid} className='flex items-center gap-2 text-xs'>
+                        <Checkbox
+                          checked={cumulativeOutcomes.includes(outcome.uuid)}
+                          disabled={disabled || saving}
+                          aria-label={`${task.title} assesses ${outcome.code ?? 'outcome'}`}
+                          onCheckedChange={checked =>
+                            setCumulativeOutcomes(current =>
+                              checked === true
+                                ? [...new Set([...current, outcome.uuid as string])]
+                                : current.filter(uuid => uuid !== outcome.uuid)
+                            )
+                          }
+                        />
+                        <span className='font-mono'>{outcome.code}</span>
+                        <span className='text-muted-foreground max-w-64 truncate'>{outcome.description}</span>
+                      </label>,
+                    ]
+                  : []
+              )}
+              {(outcomesQuery.data?.data?.outcomes ?? []).length === 0 && (
+                <p className='text-muted-foreground text-xs'>No outcomes yet; add them in the Outcomes step.</p>
+              )}
+            </div>
+          </div>
+        )}
+        <div className='flex flex-wrap items-end gap-3'>
+          <div className='space-y-1'>
+            <p className='text-muted-foreground text-xs font-medium'>Where it happens</p>
+            <Select value={deliveryContext} onValueChange={value => setDeliveryContext(value === 'class' ? 'class' : 'independent')}>
+              <SelectTrigger className='h-8 w-56' aria-label={`Where ${task.title} happens`} disabled={disabled || saving}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='independent'>Independent (learner's own time)</SelectItem>
+                <SelectItem value='class'>In class (a planned session)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className='space-y-1'>
+            <p className='text-muted-foreground text-xs font-medium'>Expected minutes</p>
+            <Input
+              type='number'
+              min={1}
+              max={1440}
+              step={1}
+              className='h-8 w-28'
+              placeholder='e.g. 45'
+              value={expectedMinutes}
+              aria-label={`Expected minutes for ${task.title}`}
+              aria-invalid={!minutesOk}
+              disabled={disabled || saving}
+              onChange={event => setExpectedMinutes(event.target.value)}
+            />
+          </div>
+        </div>
+        {classificationProblem && <p className='text-destructive text-xs'>{classificationProblem}</p>}
       </div>
 
       <div className='space-y-2'>
@@ -783,7 +989,7 @@ function GradingForm({
         {!weightOk && <p className='text-destructive text-xs'>Give the task a weight between 0 and 100.</p>}
         {!passMarkOk && <p className='text-destructive text-xs'>The task pass mark must be between 0 and 100.</p>}
         {evidenceProblem && <p className='text-destructive text-xs'>{evidenceProblem}</p>}
-        <Button type='button' size='sm' disabled={disabled || saving || !component || !totalOk || !weightOk || !passMarkOk || Boolean(evidenceProblem)} onClick={() => void save()}>
+        <Button type='button' size='sm' disabled={disabled || saving || !component || !totalOk || !weightOk || !passMarkOk || Boolean(evidenceProblem) || Boolean(classificationProblem)} onClick={() => void save()}>
           {saving ? <Spinner /> : null}
           Save grading
         </Button>
