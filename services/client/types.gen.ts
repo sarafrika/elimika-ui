@@ -4364,6 +4364,41 @@ export type CourseAssessmentLineItem = {
    * **[OPTIONAL]** Whether the learner must reach the pass mark on this task. What a failure does (block the course result, or count as zero) is the course policy's `mandatory_task_failure`.
    */
   mandatory_pass?: boolean;
+  /**
+   * **[OPTIONAL]** Formative: practice only, no weight in the component and no part in the grade. False when omitted.
+   */
+  formative?: boolean;
+  /**
+   * **[OPTIONAL]** Required to complete the course. True when omitted; an optional task with no score follows the optional-work rule.
+   */
+  required?: boolean;
+  /**
+   * **[OPTIONAL]** Counts as final-assessment evidence for every competency it feeds. False when omitted.
+   */
+  final_assessment?: boolean;
+  /**
+   * **[OPTIONAL]** The learner may retake it. True when omitted; the component and the policy may still refuse.
+   */
+  allow_reassessment?: boolean;
+  /**
+   * **[OPTIONAL]** Academic only: gives no competency evidence (evidence rows are refused). Needs a reason.
+   */
+  academic_only?: boolean;
+  academic_only_reason?: string;
+  /**
+   * **[OPTIONAL]** Cumulative: also assesses outcomes of earlier lessons. Needs a reason and the outcomes.
+   */
+  cumulative?: boolean;
+  cumulative_reason?: string;
+  /**
+   * **[OPTIONAL]** Outcomes of earlier lessons a cumulative task assesses.
+   */
+  cumulative_outcome_uuids?: Array<string>;
+  delivery_context?: DeliveryContextEnum;
+  /**
+   * **[OPTIONAL]** Minutes the task is expected to take, 1 to 1440.
+   */
+  expected_minutes?: number;
   readonly created_date?: Date;
   readonly created_by?: string;
   readonly updated_date?: Date;
@@ -4669,6 +4704,24 @@ export type CourseAssessment = {
    */
   rubric_uuids?: Array<string>;
   /**
+   * **[OPTIONAL]** The component's own pass mark, in percent; the course pass mark when omitted.
+   */
+  pass_mark_percentage?: number;
+  /**
+   * **[OPTIONAL]** The component must reach its pass mark or the course result is a mandatory fail. False when omitted.
+   */
+  must_pass?: boolean;
+  /**
+   * **[OPTIONAL]** Whether tasks in this component may be retaken. True when omitted.
+   */
+  allow_reassessment?: boolean;
+  missing_work?: MissingWorkEnum;
+  optional_work?: OptionalWorkEnum;
+  /**
+   * **[OPTIONAL]** Whether a moderator may exempt a learner from a task of this component. True when omitted.
+   */
+  can_be_exempted?: boolean;
+  /**
    * **[READ-ONLY]** Timestamp when the assessment was created. Automatically set by the system.
    */
   readonly created_date?: Date;
@@ -4839,6 +4892,9 @@ export type CourseAssessmentPolicy = {
    * A reassessment's percentage is capped here; 100 (default) for no cap.
    */
   reassessment_cap_percentage?: number;
+  missing_required_task?: MissingWorkEnum;
+  optional_task_without_score?: OptionalWorkEnum;
+  mandatory_criterion_failure?: MandatoryTaskFailureEnum;
   /**
    * **[READ-ONLY]** Whether the course has saved a policy; false means the defaults apply.
    */
@@ -16197,9 +16253,11 @@ export type CourseAssessmentPreviewComponent = {
   uuid?: string;
   title?: string;
   weight_percentage?: number;
-  aggregation_strategy?: AggregationStrategyEnum;
+  aggregation_strategy?: AggregationStrategyEnum2;
   is_required?: boolean;
   attendance?: boolean;
+  must_pass?: boolean;
+  pass_mark_percentage?: number;
   tasks?: Array<CourseAssessmentPreviewTask>;
   /**
    * Sum of the tasks' weights under a weighted-average component; null otherwise.
@@ -16250,6 +16308,17 @@ export type CourseAssessmentPreviewTask = {
   evidence?: number;
   mandatory_pass?: boolean;
   pass_mark_percentage?: number;
+  /**
+   * Practice only: no weight, no part in the grade
+   */
+  formative?: boolean;
+  required?: boolean;
+  final_assessment?: boolean;
+  academic_only?: boolean;
+  /**
+   * Share of the course score: component weight × task share within it
+   */
+  course_contribution_percentage?: number;
 };
 
 export type ApiResponseListLesson = {
@@ -19168,6 +19237,16 @@ export const ItemTypeEnum2 = {
 export type ItemTypeEnum2 = (typeof ItemTypeEnum2)[keyof typeof ItemTypeEnum2];
 
 /**
+ * **[OPTIONAL]** independent (the learner submits in their own time) or class (happens in a planned session). Independent when omitted.
+ */
+export const DeliveryContextEnum = { INDEPENDENT: 'independent', CLASS: 'class' } as const;
+
+/**
+ * **[OPTIONAL]** independent (the learner submits in their own time) or class (happens in a planned session). Independent when omitted.
+ */
+export type DeliveryContextEnum = (typeof DeliveryContextEnum)[keyof typeof DeliveryContextEnum];
+
+/**
  * **[OPTIONAL]** Strategy used to aggregate gradebook line items for this assessment component.
  */
 export const AggregationStrategyEnum = {
@@ -19180,6 +19259,34 @@ export const AggregationStrategyEnum = {
  */
 export type AggregationStrategyEnum =
   (typeof AggregationStrategyEnum)[keyof typeof AggregationStrategyEnum];
+
+/**
+ * **[OPTIONAL]** A required task with no score: inherit (the policy), hold_incomplete or score_zero.
+ */
+export const MissingWorkEnum = {
+  INHERIT: 'inherit',
+  HOLD_INCOMPLETE: 'hold_incomplete',
+  SCORE_ZERO: 'score_zero',
+} as const;
+
+/**
+ * **[OPTIONAL]** A required task with no score: inherit (the policy), hold_incomplete or score_zero.
+ */
+export type MissingWorkEnum = (typeof MissingWorkEnum)[keyof typeof MissingWorkEnum];
+
+/**
+ * **[OPTIONAL]** An optional task with no score: inherit (the policy), leave_out or score_zero.
+ */
+export const OptionalWorkEnum = {
+  INHERIT: 'inherit',
+  LEAVE_OUT: 'leave_out',
+  SCORE_ZERO: 'score_zero',
+} as const;
+
+/**
+ * **[OPTIONAL]** An optional task with no score: inherit (the policy), leave_out or score_zero.
+ */
+export type OptionalWorkEnum = (typeof OptionalWorkEnum)[keyof typeof OptionalWorkEnum];
 
 /**
  * Send pending to save an incomplete draft that does not count yet; completed (default) submits it.
@@ -20274,6 +20381,15 @@ export const AvailabilityEnum = {
  * How easy the class is to get into. FULL: no seats left (listed, but not counted in open_class_count or price_from, and sorted last). FEW_LEFT: at most max(5, 20% of capacity) seats left. OPEN: otherwise, or when capacity is unknown. Seat counts are never published.
  */
 export type AvailabilityEnum = (typeof AvailabilityEnum)[keyof typeof AvailabilityEnum];
+
+export const AggregationStrategyEnum2 = {
+  POINTS_SUM: 'points_sum',
+  WEIGHTED_AVERAGE: 'weighted_average',
+  EQUAL: 'equal',
+} as const;
+
+export type AggregationStrategyEnum2 =
+  (typeof AggregationStrategyEnum2)[keyof typeof AggregationStrategyEnum2];
 
 /**
  * READY with data; NO_PROGRAMME or PROGRAMME_CHOICE_REQUIRED with empty skills and learners
@@ -22282,6 +22398,41 @@ export type CourseAssessmentLineItemWritable = {
    * **[OPTIONAL]** Whether the learner must reach the pass mark on this task. What a failure does (block the course result, or count as zero) is the course policy's `mandatory_task_failure`.
    */
   mandatory_pass?: boolean;
+  /**
+   * **[OPTIONAL]** Formative: practice only, no weight in the component and no part in the grade. False when omitted.
+   */
+  formative?: boolean;
+  /**
+   * **[OPTIONAL]** Required to complete the course. True when omitted; an optional task with no score follows the optional-work rule.
+   */
+  required?: boolean;
+  /**
+   * **[OPTIONAL]** Counts as final-assessment evidence for every competency it feeds. False when omitted.
+   */
+  final_assessment?: boolean;
+  /**
+   * **[OPTIONAL]** The learner may retake it. True when omitted; the component and the policy may still refuse.
+   */
+  allow_reassessment?: boolean;
+  /**
+   * **[OPTIONAL]** Academic only: gives no competency evidence (evidence rows are refused). Needs a reason.
+   */
+  academic_only?: boolean;
+  academic_only_reason?: string;
+  /**
+   * **[OPTIONAL]** Cumulative: also assesses outcomes of earlier lessons. Needs a reason and the outcomes.
+   */
+  cumulative?: boolean;
+  cumulative_reason?: string;
+  /**
+   * **[OPTIONAL]** Outcomes of earlier lessons a cumulative task assesses.
+   */
+  cumulative_outcome_uuids?: Array<string>;
+  delivery_context?: DeliveryContextEnum;
+  /**
+   * **[OPTIONAL]** Minutes the task is expected to take, 1 to 1440.
+   */
+  expected_minutes?: number;
 };
 
 /**
@@ -22402,6 +22553,24 @@ export type CourseAssessmentWritable = {
    * **[OPTIONAL]** Rubrics every piece of work in this component is marked against, in marking order. The line item score is the sum of points across all of them over the sum of their maximums. An empty list removes all rubrics; omit it to leave them unchanged on update.
    */
   rubric_uuids?: Array<string>;
+  /**
+   * **[OPTIONAL]** The component's own pass mark, in percent; the course pass mark when omitted.
+   */
+  pass_mark_percentage?: number;
+  /**
+   * **[OPTIONAL]** The component must reach its pass mark or the course result is a mandatory fail. False when omitted.
+   */
+  must_pass?: boolean;
+  /**
+   * **[OPTIONAL]** Whether tasks in this component may be retaken. True when omitted.
+   */
+  allow_reassessment?: boolean;
+  missing_work?: MissingWorkEnum;
+  optional_work?: OptionalWorkEnum;
+  /**
+   * **[OPTIONAL]** Whether a moderator may exempt a learner from a task of this component. True when omitted.
+   */
+  can_be_exempted?: boolean;
 };
 
 export type ApiResponseCourseAssessmentWritable = {
@@ -22510,6 +22679,9 @@ export type CourseAssessmentPolicyWritable = {
    * A reassessment's percentage is capped here; 100 (default) for no cap.
    */
   reassessment_cap_percentage?: number;
+  missing_required_task?: MissingWorkEnum;
+  optional_task_without_score?: OptionalWorkEnum;
+  mandatory_criterion_failure?: MandatoryTaskFailureEnum;
 };
 
 export type ApiResponseCourseAssessmentPolicyWritable = {

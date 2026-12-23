@@ -25,6 +25,9 @@ type Draft = {
   maxAttempts: string;
   selectedAttempt: NonNullable<CourseAssessmentPolicy['selected_attempt']>;
   reassessmentCap: string;
+  missingRequiredTask: 'hold_incomplete' | 'score_zero';
+  optionalTaskWithoutScore: 'leave_out' | 'score_zero';
+  mandatoryCriterionFailure: NonNullable<CourseAssessmentPolicy['mandatory_criterion_failure']>;
 };
 
 const toDraft = (policy: CourseAssessmentPolicy | undefined): Draft => ({
@@ -35,6 +38,9 @@ const toDraft = (policy: CourseAssessmentPolicy | undefined): Draft => ({
   maxAttempts: policy?.max_attempts != null ? String(policy.max_attempts) : '',
   selectedAttempt: policy?.selected_attempt ?? 'latest',
   reassessmentCap: policy?.reassessment_cap_percentage != null ? String(policy.reassessment_cap_percentage) : '100',
+  missingRequiredTask: policy?.missing_required_task === 'score_zero' ? 'score_zero' : 'hold_incomplete',
+  optionalTaskWithoutScore: policy?.optional_task_without_score === 'score_zero' ? 'score_zero' : 'leave_out',
+  mandatoryCriterionFailure: policy?.mandatory_criterion_failure ?? 'block_completion',
 });
 
 const percent = (value: string) => {
@@ -94,6 +100,9 @@ export function CourseAssessmentPolicyForm({ courseUuid }: { courseUuid: string 
           max_attempts: attempts ?? undefined,
           selected_attempt: draft.selectedAttempt,
           reassessment_cap_percentage: cap ?? 100,
+          missing_required_task: draft.missingRequiredTask,
+          optional_task_without_score: draft.optionalTaskWithoutScore,
+          mandatory_criterion_failure: draft.mandatoryCriterionFailure,
         },
       });
       if (response.error || response.success === false) {
@@ -169,6 +178,63 @@ export function CourseAssessmentPolicyForm({ courseUuid }: { courseUuid: string 
               <SelectItem value='zero_task'>Count the task as zero and let the grade decide</SelectItem>
             </SelectContent>
           </Select>
+        </div>
+      </section>
+
+      <section className='space-y-3'>
+        <div>
+          <h3 className='text-sm font-semibold'>Missing work and criterion minimums</h3>
+          <p className='text-muted-foreground text-sm'>
+            A component may override the first two in the Assessment structure step. A must-pass task is never counted as zero.
+          </p>
+        </div>
+        <div className='grid gap-3 sm:grid-cols-3'>
+          <div className='space-y-1.5'>
+            <Label>Required task with no score</Label>
+            <Select
+              value={draft.missingRequiredTask}
+              onValueChange={value => patch({ missingRequiredTask: value as Draft['missingRequiredTask'] })}
+            >
+              <SelectTrigger aria-label='Missing required task rule'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='hold_incomplete'>Hold the result as incomplete</SelectItem>
+                <SelectItem value='score_zero'>Count it as zero</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className='space-y-1.5'>
+            <Label>Optional task with no score</Label>
+            <Select
+              value={draft.optionalTaskWithoutScore}
+              onValueChange={value => patch({ optionalTaskWithoutScore: value as Draft['optionalTaskWithoutScore'] })}
+            >
+              <SelectTrigger aria-label='Optional task without score rule'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='leave_out'>Leave it out of the total</SelectItem>
+                <SelectItem value='score_zero'>Count it as zero</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className='space-y-1.5'>
+            <Label>Rating below a criterion minimum</Label>
+            <Select
+              value={draft.mandatoryCriterionFailure}
+              onValueChange={value => patch({ mandatoryCriterionFailure: value as Draft['mandatoryCriterionFailure'] })}
+            >
+              <SelectTrigger aria-label='Criterion minimum failure rule'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='block_completion'>Block the course result (learner fails)</SelectItem>
+                <SelectItem value='zero_task'>Count the task as zero and let the grade decide</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className='text-muted-foreground text-xs'>Minimums are set per criterion in a task&apos;s Grading panel, or on the master rubric.</p>
+          </div>
         </div>
       </section>
 

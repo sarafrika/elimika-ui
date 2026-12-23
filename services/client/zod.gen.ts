@@ -10,6 +10,7 @@ import {
   ActionEnum,
   ActivityTypeEnum,
   AggregationStrategyEnum,
+  AggregationStrategyEnum2,
   ApplicantTypeEnum,
   ApplicationStatusEnum,
   ApplicationTypeEnum,
@@ -26,6 +27,7 @@ import {
   ContentTypeEnum,
   CredentialTypeEnum,
   DecisionEnum,
+  DeliveryContextEnum,
   DistanceBandEnum,
   DomainEnum,
   DomainNameEnum,
@@ -64,8 +66,10 @@ import {
   MembershipPreferenceEnum,
   MembershipStatusEnum,
   MethodTypeEnum,
+  MissingWorkEnum,
   ModeEnum,
   NodeTypeEnum,
+  OptionalWorkEnum,
   OrganisationTypeEnum,
   OrganisationTypeEnum2,
   OwnerTypeEnum,
@@ -7941,6 +7945,14 @@ export const zCourseAssessmentPreviewTask = z.object({
     .optional(),
   mandatory_pass: z.boolean().optional(),
   pass_mark_percentage: z.number().optional(),
+  formative: z.boolean().describe('Practice only: no weight, no part in the grade').optional(),
+  required: z.boolean().optional(),
+  final_assessment: z.boolean().optional(),
+  academic_only: z.boolean().optional(),
+  course_contribution_percentage: z
+    .number()
+    .describe('Share of the course score: component weight × task share within it')
+    .optional(),
 });
 
 export const zPagedDtoCourseCreator = z.object({
@@ -15710,6 +15722,47 @@ export const zApiResponsePagedDtoLessonPracticeActivity = z.object({
 export const zItemTypeEnum2 = z.nativeEnum(ItemTypeEnum2);
 
 /**
+ * One grade given to a learner on a gradebook line item, oldest first
+ */
+export const zCourseAssessmentGradeRevision = z
+  .object({
+    uuid: z.string().uuid().optional(),
+    line_item_uuid: z.string().uuid().optional(),
+    enrollment_uuid: z.string().uuid().optional(),
+    revision_number: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .optional(),
+    item_type: zItemTypeEnum2.optional(),
+    score: z.number().optional(),
+    max_score: z.number().optional(),
+    percentage: z.number().optional(),
+    comments: z.string().optional(),
+    criteria: z.array(zCriterionDto).optional(),
+    graded_at: z.string().datetime().optional(),
+    graded_by_uuid: z.string().uuid().optional(),
+  })
+  .describe('One grade given to a learner on a gradebook line item, oldest first');
+
+export const zApiResponseListCourseAssessmentGradeRevision = z.object({
+  success: z.boolean().optional(),
+  data: z.array(zCourseAssessmentGradeRevision).optional(),
+  message: z.string().optional(),
+  error: z.unknown().optional(),
+});
+
+/**
+ * **[OPTIONAL]** independent (the learner submits in their own time) or class (happens in a planned session). Independent when omitted.
+ */
+export const zDeliveryContextEnum = z
+  .nativeEnum(DeliveryContextEnum)
+  .describe(
+    '**[OPTIONAL]** independent (the learner submits in their own time) or class (happens in a planned session). Independent when omitted.'
+  );
+
+/**
  * Gradebook line item nested under a weighted course assessment component
  */
 export const zCourseAssessmentLineItem = z
@@ -15780,6 +15833,58 @@ export const zCourseAssessmentLineItem = z
         "**[OPTIONAL]** Whether the learner must reach the pass mark on this task. What a failure does (block the course result, or count as zero) is the course policy's `mandatory_task_failure`."
       )
       .optional(),
+    formative: z
+      .boolean()
+      .describe(
+        '**[OPTIONAL]** Formative: practice only, no weight in the component and no part in the grade. False when omitted.'
+      )
+      .optional(),
+    required: z
+      .boolean()
+      .describe(
+        '**[OPTIONAL]** Required to complete the course. True when omitted; an optional task with no score follows the optional-work rule.'
+      )
+      .optional(),
+    final_assessment: z
+      .boolean()
+      .describe(
+        '**[OPTIONAL]** Counts as final-assessment evidence for every competency it feeds. False when omitted.'
+      )
+      .optional(),
+    allow_reassessment: z
+      .boolean()
+      .describe(
+        '**[OPTIONAL]** The learner may retake it. True when omitted; the component and the policy may still refuse.'
+      )
+      .optional(),
+    academic_only: z
+      .boolean()
+      .describe(
+        '**[OPTIONAL]** Academic only: gives no competency evidence (evidence rows are refused). Needs a reason.'
+      )
+      .optional(),
+    academic_only_reason: z.string().min(0).max(1000).optional(),
+    cumulative: z
+      .boolean()
+      .describe(
+        '**[OPTIONAL]** Cumulative: also assesses outcomes of earlier lessons. Needs a reason and the outcomes.'
+      )
+      .optional(),
+    cumulative_reason: z.string().min(0).max(1000).optional(),
+    cumulative_outcome_uuids: z
+      .array(z.string().uuid())
+      .min(0)
+      .max(50)
+      .describe('**[OPTIONAL]** Outcomes of earlier lessons a cumulative task assesses.')
+      .optional(),
+    delivery_context: zDeliveryContextEnum.optional(),
+    expected_minutes: z
+      .number()
+      .int()
+      .gte(1)
+      .lte(1440)
+      .describe('**[OPTIONAL]** Minutes the task is expected to take, 1 to 1440.')
+      .optional(),
     created_date: z.string().datetime().readonly().optional(),
     created_by: z.string().readonly().optional(),
     updated_date: z.string().datetime().readonly().optional(),
@@ -15844,44 +15949,30 @@ export const zApiResponseListCourseAssessmentLineItem = z.object({
 });
 
 /**
- * One grade given to a learner on a gradebook line item, oldest first
- */
-export const zCourseAssessmentGradeRevision = z
-  .object({
-    uuid: z.string().uuid().optional(),
-    line_item_uuid: z.string().uuid().optional(),
-    enrollment_uuid: z.string().uuid().optional(),
-    revision_number: z
-      .number()
-      .int()
-      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
-      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
-      .optional(),
-    item_type: zItemTypeEnum2.optional(),
-    score: z.number().optional(),
-    max_score: z.number().optional(),
-    percentage: z.number().optional(),
-    comments: z.string().optional(),
-    criteria: z.array(zCriterionDto).optional(),
-    graded_at: z.string().datetime().optional(),
-    graded_by_uuid: z.string().uuid().optional(),
-  })
-  .describe('One grade given to a learner on a gradebook line item, oldest first');
-
-export const zApiResponseListCourseAssessmentGradeRevision = z.object({
-  success: z.boolean().optional(),
-  data: z.array(zCourseAssessmentGradeRevision).optional(),
-  message: z.string().optional(),
-  error: z.unknown().optional(),
-});
-
-/**
  * **[OPTIONAL]** Strategy used to aggregate gradebook line items for this assessment component.
  */
 export const zAggregationStrategyEnum = z
   .nativeEnum(AggregationStrategyEnum)
   .describe(
     '**[OPTIONAL]** Strategy used to aggregate gradebook line items for this assessment component.'
+  );
+
+/**
+ * **[OPTIONAL]** A required task with no score: inherit (the policy), hold_incomplete or score_zero.
+ */
+export const zMissingWorkEnum = z
+  .nativeEnum(MissingWorkEnum)
+  .describe(
+    '**[OPTIONAL]** A required task with no score: inherit (the policy), hold_incomplete or score_zero.'
+  );
+
+/**
+ * **[OPTIONAL]** An optional task with no score: inherit (the policy), leave_out or score_zero.
+ */
+export const zOptionalWorkEnum = z
+  .nativeEnum(OptionalWorkEnum)
+  .describe(
+    '**[OPTIONAL]** An optional task with no score: inherit (the policy), leave_out or score_zero.'
   );
 
 /**
@@ -15948,6 +16039,32 @@ export const zCourseAssessment = z
       .array(z.string().uuid())
       .describe(
         '**[OPTIONAL]** Rubrics every piece of work in this component is marked against, in marking order. The line item score is the sum of points across all of them over the sum of their maximums. An empty list removes all rubrics; omit it to leave them unchanged on update.'
+      )
+      .optional(),
+    pass_mark_percentage: z
+      .number()
+      .gte(0)
+      .lte(100)
+      .describe(
+        "**[OPTIONAL]** The component's own pass mark, in percent; the course pass mark when omitted."
+      )
+      .optional(),
+    must_pass: z
+      .boolean()
+      .describe(
+        '**[OPTIONAL]** The component must reach its pass mark or the course result is a mandatory fail. False when omitted.'
+      )
+      .optional(),
+    allow_reassessment: z
+      .boolean()
+      .describe('**[OPTIONAL]** Whether tasks in this component may be retaken. True when omitted.')
+      .optional(),
+    missing_work: zMissingWorkEnum.optional(),
+    optional_work: zOptionalWorkEnum.optional(),
+    can_be_exempted: z
+      .boolean()
+      .describe(
+        '**[OPTIONAL]** Whether a moderator may exempt a learner from a task of this component. True when omitted.'
       )
       .optional(),
     created_date: z
@@ -16043,20 +16160,6 @@ export const zApiResponsePagedDtoCourseAssessment = z.object({
   data: zPagedDtoCourseAssessment.optional(),
   message: z.string().optional(),
   error: z.unknown().optional(),
-});
-
-export const zCourseAssessmentPreviewComponent = z.object({
-  uuid: z.string().uuid().optional(),
-  title: z.string().optional(),
-  weight_percentage: z.number().optional(),
-  aggregation_strategy: zAggregationStrategyEnum.optional(),
-  is_required: z.boolean().optional(),
-  attendance: z.boolean().optional(),
-  tasks: z.array(zCourseAssessmentPreviewTask).optional(),
-  task_weight_total: z
-    .number()
-    .describe("Sum of the tasks' weights under a weighted-average component; null otherwise.")
-    .optional(),
 });
 
 /**
@@ -16189,6 +16292,9 @@ export const zCourseAssessmentPolicy = z
       .lte(100)
       .describe("A reassessment's percentage is capped here; 100 (default) for no cap.")
       .optional(),
+    missing_required_task: zMissingWorkEnum.optional(),
+    optional_task_without_score: zOptionalWorkEnum.optional(),
+    mandatory_criterion_failure: zMandatoryTaskFailureEnum.optional(),
     saved: z
       .boolean()
       .describe(
@@ -16205,53 +16311,6 @@ export const zCourseAssessmentPolicy = z
 export const zApiResponseCourseAssessmentPolicy = z.object({
   success: z.boolean().optional(),
   data: zCourseAssessmentPolicy.optional(),
-  message: z.string().optional(),
-  error: z.unknown().optional(),
-});
-
-/**
- * The components, tasks and competency coverage of a course's assessment, and every configuration problem found
- */
-export const zCourseAssessmentPreview = z
-  .object({
-    course_uuid: z.string().uuid().optional(),
-    policy: zCourseAssessmentPolicy.optional(),
-    components: z.array(zCourseAssessmentPreviewComponent).optional(),
-    component_weight_total: z
-      .number()
-      .describe("Sum of the active components' weights; 100 when balanced.")
-      .optional(),
-    competencies: z.array(zCourseAssessmentPreviewCompetency).optional(),
-    issues: z.array(zCourseAssessmentPreviewIssue).optional(),
-    steps: z
-      .array(zCourseAssessmentPreviewStep)
-      .describe("Each builder step's readiness, in builder order")
-      .optional(),
-    valid_steps: z
-      .number()
-      .int()
-      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
-      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
-      .describe('Steps in the valid states, over the steps counted')
-      .optional(),
-    total_steps: z
-      .number()
-      .int()
-      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
-      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
-      .optional(),
-    ready: z
-      .boolean()
-      .describe('True when no issue is an error: the configuration can be published.')
-      .optional(),
-  })
-  .describe(
-    "The components, tasks and competency coverage of a course's assessment, and every configuration problem found"
-  );
-
-export const zApiResponseCourseAssessmentPreview = z.object({
-  success: z.boolean().optional(),
-  data: zCourseAssessmentPreview.optional(),
   message: z.string().optional(),
   error: z.unknown().optional(),
 });
@@ -21533,6 +21592,71 @@ export const zApiResponseCourseOpenClasses = z.object({
   error: z.unknown().optional(),
 });
 
+export const zAggregationStrategyEnum2 = z.nativeEnum(AggregationStrategyEnum2);
+
+export const zCourseAssessmentPreviewComponent = z.object({
+  uuid: z.string().uuid().optional(),
+  title: z.string().optional(),
+  weight_percentage: z.number().optional(),
+  aggregation_strategy: zAggregationStrategyEnum2.optional(),
+  is_required: z.boolean().optional(),
+  attendance: z.boolean().optional(),
+  must_pass: z.boolean().optional(),
+  pass_mark_percentage: z.number().optional(),
+  tasks: z.array(zCourseAssessmentPreviewTask).optional(),
+  task_weight_total: z
+    .number()
+    .describe("Sum of the tasks' weights under a weighted-average component; null otherwise.")
+    .optional(),
+});
+
+/**
+ * The components, tasks and competency coverage of a course's assessment, and every configuration problem found
+ */
+export const zCourseAssessmentPreview = z
+  .object({
+    course_uuid: z.string().uuid().optional(),
+    policy: zCourseAssessmentPolicy.optional(),
+    components: z.array(zCourseAssessmentPreviewComponent).optional(),
+    component_weight_total: z
+      .number()
+      .describe("Sum of the active components' weights; 100 when balanced.")
+      .optional(),
+    competencies: z.array(zCourseAssessmentPreviewCompetency).optional(),
+    issues: z.array(zCourseAssessmentPreviewIssue).optional(),
+    steps: z
+      .array(zCourseAssessmentPreviewStep)
+      .describe("Each builder step's readiness, in builder order")
+      .optional(),
+    valid_steps: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .describe('Steps in the valid states, over the steps counted')
+      .optional(),
+    total_steps: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .optional(),
+    ready: z
+      .boolean()
+      .describe('True when no issue is an error: the configuration can be published.')
+      .optional(),
+  })
+  .describe(
+    "The components, tasks and competency coverage of a course's assessment, and every configuration problem found"
+  );
+
+export const zApiResponseCourseAssessmentPreview = z.object({
+  success: z.boolean().optional(),
+  data: zCourseAssessmentPreview.optional(),
+  message: z.string().optional(),
+  error: z.unknown().optional(),
+});
+
 /**
  * READY with data; NO_PROGRAMME or PROGRAMME_CHOICE_REQUIRED with empty skills and learners
  */
@@ -24377,6 +24501,58 @@ export const zCourseAssessmentLineItemWritable = z
         "**[OPTIONAL]** Whether the learner must reach the pass mark on this task. What a failure does (block the course result, or count as zero) is the course policy's `mandatory_task_failure`."
       )
       .optional(),
+    formative: z
+      .boolean()
+      .describe(
+        '**[OPTIONAL]** Formative: practice only, no weight in the component and no part in the grade. False when omitted.'
+      )
+      .optional(),
+    required: z
+      .boolean()
+      .describe(
+        '**[OPTIONAL]** Required to complete the course. True when omitted; an optional task with no score follows the optional-work rule.'
+      )
+      .optional(),
+    final_assessment: z
+      .boolean()
+      .describe(
+        '**[OPTIONAL]** Counts as final-assessment evidence for every competency it feeds. False when omitted.'
+      )
+      .optional(),
+    allow_reassessment: z
+      .boolean()
+      .describe(
+        '**[OPTIONAL]** The learner may retake it. True when omitted; the component and the policy may still refuse.'
+      )
+      .optional(),
+    academic_only: z
+      .boolean()
+      .describe(
+        '**[OPTIONAL]** Academic only: gives no competency evidence (evidence rows are refused). Needs a reason.'
+      )
+      .optional(),
+    academic_only_reason: z.string().min(0).max(1000).optional(),
+    cumulative: z
+      .boolean()
+      .describe(
+        '**[OPTIONAL]** Cumulative: also assesses outcomes of earlier lessons. Needs a reason and the outcomes.'
+      )
+      .optional(),
+    cumulative_reason: z.string().min(0).max(1000).optional(),
+    cumulative_outcome_uuids: z
+      .array(z.string().uuid())
+      .min(0)
+      .max(50)
+      .describe('**[OPTIONAL]** Outcomes of earlier lessons a cumulative task assesses.')
+      .optional(),
+    delivery_context: zDeliveryContextEnum.optional(),
+    expected_minutes: z
+      .number()
+      .int()
+      .gte(1)
+      .lte(1440)
+      .describe('**[OPTIONAL]** Minutes the task is expected to take, 1 to 1440.')
+      .optional(),
   })
   .describe('Gradebook line item nested under a weighted course assessment component');
 
@@ -24472,6 +24648,32 @@ export const zCourseAssessmentWritable = z
       .array(z.string().uuid())
       .describe(
         '**[OPTIONAL]** Rubrics every piece of work in this component is marked against, in marking order. The line item score is the sum of points across all of them over the sum of their maximums. An empty list removes all rubrics; omit it to leave them unchanged on update.'
+      )
+      .optional(),
+    pass_mark_percentage: z
+      .number()
+      .gte(0)
+      .lte(100)
+      .describe(
+        "**[OPTIONAL]** The component's own pass mark, in percent; the course pass mark when omitted."
+      )
+      .optional(),
+    must_pass: z
+      .boolean()
+      .describe(
+        '**[OPTIONAL]** The component must reach its pass mark or the course result is a mandatory fail. False when omitted.'
+      )
+      .optional(),
+    allow_reassessment: z
+      .boolean()
+      .describe('**[OPTIONAL]** Whether tasks in this component may be retaken. True when omitted.')
+      .optional(),
+    missing_work: zMissingWorkEnum.optional(),
+    optional_work: zOptionalWorkEnum.optional(),
+    can_be_exempted: z
+      .boolean()
+      .describe(
+        '**[OPTIONAL]** Whether a moderator may exempt a learner from a task of this component. True when omitted.'
       )
       .optional(),
   })
@@ -24614,6 +24816,9 @@ export const zCourseAssessmentPolicyWritable = z
       .lte(100)
       .describe("A reassessment's percentage is capped here; 100 (default) for no cap.")
       .optional(),
+    missing_required_task: zMissingWorkEnum.optional(),
+    optional_task_without_score: zOptionalWorkEnum.optional(),
+    mandatory_criterion_failure: zMandatoryTaskFailureEnum.optional(),
   })
   .describe(
     'The pass mark, the gates (attendance, must-pass tasks) and the reassessment rules the gradebook enforces'

@@ -8948,6 +8948,66 @@ export const CourseAssessmentLineItemSchema = {
       description:
         "**[OPTIONAL]** Whether the learner must reach the pass mark on this task. What a failure does (block the course result, or count as zero) is the course policy's `mandatory_task_failure`.",
     },
+    formative: {
+      type: 'boolean',
+      description:
+        '**[OPTIONAL]** Formative: practice only, no weight in the component and no part in the grade. False when omitted.',
+    },
+    required: {
+      type: 'boolean',
+      description:
+        '**[OPTIONAL]** Required to complete the course. True when omitted; an optional task with no score follows the optional-work rule.',
+    },
+    final_assessment: {
+      type: 'boolean',
+      description:
+        '**[OPTIONAL]** Counts as final-assessment evidence for every competency it feeds. False when omitted.',
+    },
+    allow_reassessment: {
+      type: 'boolean',
+      description:
+        '**[OPTIONAL]** The learner may retake it. True when omitted; the component and the policy may still refuse.',
+    },
+    academic_only: {
+      type: 'boolean',
+      description:
+        '**[OPTIONAL]** Academic only: gives no competency evidence (evidence rows are refused). Needs a reason.',
+    },
+    academic_only_reason: {
+      type: 'string',
+      maxLength: 1000,
+      minLength: 0,
+    },
+    cumulative: {
+      type: 'boolean',
+      description:
+        '**[OPTIONAL]** Cumulative: also assesses outcomes of earlier lessons. Needs a reason and the outcomes.',
+    },
+    cumulative_reason: {
+      type: 'string',
+      maxLength: 1000,
+      minLength: 0,
+    },
+    cumulative_outcome_uuids: {
+      type: 'array',
+      description: '**[OPTIONAL]** Outcomes of earlier lessons a cumulative task assesses.',
+      items: {
+        type: 'string',
+        format: 'uuid',
+      },
+      maxItems: 50,
+      minItems: 0,
+    },
+    delivery_context: {
+      $ref: '#/components/schemas/DeliveryContextEnum',
+    },
+    expected_minutes: {
+      type: 'integer',
+      format: 'int32',
+      description: '**[OPTIONAL]** Minutes the task is expected to take, 1 to 1440.',
+      maximum: 1440,
+      minimum: 1,
+    },
     created_date: {
       type: 'string',
       format: 'date-time',
@@ -9558,6 +9618,35 @@ export const CourseAssessmentSchema = {
         format: 'uuid',
       },
     },
+    pass_mark_percentage: {
+      type: 'number',
+      description:
+        "**[OPTIONAL]** The component's own pass mark, in percent; the course pass mark when omitted.",
+      example: 70,
+      maximum: 100,
+      minimum: 0,
+    },
+    must_pass: {
+      type: 'boolean',
+      description:
+        '**[OPTIONAL]** The component must reach its pass mark or the course result is a mandatory fail. False when omitted.',
+    },
+    allow_reassessment: {
+      type: 'boolean',
+      description:
+        '**[OPTIONAL]** Whether tasks in this component may be retaken. True when omitted.',
+    },
+    missing_work: {
+      $ref: '#/components/schemas/MissingWorkEnum',
+    },
+    optional_work: {
+      $ref: '#/components/schemas/OptionalWorkEnum',
+    },
+    can_be_exempted: {
+      type: 'boolean',
+      description:
+        '**[OPTIONAL]** Whether a moderator may exempt a learner from a task of this component. True when omitted.',
+    },
     created_date: {
       type: 'string',
       format: 'date-time',
@@ -9980,6 +10069,15 @@ export const CourseAssessmentPolicySchema = {
       example: 100,
       maximum: 100,
       minimum: 0,
+    },
+    missing_required_task: {
+      $ref: '#/components/schemas/MissingWorkEnum',
+    },
+    optional_task_without_score: {
+      $ref: '#/components/schemas/OptionalWorkEnum',
+    },
+    mandatory_criterion_failure: {
+      $ref: '#/components/schemas/MandatoryTaskFailureEnum',
     },
     saved: {
       type: 'boolean',
@@ -31877,13 +31975,19 @@ export const CourseAssessmentPreviewComponentSchema = {
       type: 'number',
     },
     aggregation_strategy: {
-      $ref: '#/components/schemas/AggregationStrategyEnum',
+      $ref: '#/components/schemas/AggregationStrategyEnum2',
     },
     is_required: {
       type: 'boolean',
     },
     attendance: {
       type: 'boolean',
+    },
+    must_pass: {
+      type: 'boolean',
+    },
+    pass_mark_percentage: {
+      type: 'number',
     },
     tasks: {
       type: 'array',
@@ -31991,6 +32095,23 @@ export const CourseAssessmentPreviewTaskSchema = {
     },
     pass_mark_percentage: {
       type: 'number',
+    },
+    formative: {
+      type: 'boolean',
+      description: 'Practice only: no weight, no part in the grade',
+    },
+    required: {
+      type: 'boolean',
+    },
+    final_assessment: {
+      type: 'boolean',
+    },
+    academic_only: {
+      type: 'boolean',
+    },
+    course_contribution_percentage: {
+      type: 'number',
+      description: 'Share of the course score: component weight × task share within it',
     },
   },
 } as const;
@@ -36660,12 +36781,33 @@ export const ItemTypeEnum2Schema = {
   ],
 } as const;
 
+export const DeliveryContextEnumSchema = {
+  type: 'string',
+  description:
+    '**[OPTIONAL]** independent (the learner submits in their own time) or class (happens in a planned session). Independent when omitted.',
+  enum: ['independent', 'class'],
+} as const;
+
 export const AggregationStrategyEnumSchema = {
   type: 'string',
   description:
     '**[OPTIONAL]** Strategy used to aggregate gradebook line items for this assessment component.',
   enum: ['points_sum', 'weighted_average'],
   example: 'weighted_average',
+} as const;
+
+export const MissingWorkEnumSchema = {
+  type: 'string',
+  description:
+    '**[OPTIONAL]** A required task with no score: inherit (the policy), hold_incomplete or score_zero.',
+  enum: ['inherit', 'hold_incomplete', 'score_zero'],
+} as const;
+
+export const OptionalWorkEnumSchema = {
+  type: 'string',
+  description:
+    '**[OPTIONAL]** An optional task with no score: inherit (the policy), leave_out or score_zero.',
+  enum: ['inherit', 'leave_out', 'score_zero'],
 } as const;
 
 export const StatusEnum9Schema = {
@@ -37357,6 +37499,11 @@ export const AvailabilityEnumSchema = {
     'How easy the class is to get into. FULL: no seats left (listed, but not counted in open_class_count or price_from, and sorted last). FEW_LEFT: at most max(5, 20% of capacity) seats left. OPEN: otherwise, or when capacity is unknown. Seat counts are never published.',
   enum: ['OPEN', 'FEW_LEFT', 'FULL'],
   example: 'OPEN',
+} as const;
+
+export const AggregationStrategyEnum2Schema = {
+  type: 'string',
+  enum: ['points_sum', 'weighted_average', 'equal'],
 } as const;
 
 export const StatusEnum30Schema = {
@@ -41772,6 +41919,66 @@ export const CourseAssessmentLineItemWritableSchema = {
       description:
         "**[OPTIONAL]** Whether the learner must reach the pass mark on this task. What a failure does (block the course result, or count as zero) is the course policy's `mandatory_task_failure`.",
     },
+    formative: {
+      type: 'boolean',
+      description:
+        '**[OPTIONAL]** Formative: practice only, no weight in the component and no part in the grade. False when omitted.',
+    },
+    required: {
+      type: 'boolean',
+      description:
+        '**[OPTIONAL]** Required to complete the course. True when omitted; an optional task with no score follows the optional-work rule.',
+    },
+    final_assessment: {
+      type: 'boolean',
+      description:
+        '**[OPTIONAL]** Counts as final-assessment evidence for every competency it feeds. False when omitted.',
+    },
+    allow_reassessment: {
+      type: 'boolean',
+      description:
+        '**[OPTIONAL]** The learner may retake it. True when omitted; the component and the policy may still refuse.',
+    },
+    academic_only: {
+      type: 'boolean',
+      description:
+        '**[OPTIONAL]** Academic only: gives no competency evidence (evidence rows are refused). Needs a reason.',
+    },
+    academic_only_reason: {
+      type: 'string',
+      maxLength: 1000,
+      minLength: 0,
+    },
+    cumulative: {
+      type: 'boolean',
+      description:
+        '**[OPTIONAL]** Cumulative: also assesses outcomes of earlier lessons. Needs a reason and the outcomes.',
+    },
+    cumulative_reason: {
+      type: 'string',
+      maxLength: 1000,
+      minLength: 0,
+    },
+    cumulative_outcome_uuids: {
+      type: 'array',
+      description: '**[OPTIONAL]** Outcomes of earlier lessons a cumulative task assesses.',
+      items: {
+        type: 'string',
+        format: 'uuid',
+      },
+      maxItems: 50,
+      minItems: 0,
+    },
+    delivery_context: {
+      $ref: '#/components/schemas/DeliveryContextEnum',
+    },
+    expected_minutes: {
+      type: 'integer',
+      format: 'int32',
+      description: '**[OPTIONAL]** Minutes the task is expected to take, 1 to 1440.',
+      maximum: 1440,
+      minimum: 1,
+    },
   },
   required: ['item_type', 'title'],
 } as const;
@@ -42004,6 +42211,35 @@ export const CourseAssessmentWritableSchema = {
         type: 'string',
         format: 'uuid',
       },
+    },
+    pass_mark_percentage: {
+      type: 'number',
+      description:
+        "**[OPTIONAL]** The component's own pass mark, in percent; the course pass mark when omitted.",
+      example: 70,
+      maximum: 100,
+      minimum: 0,
+    },
+    must_pass: {
+      type: 'boolean',
+      description:
+        '**[OPTIONAL]** The component must reach its pass mark or the course result is a mandatory fail. False when omitted.',
+    },
+    allow_reassessment: {
+      type: 'boolean',
+      description:
+        '**[OPTIONAL]** Whether tasks in this component may be retaken. True when omitted.',
+    },
+    missing_work: {
+      $ref: '#/components/schemas/MissingWorkEnum',
+    },
+    optional_work: {
+      $ref: '#/components/schemas/OptionalWorkEnum',
+    },
+    can_be_exempted: {
+      type: 'boolean',
+      description:
+        '**[OPTIONAL]** Whether a moderator may exempt a learner from a task of this component. True when omitted.',
     },
   },
   required: ['assessment_type', 'course_uuid', 'title', 'weight_percentage'],
@@ -42258,6 +42494,15 @@ export const CourseAssessmentPolicyWritableSchema = {
       example: 100,
       maximum: 100,
       minimum: 0,
+    },
+    missing_required_task: {
+      $ref: '#/components/schemas/MissingWorkEnum',
+    },
+    optional_task_without_score: {
+      $ref: '#/components/schemas/OptionalWorkEnum',
+    },
+    mandatory_criterion_failure: {
+      $ref: '#/components/schemas/MandatoryTaskFailureEnum',
     },
   },
 } as const;
