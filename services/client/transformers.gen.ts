@@ -2298,6 +2298,9 @@ const courseAssessmentLineItemScoreSchemaResponseTransformer = (data: any) => {
   if (data.graded_at) {
     data.graded_at = new Date(data.graded_at);
   }
+  if (data.submitted_at) {
+    data.submitted_at = new Date(data.submitted_at);
+  }
   if (data.created_date) {
     data.created_date = new Date(data.created_date);
   }
@@ -2382,6 +2385,9 @@ export const upsertLineItemRubricEvaluationsResponseTransformer = async (
 };
 
 const courseAssessmentPolicySchemaResponseTransformer = (data: any) => {
+  if (data.effective_from) {
+    data.effective_from = new Date(data.effective_from);
+  }
   if (data.updated_date) {
     data.updated_date = new Date(data.updated_date);
   }

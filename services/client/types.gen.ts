@@ -281,13 +281,8 @@ export type ApiResponseSessionRecord = {
 };
 
 export type JsonNode = {
-  pojo?: boolean;
-  int?: boolean;
-  long?: boolean;
   number?: boolean;
   container?: boolean;
-  integralNumber?: boolean;
-  floatingPointNumber?: boolean;
   nodeType?: NodeTypeEnum;
   string?: boolean;
   missingNode?: boolean;
@@ -303,6 +298,11 @@ export type JsonNode = {
   textual?: boolean;
   boolean?: boolean;
   binary?: boolean;
+  integralNumber?: boolean;
+  floatingPointNumber?: boolean;
+  pojo?: boolean;
+  int?: boolean;
+  long?: boolean;
   array?: boolean;
   empty?: boolean;
   null?: boolean;
@@ -683,10 +683,6 @@ export type AssessmentRubric = {
    */
   readonly latest_version_uuid?: string;
   /**
-   * **[READ-ONLY]** Indicates if the rubric is published and available for use.
-   */
-  readonly is_published?: boolean;
-  /**
    * **[READ-ONLY]** Comprehensive status indicating usage and accessibility.
    */
   readonly usage_status?: string;
@@ -698,6 +694,10 @@ export type AssessmentRubric = {
    * **[READ-ONLY]** Scope of the rubric usage. All rubrics are general-use and can be associated with multiple courses.
    */
   readonly assessment_scope?: string;
+  /**
+   * **[READ-ONLY]** Indicates if the rubric is published and available for use.
+   */
+  readonly is_published?: boolean;
 };
 
 export type ApiResponseAssessmentRubric = {
@@ -760,13 +760,13 @@ export type RubricScoringLevel = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Performance classification based on level order and passing status.
-   */
-  readonly performance_indicator?: string;
-  /**
    * **[READ-ONLY]** Indicates if this is the highest performance level (level_order = 1).
    */
   readonly is_highest_level?: boolean;
+  /**
+   * **[READ-ONLY]** Performance classification based on level order and passing status.
+   */
+  readonly performance_indicator?: string;
   /**
    * **[READ-ONLY]** CSS-safe color class name derived from the color code.
    */
@@ -944,13 +944,13 @@ export type RubricMatrix = {
    */
   readonly matrix_statistics?: MatrixStatistics;
   /**
-   * **[READ-ONLY]** Whether all matrix cells have been completed with descriptions.
-   */
-  readonly is_complete?: boolean;
-  /**
    * **[READ-ONLY]** Expected number of matrix cells (criteria count × scoring levels count).
    */
   readonly expected_cell_count?: number;
+  /**
+   * **[READ-ONLY]** Whether all matrix cells have been completed with descriptions.
+   */
+  readonly is_complete?: boolean;
 };
 
 export type ApiResponseRubricCriteria = {
@@ -997,14 +997,6 @@ export type RubricScoring = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Classification of performance expectation level.
-   */
-  readonly performance_expectation?: string;
-  /**
-   * **[READ-ONLY]** Expected score range for this performance level.
-   */
-  readonly score_range?: string;
-  /**
    * **[READ-ONLY]** Indicates if this scoring level represents passing performance.
    */
   readonly is_passing_level?: boolean;
@@ -1012,6 +1004,14 @@ export type RubricScoring = {
    * **[READ-ONLY]** Feedback category for constructive assessment guidance.
    */
   readonly feedback_category?: string;
+  /**
+   * **[READ-ONLY]** Classification of performance expectation level.
+   */
+  readonly performance_expectation?: string;
+  /**
+   * **[READ-ONLY]** Expected score range for this performance level.
+   */
+  readonly score_range?: string;
 };
 
 export type ApiResponseRubricScoring = {
@@ -1092,10 +1092,6 @@ export type Quiz = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Indicates if the quiz is published and accessible to students.
-   */
-  readonly is_published?: boolean;
-  /**
    * **[READ-ONLY]** Indicates if the quiz has a time limit.
    */
   readonly is_timed?: boolean;
@@ -1107,6 +1103,10 @@ export type Quiz = {
    * **[READ-ONLY]** Indicates if students can take the quiz multiple times.
    */
   readonly has_multiple_attempts?: boolean;
+  /**
+   * **[READ-ONLY]** Indicates if the quiz is published and accessible to students.
+   */
+  readonly is_published?: boolean;
 };
 
 export type ApiResponseQuiz = {
@@ -1158,14 +1158,6 @@ export type QuizQuestion = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Indicates if this question type requires predefined answer options.
-   */
-  readonly requires_options?: boolean;
-  /**
-   * **[READ-ONLY]** Human-readable category of the question type.
-   */
-  readonly question_category?: string;
-  /**
    * **[READ-ONLY]** Human-readable format of the points value.
    */
   readonly points_display?: string;
@@ -1173,6 +1165,14 @@ export type QuizQuestion = {
    * **[READ-ONLY]** Formatted question number for display in quiz interface.
    */
   readonly question_number?: string;
+  /**
+   * **[READ-ONLY]** Indicates if this question type requires predefined answer options.
+   */
+  readonly requires_options?: boolean;
+  /**
+   * **[READ-ONLY]** Human-readable category of the question type.
+   */
+  readonly question_category?: string;
 };
 
 export type ApiResponseQuizQuestion = {
@@ -1469,13 +1469,13 @@ export type TrainingProgram = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Human-readable format of total program duration.
-   */
-  readonly total_duration_display?: string;
-  /**
    * **[READ-ONLY]** Classification of program type based on duration and content.
    */
   readonly program_type?: string;
+  /**
+   * **[READ-ONLY]** Human-readable format of total program duration.
+   */
+  readonly total_duration_display?: string;
 };
 
 export type ApiResponseTrainingProgram = {
@@ -1882,10 +1882,6 @@ export type ProgramRequirement = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Indicates if the requirement is optional (not mandatory).
-   */
-  readonly is_optional?: boolean;
-  /**
    * **[READ-ONLY]** Formatted category of the requirement based on type and mandatory status.
    */
   readonly requirement_category?: string;
@@ -1901,6 +1897,10 @@ export type ProgramRequirement = {
    * **[READ-ONLY]** Comprehensive summary of the requirement including type and compliance level.
    */
   readonly requirement_summary?: string;
+  /**
+   * **[READ-ONLY]** Indicates if the requirement is optional (not mandatory).
+   */
+  readonly is_optional?: boolean;
 };
 
 export type ApiResponseProgramRequirement = {
@@ -2583,13 +2583,13 @@ export type Instructor = {
    */
   readonly is_profile_complete?: boolean;
   /**
-   * **[READ-ONLY]** Formatted location coordinates as a string. Returns null if location coordinates are not available.
-   */
-  readonly formatted_location?: string | null;
-  /**
    * **[READ-ONLY]** Indicates if the instructor has both latitude and longitude coordinates configured.
    */
   readonly has_location_coordinates?: boolean;
+  /**
+   * **[READ-ONLY]** Formatted location coordinates as a string. Returns null if location coordinates are not available.
+   */
+  readonly formatted_location?: string | null;
 };
 
 /**
@@ -2716,18 +2716,6 @@ export type InstructorProfessionalMembership = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Duration of membership calculated from start and end dates, in months.
-   */
-  readonly membership_duration_months?: number | null;
-  /**
-   * **[READ-ONLY]** Brief summary of the membership for display in listings.
-   */
-  readonly summary?: string;
-  /**
-   * **[READ-ONLY]** Indicates if the membership record has all essential information.
-   */
-  readonly is_complete?: boolean;
-  /**
    * **[READ-ONLY]** Human-readable formatted duration of membership.
    */
   readonly formatted_duration?: string | null;
@@ -2753,6 +2741,18 @@ export type InstructorProfessionalMembership = {
    * **[READ-ONLY]** Indicates if this membership was started within the last 3 years.
    */
   readonly is_recent_membership?: boolean;
+  /**
+   * **[READ-ONLY]** Duration of membership calculated from start and end dates, in months.
+   */
+  readonly membership_duration_months?: number | null;
+  /**
+   * **[READ-ONLY]** Indicates if the membership record has all essential information.
+   */
+  readonly is_complete?: boolean;
+  /**
+   * **[READ-ONLY]** Brief summary of the membership for display in listings.
+   */
+  readonly summary?: string;
   /**
    * **[READ-ONLY]** Indicates if the membership is currently valid and active.
    */
@@ -2823,14 +2823,6 @@ export type InstructorExperience = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Brief summary of the experience for display in listings.
-   */
-  readonly summary?: string;
-  /**
-   * **[READ-ONLY]** Indicates if the experience record has all essential information.
-   */
-  readonly is_complete?: boolean;
-  /**
    * **[READ-ONLY]** Duration of employment calculated from start and end dates, in months.
    */
   readonly duration_in_months?: number | null;
@@ -2859,6 +2851,14 @@ export type InstructorExperience = {
    * **[READ-ONLY]** Calculated years of experience based on start and end dates.
    */
   readonly calculated_years?: number | null;
+  /**
+   * **[READ-ONLY]** Indicates if the experience record has all essential information.
+   */
+  readonly is_complete?: boolean;
+  /**
+   * **[READ-ONLY]** Brief summary of the experience for display in listings.
+   */
+  readonly summary?: string;
 };
 
 export type ApiResponseInstructorExperience = {
@@ -2921,18 +2921,6 @@ export type InstructorEducation = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Number of years since the qualification was completed.
-   */
-  readonly years_since_completion?: number | null;
-  /**
-   * **[READ-ONLY]** Complete description combining qualification, school, and year.
-   */
-  readonly full_description?: string;
-  /**
-   * **[READ-ONLY]** Indicates if the education record has all essential information.
-   */
-  readonly is_complete?: boolean;
-  /**
    * **[READ-ONLY]** Indicates if this qualification was completed within the last 10 years.
    */
   readonly is_recent_qualification?: boolean;
@@ -2945,6 +2933,18 @@ export type InstructorEducation = {
    * **[READ-ONLY]** Indicates if the education record has a certificate number provided.
    */
   readonly has_certificate_number?: boolean;
+  /**
+   * **[READ-ONLY]** Number of years since the qualification was completed.
+   */
+  readonly years_since_completion?: number | null;
+  /**
+   * **[READ-ONLY]** Indicates if the education record has all essential information.
+   */
+  readonly is_complete?: boolean;
+  /**
+   * **[READ-ONLY]** Complete description combining qualification, school, and year.
+   */
+  readonly full_description?: string;
 };
 
 export type ApiResponseInstructorEducation = {
@@ -3055,15 +3055,6 @@ export type InstructorDocument = {
    * **[READ-ONLY]** Email or username of the user who last modified this document record.
    */
   readonly updated_by?: string;
-  verification_status?: VerificationStatusEnum2;
-  /**
-   * **[READ-ONLY]** API-relative URL for previewing or downloading the uploaded document.
-   */
-  readonly file_url?: string;
-  /**
-   * **[READ-ONLY]** Indicates if the document has expired based on the expiry date.
-   */
-  readonly is_expired?: boolean;
   /**
    * **[READ-ONLY]** Indicates if the document has an expiry date configured.
    */
@@ -3080,6 +3071,15 @@ export type InstructorDocument = {
    * **[READ-ONLY]** Indicates if the document is pending verification.
    */
   readonly is_pending_verification?: boolean;
+  /**
+   * **[READ-ONLY]** Indicates if the document has expired based on the expiry date.
+   */
+  readonly is_expired?: boolean;
+  /**
+   * **[READ-ONLY]** API-relative URL for previewing or downloading the uploaded document.
+   */
+  readonly file_url?: string;
+  verification_status?: VerificationStatusEnum2;
 };
 
 export type ApiResponseInstructorDocument = {
@@ -3171,14 +3171,6 @@ export type AvailabilitySlot = {
    */
   readonly availability_description?: string;
   /**
-   * **[READ-ONLY]** Duration of the availability slot in minutes.
-   */
-  readonly duration_minutes?: bigint;
-  /**
-   * **[READ-ONLY]** Human-readable time range.
-   */
-  readonly time_range?: string;
-  /**
    * **[READ-ONLY]** Human-readable formatted duration.
    */
   readonly duration_formatted?: string;
@@ -3186,6 +3178,14 @@ export type AvailabilitySlot = {
    * **[READ-ONLY]** Indicates if the availability slot is currently active based on effective dates.
    */
   readonly is_currently_active?: boolean;
+  /**
+   * **[READ-ONLY]** Human-readable time range.
+   */
+  readonly time_range?: string;
+  /**
+   * **[READ-ONLY]** Duration of the availability slot in minutes.
+   */
+  readonly duration_minutes?: bigint;
 };
 
 export type ApiResponseAvailabilitySlot = {
@@ -3244,6 +3244,14 @@ export type AttendanceRequest = {
    * The instructor's comment on this learner for the session (HTML)
    */
   comment?: string;
+  /**
+   * Attended, but arrived late: the course policy's late credit applies unless minutes are recorded
+   */
+  late?: boolean;
+  /**
+   * Minutes actually attended; replaces the late credit in the course's attendance score
+   */
+  minutes_attended?: number;
 };
 
 export type ApiResponseVoid = {
@@ -3396,10 +3404,6 @@ export type Course = {
    */
   readonly course_creator_name?: string | null;
   /**
-   * **[READ-ONLY]** Human-readable format of total course duration.
-   */
-  readonly total_duration_display?: string;
-  /**
    * **[READ-ONLY]** Indicates if the course is published and discoverable.
    */
   readonly is_published?: boolean;
@@ -3431,6 +3435,10 @@ export type Course = {
    * **[READ-ONLY]** Human-readable description of the course's current lifecycle stage.
    */
   readonly lifecycle_stage?: string;
+  /**
+   * **[READ-ONLY]** Human-readable format of total course duration.
+   */
+  readonly total_duration_display?: string;
 };
 
 /**
@@ -4079,13 +4087,13 @@ export type Lesson = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Indicates if the lesson is published and accessible to students.
-   */
-  readonly is_published?: boolean;
-  /**
    * **[READ-ONLY]** Formatted lesson sequence for display purposes.
    */
   readonly lesson_sequence?: string;
+  /**
+   * **[READ-ONLY]** Indicates if the lesson is published and accessible to students.
+   */
+  readonly is_published?: boolean;
 };
 
 export type ApiResponseLesson = {
@@ -4155,13 +4163,13 @@ export type LessonPracticeActivity = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Whether the activity is published.
-   */
-  readonly is_published?: boolean;
-  /**
    * **[READ-ONLY]** Human-readable estimated duration.
    */
   readonly estimated_duration?: string;
+  /**
+   * **[READ-ONLY]** Whether the activity is published.
+   */
+  readonly is_published?: boolean;
 };
 
 export type ApiResponseLessonPracticeActivity = {
@@ -4236,13 +4244,13 @@ export type LessonContent = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Category of content based on its type and format.
-   */
-  readonly content_category?: string;
-  /**
    * **[READ-ONLY]** Human-readable format of file size.
    */
   readonly file_size_display?: string;
+  /**
+   * **[READ-ONLY]** Category of content based on its type and format.
+   */
+  readonly content_category?: string;
 };
 
 export type ApiResponseLessonContent = {
@@ -4785,6 +4793,14 @@ export type CourseAssessmentLineItemScore = {
   percentage?: number;
   comments?: string;
   graded_at?: Date;
+  /**
+   * **[OPTIONAL]** When the work was submitted. After the task's due date, the policy's late penalty comes off the score.
+   */
+  submitted_at?: Date;
+  /**
+   * **[READ-ONLY]** The work was late and the policy's late penalty was applied.
+   */
+  readonly late?: boolean;
   readonly graded_by_uuid?: string;
   readonly created_date?: Date;
   readonly created_by?: string;
@@ -4867,7 +4883,7 @@ export type ApiResponseCourseAssessmentLineItemRubricEvaluationSet = {
 };
 
 /**
- * The pass mark, the gates (attendance, must-pass tasks) and the reassessment rules the gradebook enforces
+ * The pass mark, precision, the gates (attendance, must-pass tasks, criterion minimums), missing and late work, attendance, the reassessment rules, verification, the effective date and the certificate wording
  */
 export type CourseAssessmentPolicy = {
   /**
@@ -4895,6 +4911,57 @@ export type CourseAssessmentPolicy = {
   missing_required_task?: MissingWorkEnum;
   optional_task_without_score?: OptionalWorkEnum;
   mandatory_criterion_failure?: MandatoryTaskFailureEnum;
+  /**
+   * **[OPTIONAL]** Decimal places the final grade is rounded to: 0, 1 or 2 (default).
+   */
+  decimal_places?: number;
+  /**
+   * **[OPTIONAL]** Percentage points taken off a task submitted after its due date; 0 (default) for none.
+   */
+  late_penalty_points?: number;
+  attendance_method?: AttendanceMethodEnum;
+  /**
+   * **[OPTIONAL]** Credit for a session the learner arrived late to, when no minutes are recorded; 50 by default.
+   */
+  late_credit_percentage?: number;
+  all_excused?: AllExcusedEnum;
+  /**
+   * **[OPTIONAL]** Moderators may exempt a learner from a task that is not a must-pass task; true by default.
+   */
+  allow_exemption?: boolean;
+  verification_mode?: VerificationModeEnum;
+  /**
+   * **[OPTIONAL]** The date the policy applies from; null for at once.
+   */
+  effective_from?: Date;
+  /**
+   * **[OPTIONAL]** A verified competency reaches the skills wallet only once the course is passed; false by default.
+   */
+  wallet_requires_pass?: boolean;
+  /**
+   * **[OPTIONAL]** Whether a passing result earns a course certificate; true by default.
+   */
+  certificate_enabled?: boolean;
+  /**
+   * **[OPTIONAL]** The certificate's title; "Certificate of completion" when empty.
+   */
+  certificate_title?: string;
+  /**
+   * **[OPTIONAL]** The wording after the learner's name; "has successfully completed the course" when empty.
+   */
+  certificate_statement?: string;
+  /**
+   * **[OPTIONAL]** Who signs the certificate; empty to sign by hand.
+   */
+  certificate_signatory_name?: string;
+  /**
+   * **[OPTIONAL]** The signatory's role.
+   */
+  certificate_signatory_role?: string;
+  /**
+   * **[OPTIONAL]** List the competencies the learner has shown on the certificate; true by default.
+   */
+  certificate_lists_competencies?: boolean;
   /**
    * **[READ-ONLY]** Whether the course has saved a policy; false means the defaults apply.
    */
@@ -5137,15 +5204,6 @@ export type CourseCreatorDocumentDto = {
   readonly created_by?: string;
   readonly updated_date?: Date;
   readonly updated_by?: string;
-  verification_status?: VerificationStatusEnum2;
-  /**
-   * **[READ-ONLY]** API-relative URL for previewing or downloading the uploaded document.
-   */
-  readonly file_url?: string;
-  /**
-   * **[READ-ONLY]** Indicates if the document has expired based on the expiry date.
-   */
-  readonly is_expired?: boolean;
   /**
    * **[READ-ONLY]** Indicates if the document has an expiry date configured.
    */
@@ -5162,6 +5220,15 @@ export type CourseCreatorDocumentDto = {
    * **[READ-ONLY]** Indicates if the document is pending verification.
    */
   readonly is_pending_verification?: boolean;
+  /**
+   * **[READ-ONLY]** Indicates if the document has expired based on the expiry date.
+   */
+  readonly is_expired?: boolean;
+  /**
+   * **[READ-ONLY]** API-relative URL for previewing or downloading the uploaded document.
+   */
+  readonly file_url?: string;
+  verification_status?: VerificationStatusEnum2;
 };
 
 export type ApiResponseCourseCreatorDocumentDto = {
@@ -5415,14 +5482,6 @@ export type ContentType = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Category for organizing uploads in the user interface.
-   */
-  readonly upload_category?: string;
-  /**
-   * **[READ-ONLY]** Indicates if this content type is for media files.
-   */
-  readonly is_media_type?: boolean;
-  /**
    * **[READ-ONLY]** Human-readable list of supported file formats.
    */
   readonly supported_formats?: string;
@@ -5430,6 +5489,14 @@ export type ContentType = {
    * **[READ-ONLY]** Human-readable format of maximum file size.
    */
   readonly size_limit_display?: string;
+  /**
+   * **[READ-ONLY]** Category for organizing uploads in the user interface.
+   */
+  readonly upload_category?: string;
+  /**
+   * **[READ-ONLY]** Indicates if this content type is for media files.
+   */
+  readonly is_media_type?: boolean;
 };
 
 export type ApiResponseContentType = {
@@ -5917,17 +5984,17 @@ export type ClassDefinition = {
    */
   readonly marketplace_job_uuid?: string | null;
   /**
-   * **[READ-ONLY]** Computed duration of the class in minutes based on start and end times.
+   * **[READ-ONLY]** Human-readable formatted duration.
    */
-  readonly duration_minutes?: bigint;
+  readonly duration_formatted?: string;
   /**
    * **[READ-ONLY]** Human-readable capacity information including waitlist availability.
    */
   readonly capacity_info?: string;
   /**
-   * **[READ-ONLY]** Human-readable formatted duration.
+   * **[READ-ONLY]** Computed duration of the class in minutes based on start and end times.
    */
-  readonly duration_formatted?: string;
+  readonly duration_minutes?: bigint;
   /**
    * **[READ-ONLY]** Indicates if this is a standalone class not associated with any course.
    */
@@ -6409,14 +6476,6 @@ export type Certificate = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Type of certificate based on completion achievement.
-   */
-  readonly certificate_type?: string;
-  /**
-   * **[READ-ONLY]** Indicates if the certificate can be downloaded by the student.
-   */
-  readonly is_downloadable?: boolean;
-  /**
    * **[READ-ONLY]** Letter grade representation of the final grade.
    */
   readonly grade_letter?: string;
@@ -6424,6 +6483,14 @@ export type Certificate = {
    * **[READ-ONLY]** Current validity status of the certificate.
    */
   readonly validity_status?: string;
+  /**
+   * **[READ-ONLY]** Indicates if the certificate can be downloaded by the student.
+   */
+  readonly is_downloadable?: boolean;
+  /**
+   * **[READ-ONLY]** Type of certificate based on completion achievement.
+   */
+  readonly certificate_type?: string;
 };
 
 export type ApiResponseCertificate = {
@@ -7429,14 +7496,6 @@ export type ScheduledInstance = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Duration of the scheduled instance in minutes.
-   */
-  readonly duration_minutes?: bigint;
-  /**
-   * **[READ-ONLY]** Human-readable date and time range.
-   */
-  readonly time_range?: string;
-  /**
    * **[READ-ONLY]** Human-readable formatted duration.
    */
   readonly duration_formatted?: string;
@@ -7444,6 +7503,10 @@ export type ScheduledInstance = {
    * **[READ-ONLY]** Indicates if the scheduled instance is currently active (ongoing).
    */
   readonly is_currently_active?: boolean;
+  /**
+   * **[READ-ONLY]** Human-readable date and time range.
+   */
+  readonly time_range?: string;
   /**
    * **[READ-ONLY]** Indicates if the scheduled instance can be cancelled.
    */
@@ -7456,6 +7519,10 @@ export type ScheduledInstance = {
    * **[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.
    */
   readonly can_be_ended?: boolean;
+  /**
+   * **[READ-ONLY]** Duration of the scheduled instance in minutes.
+   */
+  readonly duration_minutes?: bigint;
 };
 
 export type AggregatesDto = {
@@ -9311,6 +9378,10 @@ export type Enrollment = {
    */
   attendance_marked_at?: Date | null;
   /**
+   * **[READ-ONLY]** Attended, but arrived late.
+   */
+  readonly late?: boolean;
+  /**
    * **[READ-ONLY]** Timestamp when the enrollment was first created. Automatically set by the system.
    */
   readonly created_date?: Date;
@@ -9332,6 +9403,14 @@ export type Enrollment = {
    */
   readonly attendance_comment?: string;
   /**
+   * **[READ-ONLY]** Minutes actually attended, when recorded.
+   */
+  readonly minutes_attended?: number;
+  /**
+   * **[READ-ONLY]** Indicates if the enrollment can be cancelled.
+   */
+  readonly can_be_cancelled?: boolean;
+  /**
    * **[READ-ONLY]** Indicates if the student attended the class.
    */
   readonly did_attend?: boolean;
@@ -9343,10 +9422,6 @@ export type Enrollment = {
    * **[READ-ONLY]** Human-readable description of the enrollment status.
    */
   readonly status_description?: string;
-  /**
-   * **[READ-ONLY]** Indicates if the enrollment can be cancelled.
-   */
-  readonly can_be_cancelled?: boolean;
   /**
    * **[READ-ONLY]** Indicates if the enrollment is still active (not cancelled).
    */
@@ -9623,9 +9698,10 @@ export type CourseEvidencePlanNamed = {
 };
 
 /**
- * What the imagined learner scores: a default percentage for every task, per-task overrides, and attendance
+ * A named scenario, or what the imagined learner does: a default percentage for every task, per-task overrides, missing, late and gate-failed tasks, attempt numbers and attendance. A scenario fills these in; any field sent alongside it overrides the scenario's choice.
  */
 export type CourseAssessmentSimulationRequest = {
+  scenario?: ScenarioEnum;
   /**
    * Percentage every task scores unless overridden. 100 when omitted.
    */
@@ -9640,6 +9716,28 @@ export type CourseAssessmentSimulationRequest = {
    * Percentage on the attendance component; the default percentage when omitted.
    */
   attendance_percentage?: number;
+  /**
+   * The learner was excused from every session; the policy's all-excused rule applies.
+   */
+  attendance_excused?: boolean;
+  /**
+   * Tasks with no approved attempt.
+   */
+  missing_task_uuids?: Array<string>;
+  /**
+   * Tasks submitted after their due date; the late penalty comes off.
+   */
+  late_task_uuids?: Array<string>;
+  /**
+   * Tasks where a rating fell below a criterion minimum.
+   */
+  gate_failed_task_uuids?: Array<string>;
+  /**
+   * Attempt number per task; 1 when omitted. A later attempt is capped by the policy.
+   */
+  attempts?: {
+    [key: string]: number;
+  };
 };
 
 export type ApiResponseCourseAssessmentSimulation = {
@@ -9650,17 +9748,36 @@ export type ApiResponseCourseAssessmentSimulation = {
 };
 
 /**
- * The grade, result and competency standing the configuration would give the imagined learner
+ * The decision the configuration would give the imagined learner, why, and the maths behind it
  */
 export type CourseAssessmentSimulation = {
-  components?: Array<CourseAssessmentSimulationComponent>;
+  scenario?: ScenarioEnum;
+  /**
+   * What the simulator had to change to stage the scenario in this course, if anything.
+   */
+  scenario_note?: string;
+  /**
+   * One line on the decision.
+   */
+  headline?: string;
+  /**
+   * pass, fail, mandatory_fail, completion_held or incomplete.
+   */
+  outcome?: string;
+  result?: ResultEnum;
   final_grade?: number;
   pass_mark_percentage?: number;
-  result?: ResultEnum;
   /**
-   * Why the result is what it is, in order of the rules applied.
+   * Pass, Fail or Incomplete: the grade against the pass mark alone.
    */
-  reasons?: Array<string>;
+  academic_decision?: string;
+  competencies_attained?: number;
+  competencies_total?: number;
+  components?: Array<CourseAssessmentSimulationComponent>;
+  /**
+   * What is holding the result and what to do about it, in the order the rules applied.
+   */
+  reasons?: Array<CourseAssessmentSimulationReason>;
   competencies?: Array<CourseCompetencyAttainment>;
 };
 
@@ -9668,19 +9785,61 @@ export type CourseAssessmentSimulationComponent = {
   uuid?: string;
   title?: string;
   weight_percentage?: number;
+  aggregation_strategy?: AggregationStrategyEnum2;
+  attendance?: boolean;
+  must_pass?: boolean;
+  pass_mark_percentage?: number;
+  /**
+   * The component's score; null when held or left out.
+   */
   percentage?: number;
+  /**
+   * What the component adds to the course score: its score × its share of the applied weight.
+   */
+  contribution_percentage?: number;
+  /**
+   * met, not_met, held or left_out
+   */
+  requirement?: string;
   tasks?: Array<CourseAssessmentSimulationTask>;
+};
+
+export type CourseAssessmentSimulationReason = {
+  code?: string;
+  text?: string;
+  fix?: string;
+  /**
+   * task, component, competency, attendance or course
+   */
+  subject_type?: string;
+  subject_uuid?: string;
 };
 
 export type CourseAssessmentSimulationTask = {
   line_item_uuid?: string;
   title?: string;
+  formative?: boolean;
+  required?: boolean;
+  must_pass?: boolean;
+  pass_mark_percentage?: number;
+  attempt?: number;
+  missing?: boolean;
+  late?: boolean;
+  capped?: boolean;
+  gate_failed?: boolean;
+  /**
+   * The percentage scored, after the late penalty and the reassessment cap; null when missing.
+   */
   percentage?: number;
   /**
-   * The percentage the component actually counted: zero for a must-pass task below its pass mark under zero_task.
+   * The percentage the component counted: zero under a zero rule, null when left out or holding.
    */
   counted_percentage?: number;
   below_pass_mark?: boolean;
+  /**
+   * met, not_met, incomplete, left_out or practice
+   */
+  requirement?: string;
 };
 
 /**
@@ -10893,14 +11052,6 @@ export type AssignmentSubmission = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Comprehensive status indicating submission state and availability of feedback.
-   */
-  readonly submission_status_display?: string;
-  /**
-   * **[READ-ONLY]** Indicates if the submission has been graded by an instructor.
-   */
-  readonly is_graded?: boolean;
-  /**
    * **[READ-ONLY]** Formatted category of the submission based on its content type.
    */
   readonly submission_category?: string;
@@ -10912,6 +11063,14 @@ export type AssignmentSubmission = {
    * **[READ-ONLY]** Summary of files attached to this submission.
    */
   readonly file_count_display?: string;
+  /**
+   * **[READ-ONLY]** Comprehensive status indicating submission state and availability of feedback.
+   */
+  readonly submission_status_display?: string;
+  /**
+   * **[READ-ONLY]** Indicates if the submission has been graded by an instructor.
+   */
+  readonly is_graded?: boolean;
 };
 
 /**
@@ -12086,10 +12245,6 @@ export type StudentSchedule = {
    */
   readonly attendance_marked_at?: Date | null;
   /**
-   * **[READ-ONLY]** Duration of the scheduled class in minutes.
-   */
-  readonly duration_minutes?: bigint;
-  /**
    * **[READ-ONLY]** Indicates if the student attended this class.
    */
   readonly did_attend?: boolean;
@@ -12097,6 +12252,10 @@ export type StudentSchedule = {
    * **[READ-ONLY]** Indicates if this class is upcoming.
    */
   readonly is_upcoming?: boolean;
+  /**
+   * **[READ-ONLY]** Duration of the scheduled class in minutes.
+   */
+  readonly duration_minutes?: bigint;
 };
 
 export type ApiResponsePageSessionReportSummary = {
@@ -12109,10 +12268,10 @@ export type ApiResponsePageSessionReportSummary = {
 export type PageSessionReportSummary = {
   totalElements?: bigint;
   totalPages?: number;
+  pageable?: PageableObject;
+  numberOfElements?: number;
   first?: boolean;
   last?: boolean;
-  numberOfElements?: number;
-  pageable?: PageableObject;
   size?: number;
   content?: Array<SessionReportSummary>;
   number?: number;
@@ -12121,10 +12280,10 @@ export type PageSessionReportSummary = {
 };
 
 export type PageableObject = {
-  unpaged?: boolean;
   paged?: boolean;
   pageNumber?: number;
   pageSize?: number;
+  unpaged?: boolean;
   offset?: bigint;
   sort?: SortObject;
 };
@@ -12152,8 +12311,8 @@ export type SessionReportSummary = {
 };
 
 export type SortObject = {
-  unsorted?: boolean;
   sorted?: boolean;
+  unsorted?: boolean;
   empty?: boolean;
 };
 
@@ -12388,10 +12547,10 @@ export type PagedDtoBookingResponse = {
 export type Page = {
   totalElements?: bigint;
   totalPages?: number;
+  pageable?: PageableObject;
+  numberOfElements?: number;
   first?: boolean;
   last?: boolean;
-  numberOfElements?: number;
-  pageable?: PageableObject;
   size?: number;
   content?: Array<unknown>;
   number?: number;
@@ -13248,21 +13407,21 @@ export type ProgramEnrollment = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Comprehensive summary of the enrollment status with relevant details.
+   * **[READ-ONLY]** Formatted category of the enrollment based on current status.
    */
-  readonly status_summary?: string;
-  /**
-   * **[READ-ONLY]** Duration of the enrollment from start to completion or current date.
-   */
-  readonly enrollment_duration?: string;
+  readonly enrollment_category?: string;
   /**
    * **[READ-ONLY]** Formatted display of the student's progress in the program.
    */
   readonly progress_display?: string;
   /**
-   * **[READ-ONLY]** Formatted category of the enrollment based on current status.
+   * **[READ-ONLY]** Duration of the enrollment from start to completion or current date.
    */
-  readonly enrollment_category?: string;
+  readonly enrollment_duration?: string;
+  /**
+   * **[READ-ONLY]** Comprehensive summary of the enrollment status with relevant details.
+   */
+  readonly status_summary?: string;
   /**
    * **[READ-ONLY]** Indicates if the enrollment is currently active and ongoing.
    */
@@ -15818,10 +15977,6 @@ export type CourseAssessmentScore = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Indicates if the score meets the passing criteria (60% or above).
-   */
-  readonly is_passing?: boolean;
-  /**
    * **[READ-ONLY]** Formatted display of the grade information.
    */
   readonly grade_display?: string;
@@ -15837,6 +15992,10 @@ export type CourseAssessmentScore = {
    * **[READ-ONLY]** Summary indicating the availability and nature of instructor feedback.
    */
   readonly feedback_summary?: string;
+  /**
+   * **[READ-ONLY]** Indicates if the score meets the passing criteria (60% or above).
+   */
+  readonly is_passing?: boolean;
 };
 
 /**
@@ -16020,21 +16179,21 @@ export type CourseEnrollment = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Comprehensive summary of the enrollment status with relevant details.
+   * **[READ-ONLY]** Formatted category of the enrollment based on current status.
    */
-  readonly status_summary?: string;
-  /**
-   * **[READ-ONLY]** Duration of the enrollment from start to completion or current date.
-   */
-  readonly enrollment_duration?: string;
+  readonly enrollment_category?: string;
   /**
    * **[READ-ONLY]** Formatted display of the student's progress in the course.
    */
   readonly progress_display?: string;
   /**
-   * **[READ-ONLY]** Formatted category of the enrollment based on current status.
+   * **[READ-ONLY]** Duration of the enrollment from start to completion or current date.
    */
-  readonly enrollment_category?: string;
+  readonly enrollment_duration?: string;
+  /**
+   * **[READ-ONLY]** Comprehensive summary of the enrollment status with relevant details.
+   */
+  readonly status_summary?: string;
   /**
    * **[READ-ONLY]** Indicates if the enrollment is currently active and ongoing.
    */
@@ -16121,13 +16280,13 @@ export type CourseCategoryMapping = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Indicates if both course and category names are populated.
-   */
-  readonly has_names?: boolean;
-  /**
    * **[READ-ONLY]** Human-readable text representing this course-category relationship.
    */
   readonly display_text?: string;
+  /**
+   * **[READ-ONLY]** Indicates if both course and category names are populated.
+   */
+  readonly has_names?: boolean;
 };
 
 export type ApiResponsePagedDtoCourseAssessment = {
@@ -19331,6 +19490,43 @@ export const SelectedAttemptEnum = { LATEST: 'latest', BEST: 'best' } as const;
  */
 export type SelectedAttemptEnum = (typeof SelectedAttemptEnum)[keyof typeof SelectedAttemptEnum];
 
+/**
+ * **[OPTIONAL]** How sessions turn into attendance: minutes (each session weighs its length) or sessions (default; every session alike).
+ */
+export const AttendanceMethodEnum = { MINUTES: 'minutes', SESSIONS: 'sessions' } as const;
+
+/**
+ * **[OPTIONAL]** How sessions turn into attendance: minutes (each session weighs its length) or sessions (default; every session alike).
+ */
+export type AttendanceMethodEnum = (typeof AttendanceMethodEnum)[keyof typeof AttendanceMethodEnum];
+
+/**
+ * **[OPTIONAL]** A learner excused from every session: leave_out (default) attendance, or hold_incomplete the result.
+ */
+export const AllExcusedEnum = {
+  LEAVE_OUT: 'leave_out',
+  HOLD_INCOMPLETE: 'hold_incomplete',
+} as const;
+
+/**
+ * **[OPTIONAL]** A learner excused from every session: leave_out (default) attendance, or hold_incomplete the result.
+ */
+export type AllExcusedEnum = (typeof AllExcusedEnum)[keyof typeof AllExcusedEnum];
+
+/**
+ * **[OPTIONAL]** How an attained competency becomes a verified one: automatic (default), manual or hybrid. Never changes a grade or an attainment.
+ */
+export const VerificationModeEnum = {
+  AUTOMATIC: 'automatic',
+  MANUAL: 'manual',
+  HYBRID: 'hybrid',
+} as const;
+
+/**
+ * **[OPTIONAL]** How an attained competency becomes a verified one: automatic (default), manual or hybrid. Never changes a grade or an attainment.
+ */
+export type VerificationModeEnum = (typeof VerificationModeEnum)[keyof typeof VerificationModeEnum];
+
 export const VerificationStatusEnum3 = {
   DRAFT: 'DRAFT',
   SUBMITTED: 'SUBMITTED',
@@ -19900,6 +20096,25 @@ export const EventTypeEnum = { CLICK: 'CLICK', DISMISS: 'DISMISS' } as const;
  */
 export type EventTypeEnum = (typeof EventTypeEnum)[keyof typeof EventTypeEnum];
 
+/**
+ * A named situation: perfect, mandatory_criterion, missing_task, low_ratings, competency_short, excused_all, rejected or reassessment.
+ */
+export const ScenarioEnum = {
+  PERFECT: 'perfect',
+  MANDATORY_CRITERION: 'mandatory_criterion',
+  MISSING_TASK: 'missing_task',
+  LOW_RATINGS: 'low_ratings',
+  COMPETENCY_SHORT: 'competency_short',
+  EXCUSED_ALL: 'excused_all',
+  REJECTED: 'rejected',
+  REASSESSMENT: 'reassessment',
+} as const;
+
+/**
+ * A named situation: perfect, mandatory_criterion, missing_task, low_ratings, competency_short, excused_all, rejected or reassessment.
+ */
+export type ScenarioEnum = (typeof ScenarioEnum)[keyof typeof ScenarioEnum];
+
 export const ResultEnum = {
   IN_PROGRESS: 'IN_PROGRESS',
   PASSED: 'PASSED',
@@ -19907,6 +20122,15 @@ export const ResultEnum = {
 } as const;
 
 export type ResultEnum = (typeof ResultEnum)[keyof typeof ResultEnum];
+
+export const AggregationStrategyEnum2 = {
+  POINTS_SUM: 'points_sum',
+  WEIGHTED_AVERAGE: 'weighted_average',
+  EQUAL: 'equal',
+} as const;
+
+export type AggregationStrategyEnum2 =
+  (typeof AggregationStrategyEnum2)[keyof typeof AggregationStrategyEnum2];
 
 export const StatusEnum20 = {
   ATTAINED: 'ATTAINED',
@@ -20381,15 +20605,6 @@ export const AvailabilityEnum = {
  * How easy the class is to get into. FULL: no seats left (listed, but not counted in open_class_count or price_from, and sorted last). FEW_LEFT: at most max(5, 20% of capacity) seats left. OPEN: otherwise, or when capacity is unknown. Seat counts are never published.
  */
 export type AvailabilityEnum = (typeof AvailabilityEnum)[keyof typeof AvailabilityEnum];
-
-export const AggregationStrategyEnum2 = {
-  POINTS_SUM: 'points_sum',
-  WEIGHTED_AVERAGE: 'weighted_average',
-  EQUAL: 'equal',
-} as const;
-
-export type AggregationStrategyEnum2 =
-  (typeof AggregationStrategyEnum2)[keyof typeof AggregationStrategyEnum2];
 
 /**
  * READY with data; NO_PROGRAMME or PROGRAMME_CHOICE_REQUIRED with empty skills and learners
@@ -22598,6 +22813,10 @@ export type CourseAssessmentLineItemScoreWritable = {
   percentage?: number;
   comments?: string;
   graded_at?: Date;
+  /**
+   * **[OPTIONAL]** When the work was submitted. After the task's due date, the policy's late penalty comes off the score.
+   */
+  submitted_at?: Date;
 };
 
 export type ApiResponseCourseAssessmentLineItemScoreWritable = {
@@ -22658,7 +22877,7 @@ export type ApiResponseCourseAssessmentLineItemRubricEvaluationSetWritable = {
 };
 
 /**
- * The pass mark, the gates (attendance, must-pass tasks) and the reassessment rules the gradebook enforces
+ * The pass mark, precision, the gates (attendance, must-pass tasks, criterion minimums), missing and late work, attendance, the reassessment rules, verification, the effective date and the certificate wording
  */
 export type CourseAssessmentPolicyWritable = {
   /**
@@ -22682,6 +22901,57 @@ export type CourseAssessmentPolicyWritable = {
   missing_required_task?: MissingWorkEnum;
   optional_task_without_score?: OptionalWorkEnum;
   mandatory_criterion_failure?: MandatoryTaskFailureEnum;
+  /**
+   * **[OPTIONAL]** Decimal places the final grade is rounded to: 0, 1 or 2 (default).
+   */
+  decimal_places?: number;
+  /**
+   * **[OPTIONAL]** Percentage points taken off a task submitted after its due date; 0 (default) for none.
+   */
+  late_penalty_points?: number;
+  attendance_method?: AttendanceMethodEnum;
+  /**
+   * **[OPTIONAL]** Credit for a session the learner arrived late to, when no minutes are recorded; 50 by default.
+   */
+  late_credit_percentage?: number;
+  all_excused?: AllExcusedEnum;
+  /**
+   * **[OPTIONAL]** Moderators may exempt a learner from a task that is not a must-pass task; true by default.
+   */
+  allow_exemption?: boolean;
+  verification_mode?: VerificationModeEnum;
+  /**
+   * **[OPTIONAL]** The date the policy applies from; null for at once.
+   */
+  effective_from?: Date;
+  /**
+   * **[OPTIONAL]** A verified competency reaches the skills wallet only once the course is passed; false by default.
+   */
+  wallet_requires_pass?: boolean;
+  /**
+   * **[OPTIONAL]** Whether a passing result earns a course certificate; true by default.
+   */
+  certificate_enabled?: boolean;
+  /**
+   * **[OPTIONAL]** The certificate's title; "Certificate of completion" when empty.
+   */
+  certificate_title?: string;
+  /**
+   * **[OPTIONAL]** The wording after the learner's name; "has successfully completed the course" when empty.
+   */
+  certificate_statement?: string;
+  /**
+   * **[OPTIONAL]** Who signs the certificate; empty to sign by hand.
+   */
+  certificate_signatory_name?: string;
+  /**
+   * **[OPTIONAL]** The signatory's role.
+   */
+  certificate_signatory_role?: string;
+  /**
+   * **[OPTIONAL]** List the competencies the learner has shown on the certificate; true by default.
+   */
+  certificate_lists_competencies?: boolean;
 };
 
 export type ApiResponseCourseAssessmentPolicyWritable = {
@@ -30601,6 +30871,14 @@ export type MarkAttendanceData = {
      * The instructor's comment on this learner for the session
      */
     comment?: string;
+    /**
+     * Attended, but arrived late
+     */
+    late?: boolean;
+    /**
+     * Minutes actually attended
+     */
+    minutes_attended?: number;
   };
   url: '/api/v1/enrollment/{enrollmentUuid}/attendance';
 };

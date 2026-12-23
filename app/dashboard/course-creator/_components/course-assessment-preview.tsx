@@ -17,10 +17,8 @@ import {
   getCourseAssessmentPreviewOptions,
   simulateCourseAssessmentMutation,
 } from '@/services/client/@tanstack/react-query.gen';
-import type {
-  CourseAssessmentPreview as ApiPreview,
-  CourseAssessmentSimulation as ApiSimulation,
-} from '@/services/client/types.gen';
+import type { CourseAssessmentPreview as ApiPreview } from '@/services/client/types.gen';
+import { DecisionCard, normalizeSimulation, type Simulation } from './course-assessment-scenarios';
 
 // The generated types mark every field optional; the panel works on filled-in views.
 type Task = {
@@ -79,18 +77,6 @@ type Preview = {
   total_steps: number;
   ready: boolean;
 };
-type SimTask = { line_item_uuid: string; title: string; percentage: number | null; counted_percentage: number | null; below_pass_mark: boolean };
-type SimComponent = { uuid: string; title: string; weight_percentage: number | null; percentage: number | null; tasks: SimTask[] };
-type SimCompetency = { competency_uuid: string; competency_name: string; score_percentage: number | null; attainment_threshold_percentage: number | null; status: string };
-type Simulation = {
-  components: SimComponent[];
-  final_grade: number | null;
-  pass_mark_percentage: number | null;
-  result: string;
-  reasons: string[];
-  competencies: SimCompetency[];
-};
-
 function normalizePreview(api: ApiPreview): Preview {
   return {
     components: (api.components ?? []).map(component => ({
@@ -159,35 +145,6 @@ function normalizePreview(api: ApiPreview): Preview {
     valid_steps: api.valid_steps ?? 0,
     total_steps: api.total_steps ?? 0,
     ready: Boolean(api.ready),
-  };
-}
-
-function normalizeSimulation(api: ApiSimulation): Simulation {
-  return {
-    components: (api.components ?? []).map(component => ({
-      uuid: component.uuid ?? '',
-      title: component.title ?? 'Component',
-      weight_percentage: component.weight_percentage ?? null,
-      percentage: component.percentage ?? null,
-      tasks: (component.tasks ?? []).map(task => ({
-        line_item_uuid: task.line_item_uuid ?? '',
-        title: task.title ?? 'Task',
-        percentage: task.percentage ?? null,
-        counted_percentage: task.counted_percentage ?? null,
-        below_pass_mark: Boolean(task.below_pass_mark),
-      })),
-    })),
-    final_grade: api.final_grade ?? null,
-    pass_mark_percentage: api.pass_mark_percentage ?? null,
-    result: api.result ?? 'IN_PROGRESS',
-    reasons: api.reasons ?? [],
-    competencies: (api.competencies ?? []).map(competency => ({
-      competency_uuid: competency.competency_uuid ?? '',
-      competency_name: competency.competency_name ?? 'Competency',
-      score_percentage: competency.score_percentage ?? null,
-      attainment_threshold_percentage: competency.attainment_threshold_percentage ?? null,
-      status: competency.status ?? 'NO_EVIDENCE_MAPPED',
-    })),
   };
 }
 
@@ -554,45 +511,7 @@ function Simulator({ courseUuid, preview }: { courseUuid: string; preview: Previ
           <p className='text-muted-foreground text-sm'>Run the simulation to see the grade, the result and each competency.</p>
         ) : (
           <>
-            <div className='flex flex-wrap items-center gap-3 rounded-md border px-3 py-2'>
-              <span className='text-2xl font-semibold'>{pct(result.final_grade)}</span>
-              <Badge variant={result.result === 'PASSED' ? 'default' : result.result === 'FAILED' ? 'destructive' : 'secondary'}>
-                {result.result === 'PASSED' ? 'Passes' : result.result === 'FAILED' ? 'Fails' : 'Undecided'}
-              </Badge>
-              {result.pass_mark_percentage != null && (
-                <span className='text-muted-foreground text-xs'>pass mark {result.pass_mark_percentage}%</span>
-              )}
-            </div>
-            <ul className='text-muted-foreground list-disc space-y-0.5 pl-5 text-xs'>
-              {result.reasons.map(reason => (
-                <li key={reason}>{reason}</li>
-              ))}
-            </ul>
-            <div className='overflow-x-auto rounded-md border'>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Component</TableHead>
-                    <TableHead className='text-right'>Weight</TableHead>
-                    <TableHead className='text-right'>Score</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {result.components.map(component => (
-                    <TableRow key={component.uuid}>
-                      <TableCell>
-                        {component.title}
-                        {component.tasks.some(t => t.below_pass_mark) && (
-                          <span className='text-destructive text-xs'> · a must-pass task is below its mark</span>
-                        )}
-                      </TableCell>
-                      <TableCell className='text-right'>{pct(component.weight_percentage)}</TableCell>
-                      <TableCell className='text-right'>{pct(component.percentage)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+            <DecisionCard result={result} />
             {result.competencies.length > 0 && (
               <ul className='divide-y rounded-md border'>
                 {result.competencies.map(competency => (
