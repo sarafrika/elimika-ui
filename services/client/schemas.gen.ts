@@ -601,9 +601,6 @@ export const ApiResponseSessionRecordSchema = {
 export const JsonNodeSchema = {
   type: 'object',
   properties: {
-    number: {
-      type: 'boolean',
-    },
     container: {
       type: 'boolean',
     },
@@ -648,6 +645,9 @@ export const JsonNodeSchema = {
       type: 'boolean',
     },
     floatingPointNumber: {
+      type: 'boolean',
+    },
+    number: {
       type: 'boolean',
     },
     pojo: {
@@ -1523,18 +1523,18 @@ export const RubricScoringLevelSchema = {
       example: 'instructor@sarafrika.com',
       readOnly: true,
     },
-    is_highest_level: {
-      type: 'boolean',
-      description:
-        '**[READ-ONLY]** Indicates if this is the highest performance level (level_order = 1).',
-      example: true,
-      readOnly: true,
-    },
     performance_indicator: {
       type: 'string',
       description:
         '**[READ-ONLY]** Performance classification based on level order and passing status.',
       example: 'Exceeds Expectations',
+      readOnly: true,
+    },
+    is_highest_level: {
+      type: 'boolean',
+      description:
+        '**[READ-ONLY]** Indicates if this is the highest performance level (level_order = 1).',
+      example: true,
       readOnly: true,
     },
     css_color_class: {
@@ -1992,6 +1992,12 @@ export const RubricScoringSchema = {
       example: 'instructor@sarafrika.com',
       readOnly: true,
     },
+    performance_expectation: {
+      type: 'string',
+      description: '**[READ-ONLY]** Classification of performance expectation level.',
+      example: 'Exceptional Performance',
+      readOnly: true,
+    },
     is_passing_level: {
       type: 'boolean',
       description:
@@ -2003,12 +2009,6 @@ export const RubricScoringSchema = {
       type: 'string',
       description: '**[READ-ONLY]** Feedback category for constructive assessment guidance.',
       example: 'Excellence',
-      readOnly: true,
-    },
-    performance_expectation: {
-      type: 'string',
-      description: '**[READ-ONLY]** Classification of performance expectation level.',
-      example: 'Exceptional Performance',
       readOnly: true,
     },
     score_range: {
@@ -2697,16 +2697,16 @@ export const QuizAttemptSchema = {
       example: 'system@sarafrika.com',
       readOnly: true,
     },
-    grade_display: {
-      type: 'string',
-      description: '**[READ-ONLY]** Formatted display of the grade information.',
-      example: '85.00 / 100.00 (85%)',
-      readOnly: true,
-    },
     time_display: {
       type: 'string',
       description: '**[READ-ONLY]** Formatted display of the time taken to complete the quiz.',
       example: '1 hour 15 minutes',
+      readOnly: true,
+    },
+    grade_display: {
+      type: 'string',
+      description: '**[READ-ONLY]** Formatted display of the grade information.',
+      example: '85.00 / 100.00 (85%)',
       readOnly: true,
     },
     attempt_category: {
@@ -2928,16 +2928,16 @@ export const TrainingProgramSchema = {
       example: 'instructor@sarafrika.com',
       readOnly: true,
     },
-    program_type: {
-      type: 'string',
-      description: '**[READ-ONLY]** Classification of program type based on duration and content.',
-      example: 'Comprehensive Masterclass',
-      readOnly: true,
-    },
     total_duration_display: {
       type: 'string',
       description: '**[READ-ONLY]** Human-readable format of total program duration.',
       example: '120 hours 30 minutes',
+      readOnly: true,
+    },
+    program_type: {
+      type: 'string',
+      description: '**[READ-ONLY]** Classification of program type based on duration and content.',
+      example: 'Comprehensive Masterclass',
       readOnly: true,
     },
   },
@@ -5635,6 +5635,14 @@ export const InstructorProfessionalMembershipSchema = {
       example: 'instructor@example.com',
       readOnly: true,
     },
+    membership_duration_months: {
+      type: ['integer', 'null'],
+      format: 'int32',
+      description:
+        '**[READ-ONLY]** Duration of membership calculated from start and end dates, in months.',
+      example: 51,
+      readOnly: true,
+    },
     formatted_duration: {
       type: ['string', 'null'],
       description: '**[READ-ONLY]** Human-readable formatted duration of membership.',
@@ -5679,14 +5687,6 @@ export const InstructorProfessionalMembershipSchema = {
       description:
         '**[READ-ONLY]** Indicates if this membership was started within the last 3 years.',
       example: true,
-      readOnly: true,
-    },
-    membership_duration_months: {
-      type: ['integer', 'null'],
-      format: 'int32',
-      description:
-        '**[READ-ONLY]** Duration of membership calculated from start and end dates, in months.',
-      example: 51,
       readOnly: true,
     },
     is_complete: {
@@ -6067,6 +6067,13 @@ export const InstructorEducationSchema = {
       example: '2020 - University of Nairobi',
       readOnly: true,
     },
+    years_since_completion: {
+      type: ['integer', 'null'],
+      format: 'int32',
+      description: '**[READ-ONLY]** Number of years since the qualification was completed.',
+      example: 4,
+      readOnly: true,
+    },
     education_level: {
       $ref: '#/components/schemas/EducationLevelEnum',
     },
@@ -6075,13 +6082,6 @@ export const InstructorEducationSchema = {
       description:
         '**[READ-ONLY]** Indicates if the education record has a certificate number provided.',
       example: true,
-      readOnly: true,
-    },
-    years_since_completion: {
-      type: ['integer', 'null'],
-      format: 'int32',
-      description: '**[READ-ONLY]** Number of years since the qualification was completed.',
-      example: 4,
       readOnly: true,
     },
     is_complete: {
@@ -6564,6 +6564,12 @@ export const AvailabilitySlotSchema = {
       example: 'Weekly on Monday',
       readOnly: true,
     },
+    time_range: {
+      type: 'string',
+      description: '**[READ-ONLY]** Human-readable time range.',
+      example: '09:00 - 17:00',
+      readOnly: true,
+    },
     duration_formatted: {
       type: 'string',
       description: '**[READ-ONLY]** Human-readable formatted duration.',
@@ -6575,12 +6581,6 @@ export const AvailabilitySlotSchema = {
       description:
         '**[READ-ONLY]** Indicates if the availability slot is currently active based on effective dates.',
       example: true,
-      readOnly: true,
-    },
-    time_range: {
-      type: 'string',
-      description: '**[READ-ONLY]** Human-readable time range.',
-      example: '09:00 - 17:00',
       readOnly: true,
     },
     duration_minutes: {
@@ -7042,6 +7042,32 @@ export const CourseSchema = {
       example: 'Jane Wanjiku',
       readOnly: true,
     },
+    lifecycle_stage: {
+      type: 'string',
+      description:
+        "**[READ-ONLY]** Human-readable description of the course's current lifecycle stage.",
+      example: 'Published and Active',
+      readOnly: true,
+    },
+    category_count: {
+      type: 'integer',
+      format: 'int32',
+      description: '**[READ-ONLY]** Number of categories this course belongs to.',
+      example: 2,
+      readOnly: true,
+    },
+    has_multiple_categories: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if the course belongs to multiple categories.',
+      example: true,
+      readOnly: true,
+    },
+    total_duration_display: {
+      type: 'string',
+      description: '**[READ-ONLY]** Human-readable format of total course duration.',
+      example: '40 hours 30 minutes',
+      readOnly: true,
+    },
     is_published: {
       type: 'boolean',
       description: '**[READ-ONLY]** Indicates if the course is published and discoverable.',
@@ -7071,32 +7097,6 @@ export const CourseSchema = {
       description:
         '**[READ-ONLY]** Indicates if the course is currently accepting new student enrollments.',
       example: true,
-      readOnly: true,
-    },
-    has_multiple_categories: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if the course belongs to multiple categories.',
-      example: true,
-      readOnly: true,
-    },
-    category_count: {
-      type: 'integer',
-      format: 'int32',
-      description: '**[READ-ONLY]** Number of categories this course belongs to.',
-      example: 2,
-      readOnly: true,
-    },
-    lifecycle_stage: {
-      type: 'string',
-      description:
-        "**[READ-ONLY]** Human-readable description of the course's current lifecycle stage.",
-      example: 'Published and Active',
-      readOnly: true,
-    },
-    total_duration_display: {
-      type: 'string',
-      description: '**[READ-ONLY]** Human-readable format of total course duration.',
-      example: '40 hours 30 minutes',
       readOnly: true,
     },
   },
@@ -11981,16 +11981,16 @@ export const ContentTypeSchema = {
       example: '500 MB',
       readOnly: true,
     },
-    upload_category: {
-      type: 'string',
-      description: '**[READ-ONLY]** Category for organizing uploads in the user interface.',
-      example: 'Large Media Files',
-      readOnly: true,
-    },
     is_media_type: {
       type: 'boolean',
       description: '**[READ-ONLY]** Indicates if this content type is for media files.',
       example: true,
+      readOnly: true,
+    },
+    upload_category: {
+      type: 'string',
+      description: '**[READ-ONLY]** Category for organizing uploads in the user interface.',
+      example: 'Large Media Files',
       readOnly: true,
     },
   },
@@ -12096,17 +12096,17 @@ export const CategorySchema = {
       example: 'admin@sarafrika.com',
       readOnly: true,
     },
-    is_root_category: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if this is a root category with no parent.',
-      example: false,
-      readOnly: true,
-    },
     category_path: {
       type: 'string',
       description:
         '**[READ-ONLY]** Hierarchical path showing category position in the tree structure.',
       example: 'Technology > Programming',
+      readOnly: true,
+    },
+    is_root_category: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if this is a root category with no parent.',
+      example: false,
       readOnly: true,
     },
   },
@@ -15696,19 +15696,6 @@ export const ScheduledInstanceSchema = {
       example: 'instructor@sarafrika.com',
       readOnly: true,
     },
-    duration_formatted: {
-      type: 'string',
-      description: '**[READ-ONLY]** Human-readable formatted duration.',
-      example: '1h 30m',
-      readOnly: true,
-    },
-    is_currently_active: {
-      type: 'boolean',
-      description:
-        '**[READ-ONLY]** Indicates if the scheduled instance is currently active (ongoing).',
-      example: false,
-      readOnly: true,
-    },
     time_range: {
       type: 'string',
       description: '**[READ-ONLY]** Human-readable date and time range.',
@@ -15731,6 +15718,19 @@ export const ScheduledInstanceSchema = {
       type: 'boolean',
       description:
         '**[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.',
+      example: false,
+      readOnly: true,
+    },
+    duration_formatted: {
+      type: 'string',
+      description: '**[READ-ONLY]** Human-readable formatted duration.',
+      example: '1h 30m',
+      readOnly: true,
+    },
+    is_currently_active: {
+      type: 'boolean',
+      description:
+        '**[READ-ONLY]** Indicates if the scheduled instance is currently active (ongoing).',
       example: false,
       readOnly: true,
     },
@@ -19298,6 +19298,197 @@ export const CourseTrainingApplicationDecisionRequestSchema = {
   },
 } as const;
 
+export const CourseSubmissionRequestSchema = {
+  type: 'object',
+  properties: {
+    reason: {
+      type: 'string',
+      description:
+        'Submitting: what changed and what the reviewer should look at (optional). Requesting changes: what to fix (required).',
+      maxLength: 4000,
+      minLength: 0,
+    },
+  },
+} as const;
+
+export const ApiResponseCourseSubmissionSchema = {
+  type: 'object',
+  properties: {
+    success: {
+      type: 'boolean',
+    },
+    data: {
+      $ref: '#/components/schemas/CourseSubmission',
+    },
+    message: {
+      type: 'string',
+    },
+    error: {},
+  },
+} as const;
+
+export const CourseAssessmentPreviewIssueSchema = {
+  type: 'object',
+  properties: {
+    severity: {
+      type: 'string',
+      description: 'error blocks a sound publish; warning is advice.',
+    },
+    code: {
+      type: 'string',
+    },
+    message: {
+      type: 'string',
+    },
+    subject_type: {
+      type: 'string',
+      description: 'component, task, competency, lesson, rubric or policy.',
+    },
+    subject_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    step: {
+      type: 'string',
+      description:
+        'The builder step where this is fixed: course, outcomes, competencies, evaluation, structure, lessons, tasks or policy',
+    },
+  },
+} as const;
+
+export const CourseAssessmentPreviewStepSchema = {
+  type: 'object',
+  properties: {
+    key: {
+      type: 'string',
+      description:
+        'course, outcomes, competencies, evaluation, structure, lessons, tasks or policy',
+    },
+    state: {
+      type: 'string',
+      description: 'not_started, needs_fixing, valid_with_notes or valid',
+    },
+    errors: {
+      type: 'integer',
+      format: 'int32',
+    },
+    warnings: {
+      type: 'integer',
+      format: 'int32',
+    },
+    notes: {
+      type: 'integer',
+      format: 'int32',
+    },
+  },
+} as const;
+
+export const CourseSubmissionSchema = {
+  type: 'object',
+  description:
+    "A course's review state, readiness to submit, the moderator's latest remarks and the review history",
+  properties: {
+    course_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    state: {
+      type: 'string',
+      description:
+        'draft, in_review, changes_requested, rejected, published, or published_with_pending_edit',
+    },
+    next: {
+      type: 'string',
+      description: 'Who acts next, in a sentence',
+    },
+    ready: {
+      type: 'boolean',
+      description: 'No blocking check fails and no required detail is missing',
+    },
+    can_submit: {
+      type: 'boolean',
+      description: 'Ready, and in a state that can be submitted',
+    },
+    valid_steps: {
+      type: 'integer',
+      format: 'int32',
+    },
+    total_steps: {
+      type: 'integer',
+      format: 'int32',
+    },
+    steps: {
+      type: 'array',
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentPreviewStep',
+      },
+    },
+    blocking: {
+      type: 'array',
+      description: 'Errors that block submitting, each with the builder step that fixes it',
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentPreviewIssue',
+      },
+    },
+    warnings: {
+      type: 'array',
+      description: 'Warnings: advice that does not block',
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentPreviewIssue',
+      },
+    },
+    notes: {
+      type: 'array',
+      description: 'Content notes: suggestions only',
+      items: {
+        $ref: '#/components/schemas/CourseAssessmentPreviewIssue',
+      },
+    },
+    missing_details: {
+      type: 'array',
+      description: 'Course details still missing before it can be submitted',
+      items: {
+        type: 'string',
+      },
+    },
+    reviewer_remarks: {
+      type: 'string',
+      description:
+        "The moderator's remarks when the course stands with changes requested or rejected",
+    },
+    history: {
+      type: 'array',
+      description: 'The review trail, newest first',
+      items: {
+        $ref: '#/components/schemas/CourseSubmissionEntry',
+      },
+    },
+  },
+} as const;
+
+export const CourseSubmissionEntrySchema = {
+  type: 'object',
+  properties: {
+    action: {
+      $ref: '#/components/schemas/ActionEnum',
+    },
+    reason: {
+      type: 'string',
+    },
+    actor_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    actor_name: {
+      type: 'string',
+    },
+    at: {
+      type: 'string',
+      format: 'date-time',
+    },
+  },
+} as const;
+
 export const ApiResponseCourseRubricUpgradeSchema = {
   type: 'object',
   properties: {
@@ -22483,7 +22674,7 @@ export const ContentModerationDecisionRequestSchema = {
   },
   properties: {
     action: {
-      $ref: '#/components/schemas/ActionEnum',
+      $ref: '#/components/schemas/ActionEnum2',
     },
     reason: {
       type: ['string', 'null'],
@@ -24373,13 +24564,13 @@ export const ApiResponsePageSessionReportSummarySchema = {
 export const PageSessionReportSummarySchema = {
   type: 'object',
   properties: {
-    totalElements: {
-      type: 'integer',
-      format: 'int64',
-    },
     totalPages: {
       type: 'integer',
       format: 'int32',
+    },
+    totalElements: {
+      type: 'integer',
+      format: 'int64',
     },
     pageable: {
       $ref: '#/components/schemas/PageableObject',
@@ -25008,13 +25199,13 @@ export const PagedDTOBookingResponseSchema = {
 export const PageSchema = {
   type: 'object',
   properties: {
-    totalElements: {
-      type: 'integer',
-      format: 'int64',
-    },
     totalPages: {
       type: 'integer',
       format: 'int32',
+    },
+    totalElements: {
+      type: 'integer',
+      format: 'int64',
     },
     pageable: {
       $ref: '#/components/schemas/PageableObject',
@@ -32712,62 +32903,6 @@ export const CourseAssessmentPreviewComponentSchema = {
   },
 } as const;
 
-export const CourseAssessmentPreviewIssueSchema = {
-  type: 'object',
-  properties: {
-    severity: {
-      type: 'string',
-      description: 'error blocks a sound publish; warning is advice.',
-    },
-    code: {
-      type: 'string',
-    },
-    message: {
-      type: 'string',
-    },
-    subject_type: {
-      type: 'string',
-      description: 'component, task, competency, lesson, rubric or policy.',
-    },
-    subject_uuid: {
-      type: 'string',
-      format: 'uuid',
-    },
-    step: {
-      type: 'string',
-      description:
-        'The builder step where this is fixed: course, outcomes, competencies, evaluation, structure, lessons, tasks or policy',
-    },
-  },
-} as const;
-
-export const CourseAssessmentPreviewStepSchema = {
-  type: 'object',
-  properties: {
-    key: {
-      type: 'string',
-      description:
-        'course, outcomes, competencies, evaluation, structure, lessons, tasks or policy',
-    },
-    state: {
-      type: 'string',
-      description: 'not_started, needs_fixing, valid_with_notes or valid',
-    },
-    errors: {
-      type: 'integer',
-      format: 'int32',
-    },
-    warnings: {
-      type: 'integer',
-      format: 'int32',
-    },
-    notes: {
-      type: 'integer',
-      format: 'int32',
-    },
-  },
-} as const;
-
 export const CourseAssessmentPreviewTaskSchema = {
   type: 'object',
   properties: {
@@ -37066,7 +37201,15 @@ export const SchemaEnum7Schema = {
 
 export const SchemaEnum8Schema = {
   type: 'string',
-  enum: ['student', 'instructor', 'admin', 'parent', 'organisation_user', 'course_creator'],
+  enum: [
+    'student',
+    'instructor',
+    'admin',
+    'parent',
+    'organisation_user',
+    'course_creator',
+    'moderator',
+  ],
 } as const;
 
 export const SchemaEnum9Schema = {
@@ -37114,7 +37257,7 @@ export const SchemaEnum14Schema = {
 
 export const SchemaEnum15Schema = {
   type: 'string',
-  enum: ['admin', 'organisation_user'],
+  enum: ['admin', 'organisation_user', 'moderator'],
 } as const;
 
 export const MethodTypeEnumSchema = {
@@ -37936,6 +38079,11 @@ export const EventTypeEnumSchema = {
   minLength: 1,
 } as const;
 
+export const ActionEnumSchema = {
+  type: 'string',
+  enum: ['submitted', 'approved', 'changes_requested', 'rejected', 'revoked'],
+} as const;
+
 export const ScenarioEnumSchema = {
   type: 'string',
   description:
@@ -38036,10 +38184,11 @@ export const StatusEnum24Schema = {
   enum: ['VERIFIED', 'REJECTED'],
 } as const;
 
-export const ActionEnumSchema = {
+export const ActionEnum2Schema = {
   type: 'string',
-  description: 'The decision to apply.',
-  enum: ['approved', 'rejected', 'revoked'],
+  description:
+    'The decision to apply. changes_requested sends a course in review back to its creator as a draft (courses only).',
+  enum: ['approved', 'changes_requested', 'rejected', 'revoked'],
 } as const;
 
 export const DomainNameEnum2Schema = {

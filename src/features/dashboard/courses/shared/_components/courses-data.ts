@@ -111,6 +111,7 @@ export function getCardPresentation(index: number) {
 
 const domainBasePaths: Record<UserDomain, string> = {
   admin: '/dashboard/courses',
+  moderator: '/dashboard/courses',
   course_creator: '/dashboard/courses',
   instructor: '/dashboard/courses',
   organisation: '/dashboard/courses',

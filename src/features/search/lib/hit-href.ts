@@ -71,6 +71,7 @@ export const PALETTE_TYPES: Record<PaletteAudience, readonly SearchType[]> = {
     'people',
     'rubrics',
   ],
+  moderator: ['courses'],
   course_creator: [
     'courses',
     'programs',

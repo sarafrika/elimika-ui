@@ -236,6 +236,7 @@ import {
   getCoursesByCategoryResponseTransformer,
   getCoursesByInstructorResponseTransformer,
   getCourseStatsResponseTransformer,
+  getCourseSubmissionResponseTransformer,
   getCourseTrainersResponseTransformer,
   getCourseTrainingRequirementsResponseTransformer,
   getCourseVersionsResponseTransformer,
@@ -289,6 +290,7 @@ import {
   getLineItemsResponseTransformer,
   getMediaContentTypesResponseTransformer,
   getMineResponseTransformer,
+  getModeratorUsersResponseTransformer,
   getMyCourseEarningsResponseTransformer,
   getMyOnboardingResponseTransformer,
   getMySessionReportsResponseTransformer,
@@ -566,6 +568,7 @@ import {
   startScheduledInstanceResponseTransformer,
   submitAssignmentQueryResponseTransformer,
   submitClassReviewResponseTransformer,
+  submitCourseForReviewResponseTransformer,
   submitCourseReviewResponseTransformer,
   submitCurrentForVerificationResponseTransformer,
   submitDomainOnboardingResponseTransformer,
@@ -1740,6 +1743,9 @@ import type {
   GetCourseStatsData,
   GetCourseStatsErrors,
   GetCourseStatsResponses,
+  GetCourseSubmissionData,
+  GetCourseSubmissionErrors,
+  GetCourseSubmissionResponses,
   GetCourseTrainersData,
   GetCourseTrainersErrors,
   GetCourseTrainersResponses,
@@ -1925,6 +1931,9 @@ import type {
   GetMineData,
   GetMineErrors,
   GetMineResponses,
+  GetModeratorUsersData,
+  GetModeratorUsersErrors,
+  GetModeratorUsersResponses,
   GetMonthlySettlementsData,
   GetMonthlySettlementsErrors,
   GetMonthlySettlementsResponses,
@@ -3002,6 +3011,9 @@ import type {
   SubmitClassReviewData,
   SubmitClassReviewErrors,
   SubmitClassReviewResponses,
+  SubmitCourseForReviewData,
+  SubmitCourseForReviewErrors,
+  SubmitCourseForReviewResponses,
   SubmitCourseReviewData,
   SubmitCourseReviewErrors,
   SubmitCourseReviewResponses,
@@ -12749,6 +12761,54 @@ export const createCourseTask = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
     ],
     url: '/api/v1/courses/{courseUuid}/tasks',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Read where a course stands in review
+ *
+ * The review state (draft, in review, changes requested, rejected, published, published with a pending edit), who acts next, each builder step's readiness, the blocking checks with the step that fixes them, warnings and content notes, the details still missing, the moderator's latest remarks and the review history. For the course's owner, a moderator or a platform admin.
+ */
+export const getCourseSubmission = <ThrowOnError extends boolean = false>(
+  options: Options<GetCourseSubmissionData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    GetCourseSubmissionResponses,
+    GetCourseSubmissionErrors,
+    ThrowOnError
+  >({
+    responseTransformer: getCourseSubmissionResponseTransformer,
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/submission',
+    ...options,
+  });
+
+/**
+ * Submit a course to a moderator
+ *
+ * Sends a finished course for review with an optional note on what changed and what to look at. Refused while a blocking check fails or a required detail is missing, when the course is already waiting, and for a live approved course, whose edits go to review by themselves. The course stays hidden from learners until a moderator approves it. Course owner only.
+ */
+export const submitCourseForReview = <ThrowOnError extends boolean = false>(
+  options: Options<SubmitCourseForReviewData, ThrowOnError>
+) =>
+  (options.client ?? client).post<
+    SubmitCourseForReviewResponses,
+    SubmitCourseForReviewErrors,
+    ThrowOnError
+  >({
+    responseTransformer: submitCourseForReviewResponseTransformer,
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/submission',
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -22711,6 +22771,26 @@ export const getOrganizationAdminUsers = <ThrowOnError extends boolean = false>(
     url: '/api/v1/admin/users/organisation-admins',
     ...options,
   });
+
+/**
+ * Get course moderators
+ *
+ * People appointed to review courses submitted for publishing. Platform admins only.
+ */
+export const getModeratorUsers = <ThrowOnError extends boolean = false>(
+  options: Options<GetModeratorUsersData, ThrowOnError>
+) =>
+  (options.client ?? client).get<GetModeratorUsersResponses, GetModeratorUsersErrors, ThrowOnError>(
+    {
+      responseTransformer: getModeratorUsersResponseTransformer,
+      security: [
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' },
+      ],
+      url: '/api/v1/admin/users/moderators',
+      ...options,
+    }
+  );
 
 /**
  * Get users eligible for admin promotion

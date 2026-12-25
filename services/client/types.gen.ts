@@ -281,7 +281,6 @@ export type ApiResponseSessionRecord = {
 };
 
 export type JsonNode = {
-  number?: boolean;
   container?: boolean;
   nodeType?: NodeTypeEnum;
   string?: boolean;
@@ -300,6 +299,7 @@ export type JsonNode = {
   binary?: boolean;
   integralNumber?: boolean;
   floatingPointNumber?: boolean;
+  number?: boolean;
   pojo?: boolean;
   int?: boolean;
   long?: boolean;
@@ -760,13 +760,13 @@ export type RubricScoringLevel = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Indicates if this is the highest performance level (level_order = 1).
-   */
-  readonly is_highest_level?: boolean;
-  /**
    * **[READ-ONLY]** Performance classification based on level order and passing status.
    */
   readonly performance_indicator?: string;
+  /**
+   * **[READ-ONLY]** Indicates if this is the highest performance level (level_order = 1).
+   */
+  readonly is_highest_level?: boolean;
   /**
    * **[READ-ONLY]** CSS-safe color class name derived from the color code.
    */
@@ -997,6 +997,10 @@ export type RubricScoring = {
    */
   readonly updated_by?: string;
   /**
+   * **[READ-ONLY]** Classification of performance expectation level.
+   */
+  readonly performance_expectation?: string;
+  /**
    * **[READ-ONLY]** Indicates if this scoring level represents passing performance.
    */
   readonly is_passing_level?: boolean;
@@ -1004,10 +1008,6 @@ export type RubricScoring = {
    * **[READ-ONLY]** Feedback category for constructive assessment guidance.
    */
   readonly feedback_category?: string;
-  /**
-   * **[READ-ONLY]** Classification of performance expectation level.
-   */
-  readonly performance_expectation?: string;
   /**
    * **[READ-ONLY]** Expected score range for this performance level.
    */
@@ -1350,13 +1350,13 @@ export type QuizAttempt = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Formatted display of the grade information.
-   */
-  readonly grade_display?: string;
-  /**
    * **[READ-ONLY]** Formatted display of the time taken to complete the quiz.
    */
   readonly time_display?: string;
+  /**
+   * **[READ-ONLY]** Formatted display of the grade information.
+   */
+  readonly grade_display?: string;
   /**
    * **[READ-ONLY]** Formatted category of the attempt based on outcome and status.
    */
@@ -1469,13 +1469,13 @@ export type TrainingProgram = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Classification of program type based on duration and content.
-   */
-  readonly program_type?: string;
-  /**
    * **[READ-ONLY]** Human-readable format of total program duration.
    */
   readonly total_duration_display?: string;
+  /**
+   * **[READ-ONLY]** Classification of program type based on duration and content.
+   */
+  readonly program_type?: string;
 };
 
 export type ApiResponseTrainingProgram = {
@@ -2716,6 +2716,10 @@ export type InstructorProfessionalMembership = {
    */
   readonly updated_by?: string;
   /**
+   * **[READ-ONLY]** Duration of membership calculated from start and end dates, in months.
+   */
+  readonly membership_duration_months?: number | null;
+  /**
    * **[READ-ONLY]** Human-readable formatted duration of membership.
    */
   readonly formatted_duration?: string | null;
@@ -2741,10 +2745,6 @@ export type InstructorProfessionalMembership = {
    * **[READ-ONLY]** Indicates if this membership was started within the last 3 years.
    */
   readonly is_recent_membership?: boolean;
-  /**
-   * **[READ-ONLY]** Duration of membership calculated from start and end dates, in months.
-   */
-  readonly membership_duration_months?: number | null;
   /**
    * **[READ-ONLY]** Indicates if the membership record has all essential information.
    */
@@ -2928,15 +2928,15 @@ export type InstructorEducation = {
    * **[READ-ONLY]** Formatted string showing year of completion and school name.
    */
   readonly formatted_completion?: string;
+  /**
+   * **[READ-ONLY]** Number of years since the qualification was completed.
+   */
+  readonly years_since_completion?: number | null;
   education_level?: EducationLevelEnum;
   /**
    * **[READ-ONLY]** Indicates if the education record has a certificate number provided.
    */
   readonly has_certificate_number?: boolean;
-  /**
-   * **[READ-ONLY]** Number of years since the qualification was completed.
-   */
-  readonly years_since_completion?: number | null;
   /**
    * **[READ-ONLY]** Indicates if the education record has all essential information.
    */
@@ -3171,6 +3171,10 @@ export type AvailabilitySlot = {
    */
   readonly availability_description?: string;
   /**
+   * **[READ-ONLY]** Human-readable time range.
+   */
+  readonly time_range?: string;
+  /**
    * **[READ-ONLY]** Human-readable formatted duration.
    */
   readonly duration_formatted?: string;
@@ -3178,10 +3182,6 @@ export type AvailabilitySlot = {
    * **[READ-ONLY]** Indicates if the availability slot is currently active based on effective dates.
    */
   readonly is_currently_active?: boolean;
-  /**
-   * **[READ-ONLY]** Human-readable time range.
-   */
-  readonly time_range?: string;
   /**
    * **[READ-ONLY]** Duration of the availability slot in minutes.
    */
@@ -3404,6 +3404,22 @@ export type Course = {
    */
   readonly course_creator_name?: string | null;
   /**
+   * **[READ-ONLY]** Human-readable description of the course's current lifecycle stage.
+   */
+  readonly lifecycle_stage?: string;
+  /**
+   * **[READ-ONLY]** Number of categories this course belongs to.
+   */
+  readonly category_count?: number;
+  /**
+   * **[READ-ONLY]** Indicates if the course belongs to multiple categories.
+   */
+  readonly has_multiple_categories?: boolean;
+  /**
+   * **[READ-ONLY]** Human-readable format of total course duration.
+   */
+  readonly total_duration_display?: string;
+  /**
    * **[READ-ONLY]** Indicates if the course is published and discoverable.
    */
   readonly is_published?: boolean;
@@ -3423,22 +3439,6 @@ export type Course = {
    * **[READ-ONLY]** Indicates if the course is currently accepting new student enrollments.
    */
   readonly accepts_new_enrollments?: boolean;
-  /**
-   * **[READ-ONLY]** Indicates if the course belongs to multiple categories.
-   */
-  readonly has_multiple_categories?: boolean;
-  /**
-   * **[READ-ONLY]** Number of categories this course belongs to.
-   */
-  readonly category_count?: number;
-  /**
-   * **[READ-ONLY]** Human-readable description of the course's current lifecycle stage.
-   */
-  readonly lifecycle_stage?: string;
-  /**
-   * **[READ-ONLY]** Human-readable format of total course duration.
-   */
-  readonly total_duration_display?: string;
 };
 
 /**
@@ -5638,13 +5638,13 @@ export type ContentType = {
    */
   readonly size_limit_display?: string;
   /**
-   * **[READ-ONLY]** Category for organizing uploads in the user interface.
-   */
-  readonly upload_category?: string;
-  /**
    * **[READ-ONLY]** Indicates if this content type is for media files.
    */
   readonly is_media_type?: boolean;
+  /**
+   * **[READ-ONLY]** Category for organizing uploads in the user interface.
+   */
+  readonly upload_category?: string;
 };
 
 export type ApiResponseContentType = {
@@ -5695,13 +5695,13 @@ export type Category = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Indicates if this is a root category with no parent.
-   */
-  readonly is_root_category?: boolean;
-  /**
    * **[READ-ONLY]** Hierarchical path showing category position in the tree structure.
    */
   readonly category_path?: string;
+  /**
+   * **[READ-ONLY]** Indicates if this is a root category with no parent.
+   */
+  readonly is_root_category?: boolean;
 };
 
 export type ApiResponseCategory = {
@@ -7644,14 +7644,6 @@ export type ScheduledInstance = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Human-readable formatted duration.
-   */
-  readonly duration_formatted?: string;
-  /**
-   * **[READ-ONLY]** Indicates if the scheduled instance is currently active (ongoing).
-   */
-  readonly is_currently_active?: boolean;
-  /**
    * **[READ-ONLY]** Human-readable date and time range.
    */
   readonly time_range?: string;
@@ -7667,6 +7659,14 @@ export type ScheduledInstance = {
    * **[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.
    */
   readonly can_be_ended?: boolean;
+  /**
+   * **[READ-ONLY]** Human-readable formatted duration.
+   */
+  readonly duration_formatted?: string;
+  /**
+   * **[READ-ONLY]** Indicates if the scheduled instance is currently active (ongoing).
+   */
+  readonly is_currently_active?: boolean;
   /**
    * **[READ-ONLY]** Duration of the scheduled instance in minutes.
    */
@@ -9661,6 +9661,110 @@ export type CourseTrainingApplicationDecisionRequest = {
   review_notes?: string | null;
 };
 
+export type CourseSubmissionRequest = {
+  /**
+   * Submitting: what changed and what the reviewer should look at (optional). Requesting changes: what to fix (required).
+   */
+  reason?: string;
+};
+
+export type ApiResponseCourseSubmission = {
+  success?: boolean;
+  data?: CourseSubmission;
+  message?: string;
+  error?: unknown;
+};
+
+export type CourseAssessmentPreviewIssue = {
+  /**
+   * error blocks a sound publish; warning is advice.
+   */
+  severity?: string;
+  code?: string;
+  message?: string;
+  /**
+   * component, task, competency, lesson, rubric or policy.
+   */
+  subject_type?: string;
+  subject_uuid?: string;
+  /**
+   * The builder step where this is fixed: course, outcomes, competencies, evaluation, structure, lessons, tasks or policy
+   */
+  step?: string;
+};
+
+export type CourseAssessmentPreviewStep = {
+  /**
+   * course, outcomes, competencies, evaluation, structure, lessons, tasks or policy
+   */
+  key?: string;
+  /**
+   * not_started, needs_fixing, valid_with_notes or valid
+   */
+  state?: string;
+  errors?: number;
+  warnings?: number;
+  notes?: number;
+};
+
+/**
+ * A course's review state, readiness to submit, the moderator's latest remarks and the review history
+ */
+export type CourseSubmission = {
+  course_uuid?: string;
+  /**
+   * draft, in_review, changes_requested, rejected, published, or published_with_pending_edit
+   */
+  state?: string;
+  /**
+   * Who acts next, in a sentence
+   */
+  next?: string;
+  /**
+   * No blocking check fails and no required detail is missing
+   */
+  ready?: boolean;
+  /**
+   * Ready, and in a state that can be submitted
+   */
+  can_submit?: boolean;
+  valid_steps?: number;
+  total_steps?: number;
+  steps?: Array<CourseAssessmentPreviewStep>;
+  /**
+   * Errors that block submitting, each with the builder step that fixes it
+   */
+  blocking?: Array<CourseAssessmentPreviewIssue>;
+  /**
+   * Warnings: advice that does not block
+   */
+  warnings?: Array<CourseAssessmentPreviewIssue>;
+  /**
+   * Content notes: suggestions only
+   */
+  notes?: Array<CourseAssessmentPreviewIssue>;
+  /**
+   * Course details still missing before it can be submitted
+   */
+  missing_details?: Array<string>;
+  /**
+   * The moderator's remarks when the course stands with changes requested or rejected
+   */
+  reviewer_remarks?: string;
+  /**
+   * The review trail, newest first
+   */
+  history?: Array<CourseSubmissionEntry>;
+};
+
+export type CourseSubmissionEntry = {
+  action?: ActionEnum;
+  reason?: string;
+  actor_uuid?: string;
+  actor_name?: string;
+  at?: Date;
+};
+
 export type ApiResponseCourseRubricUpgrade = {
   success?: boolean;
   data?: CourseRubricUpgrade;
@@ -11472,7 +11576,7 @@ export type RefreshOutcome = {
  *
  */
 export type ContentModerationDecisionRequest = {
-  action: ActionEnum;
+  action: ActionEnum2;
   /**
    * Reason for the decision. Shown to the course creator and retained in the moderation history.
    */
@@ -12436,8 +12540,8 @@ export type ApiResponsePageSessionReportSummary = {
 };
 
 export type PageSessionReportSummary = {
-  totalElements?: bigint;
   totalPages?: number;
+  totalElements?: bigint;
   pageable?: PageableObject;
   numberOfElements?: number;
   first?: boolean;
@@ -12715,8 +12819,8 @@ export type PagedDtoBookingResponse = {
 };
 
 export type Page = {
-  totalElements?: bigint;
   totalPages?: number;
+  totalElements?: bigint;
   pageable?: PageableObject;
   numberOfElements?: number;
   first?: boolean;
@@ -16601,38 +16705,6 @@ export type CourseAssessmentPreviewComponent = {
   task_weight_total?: number;
 };
 
-export type CourseAssessmentPreviewIssue = {
-  /**
-   * error blocks a sound publish; warning is advice.
-   */
-  severity?: string;
-  code?: string;
-  message?: string;
-  /**
-   * component, task, competency, lesson, rubric or policy.
-   */
-  subject_type?: string;
-  subject_uuid?: string;
-  /**
-   * The builder step where this is fixed: course, outcomes, competencies, evaluation, structure, lessons, tasks or policy
-   */
-  step?: string;
-};
-
-export type CourseAssessmentPreviewStep = {
-  /**
-   * course, outcomes, competencies, evaluation, structure, lessons, tasks or policy
-   */
-  key?: string;
-  /**
-   * not_started, needs_fixing, valid_with_notes or valid
-   */
-  state?: string;
-  errors?: number;
-  warnings?: number;
-  notes?: number;
-};
-
 export type CourseAssessmentPreviewTask = {
   line_item_uuid?: string;
   title?: string;
@@ -18825,6 +18897,7 @@ export const SchemaEnum8 = {
   PARENT: 'parent',
   ORGANISATION_USER: 'organisation_user',
   COURSE_CREATOR: 'course_creator',
+  MODERATOR: 'moderator',
 } as const;
 
 export type SchemaEnum8 = (typeof SchemaEnum8)[keyof typeof SchemaEnum8];
@@ -18893,7 +18966,11 @@ export const SchemaEnum14 = {
 
 export type SchemaEnum14 = (typeof SchemaEnum14)[keyof typeof SchemaEnum14];
 
-export const SchemaEnum15 = { ADMIN: 'admin', ORGANISATION_USER: 'organisation_user' } as const;
+export const SchemaEnum15 = {
+  ADMIN: 'admin',
+  ORGANISATION_USER: 'organisation_user',
+  MODERATOR: 'moderator',
+} as const;
 
 export type SchemaEnum15 = (typeof SchemaEnum15)[keyof typeof SchemaEnum15];
 
@@ -20284,6 +20361,16 @@ export const EventTypeEnum = { CLICK: 'CLICK', DISMISS: 'DISMISS' } as const;
  */
 export type EventTypeEnum = (typeof EventTypeEnum)[keyof typeof EventTypeEnum];
 
+export const ActionEnum = {
+  SUBMITTED: 'submitted',
+  APPROVED: 'approved',
+  CHANGES_REQUESTED: 'changes_requested',
+  REJECTED: 'rejected',
+  REVOKED: 'revoked',
+} as const;
+
+export type ActionEnum = (typeof ActionEnum)[keyof typeof ActionEnum];
+
 /**
  * A named situation: perfect, mandatory_criterion, missing_task, low_ratings, competency_short, excused_all, rejected or reassessment.
  */
@@ -20418,18 +20505,19 @@ export const StatusEnum24 = { VERIFIED: 'VERIFIED', REJECTED: 'REJECTED' } as co
 export type StatusEnum24 = (typeof StatusEnum24)[keyof typeof StatusEnum24];
 
 /**
- * The decision to apply.
+ * The decision to apply. changes_requested sends a course in review back to its creator as a draft (courses only).
  */
-export const ActionEnum = {
+export const ActionEnum2 = {
   APPROVED: 'approved',
+  CHANGES_REQUESTED: 'changes_requested',
   REJECTED: 'rejected',
   REVOKED: 'revoked',
 } as const;
 
 /**
- * The decision to apply.
+ * The decision to apply. changes_requested sends a course in review back to its creator as a draft (courses only).
  */
-export type ActionEnum = (typeof ActionEnum)[keyof typeof ActionEnum];
+export type ActionEnum2 = (typeof ActionEnum2)[keyof typeof ActionEnum2];
 
 /**
  * Domain/role to assign within the organisation
@@ -41663,6 +41751,71 @@ export type CreateCourseTaskResponses = {
 
 export type CreateCourseTaskResponse = CreateCourseTaskResponses[keyof CreateCourseTaskResponses];
 
+export type GetCourseSubmissionData = {
+  body?: never;
+  path: {
+    courseUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/submission';
+};
+
+export type GetCourseSubmissionErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type GetCourseSubmissionError = GetCourseSubmissionErrors[keyof GetCourseSubmissionErrors];
+
+export type GetCourseSubmissionResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseCourseSubmission;
+};
+
+export type GetCourseSubmissionResponse =
+  GetCourseSubmissionResponses[keyof GetCourseSubmissionResponses];
+
+export type SubmitCourseForReviewData = {
+  body?: CourseSubmissionRequest;
+  path: {
+    courseUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/submission';
+};
+
+export type SubmitCourseForReviewErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type SubmitCourseForReviewError =
+  SubmitCourseForReviewErrors[keyof SubmitCourseForReviewErrors];
+
+export type SubmitCourseForReviewResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseCourseSubmission;
+};
+
+export type SubmitCourseForReviewResponse =
+  SubmitCourseForReviewResponses[keyof SubmitCourseForReviewResponses];
+
 export type GetCourseRubricsData = {
   body?: never;
   path: {
@@ -57699,6 +57852,38 @@ export type GetOrganizationAdminUsersResponses = {
 
 export type GetOrganizationAdminUsersResponse =
   GetOrganizationAdminUsersResponses[keyof GetOrganizationAdminUsersResponses];
+
+export type GetModeratorUsersData = {
+  body?: never;
+  path?: never;
+  query: {
+    pageable: Pageable;
+  };
+  url: '/api/v1/admin/users/moderators';
+};
+
+export type GetModeratorUsersErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type GetModeratorUsersError = GetModeratorUsersErrors[keyof GetModeratorUsersErrors];
+
+export type GetModeratorUsersResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponsePagedDtoUser;
+};
+
+export type GetModeratorUsersResponse =
+  GetModeratorUsersResponses[keyof GetModeratorUsersResponses];
 
 export type GetAdminEligibleUsersData = {
   body?: never;

@@ -264,6 +264,25 @@ export const confirmEffects = {
     ],
   }),
 
+  grantModerator: subject => ({
+    title: `Make ${subject.name} a course moderator?`,
+    confirmLabel: 'Make moderator',
+    tone: 'default',
+    effects: [
+      `${subject.name} can read any course and approve, send back or reject courses submitted for review`,
+      'They get no other admin screen',
+    ],
+    warnings: ['No notification is sent and the reason is not stored.'],
+  }),
+
+  removeModerator: subject => ({
+    title: `Stop ${subject.name} reviewing courses?`,
+    confirmLabel: 'Remove moderator',
+    tone: 'danger',
+    effects: ['Course review stops working for them from their next request', 'Their other roles are untouched'],
+    warnings: ['No notification is sent and the reason is not stored.'],
+  }),
+
   removeAdmin: subject => ({
     title: `Remove platform admin access from ${subject.name}?`,
     confirmLabel: 'Remove access',
