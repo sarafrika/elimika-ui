@@ -4552,25 +4552,29 @@ export type ApiResponseCourseEvaluation = {
 };
 
 /**
- * A course's master rubrics, their criteria and the competencies each criterion evidences
+ * A course's master instruments: its rubrics with their criteria and the competencies each criterion evidences, and its quizzes
  */
 export type CourseEvaluation = {
   course_uuid?: string;
   /**
-   * Master rubrics, in competency order; a rubric linked by several competencies appears once
+   * Master rubrics, numbered in order: those the competencies link, then any a task marks against
    */
   rubrics?: Array<CourseEvaluationRubric>;
   /**
-   * Every criterion across the master rubrics, in rubric order, with its links
+   * Every criterion across the master rubrics, in rubric order, with its links; codes are unique across the course
    */
   criteria?: Array<CourseEvaluationCriterion>;
+  /**
+   * The course's quizzes, the instruments that need no rubric, with the tasks that use them
+   */
+  quizzes?: Array<CourseEvaluationQuiz>;
 };
 
 export type CourseEvaluationCriterion = {
   uuid?: string;
   rubric_uuid?: string;
   /**
-   * RC-nn within the rubric
+   * EC-nn, unique across the course's master rubrics
    */
   code?: string;
   name?: string;
@@ -4622,8 +4626,30 @@ export type CourseEvaluationLink = {
   minimum_percentage?: number;
 };
 
+export type CourseEvaluationQuiz = {
+  uuid?: string;
+  /**
+   * Quiz n, in lesson order
+   */
+  number?: number;
+  title?: string;
+  lesson_uuid?: string;
+  lesson_number?: number;
+  lesson_title?: string;
+  questions?: number;
+  total_points?: number;
+  /**
+   * Tasks of this course marked with the quiz
+   */
+  tasks?: Array<CourseEvaluationTaskUse>;
+};
+
 export type CourseEvaluationRubric = {
   uuid?: string;
+  /**
+   * Rubric n, in course order
+   */
+  number?: number;
   title?: string;
   version_number?: number;
   /**
@@ -9629,6 +9655,28 @@ export type ApiResponseCourseEnrollmentFeedback = {
   data?: CourseEnrollmentFeedback;
   message?: string;
   error?: unknown;
+};
+
+export type MasterRubricLevel = {
+  name: string;
+  points?: number;
+  is_passing?: boolean;
+};
+
+/**
+ * A new master rubric: its title, the competencies it gives evidence for, and its rating scale
+ */
+export type MasterRubricRequest = {
+  title: string;
+  description?: string;
+  /**
+   * The course competencies the rubric gives evidence for; at least one, so the rubric belongs to the course.
+   */
+  competency_uuids: Array<string>;
+  /**
+   * The rating scale, lowest first. Omitted: Not demonstrated (0), Emerging (1), Developing (2), Proficient (3), Advanced (4), passing from Developing.
+   */
+  levels?: Array<MasterRubricLevel>;
 };
 
 /**
@@ -41975,6 +42023,38 @@ export type AddEnrollmentFeedbackResponses = {
 export type AddEnrollmentFeedbackResponse =
   AddEnrollmentFeedbackResponses[keyof AddEnrollmentFeedbackResponses];
 
+export type CreateMasterRubricData = {
+  body: MasterRubricRequest;
+  path: {
+    courseUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/evaluation/rubrics';
+};
+
+export type CreateMasterRubricErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type CreateMasterRubricError = CreateMasterRubricErrors[keyof CreateMasterRubricErrors];
+
+export type CreateMasterRubricResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseCourseEvaluation;
+};
+
+export type CreateMasterRubricResponse =
+  CreateMasterRubricResponses[keyof CreateMasterRubricResponses];
+
 export type GetCourseAssessmentsData = {
   body?: never;
   path: {
@@ -58654,6 +58734,39 @@ export type DissociateRubricByContextResponses = {
 
 export type DissociateRubricByContextResponse =
   DissociateRubricByContextResponses[keyof DissociateRubricByContextResponses];
+
+export type RemoveMasterRubricData = {
+  body?: never;
+  path: {
+    courseUuid: string;
+    rubricUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/evaluation/rubrics/{rubricUuid}';
+};
+
+export type RemoveMasterRubricErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type RemoveMasterRubricError = RemoveMasterRubricErrors[keyof RemoveMasterRubricErrors];
+
+export type RemoveMasterRubricResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseCourseEvaluation;
+};
+
+export type RemoveMasterRubricResponse =
+  RemoveMasterRubricResponses[keyof RemoveMasterRubricResponses];
 
 export type RemoveCategoryFromCourseData = {
   body?: never;

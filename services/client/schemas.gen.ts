@@ -9294,7 +9294,7 @@ export const ApiResponseCourseEvaluationSchema = {
 export const CourseEvaluationSchema = {
   type: 'object',
   description:
-    "A course's master rubrics, their criteria and the competencies each criterion evidences",
+    "A course's master instruments: its rubrics with their criteria and the competencies each criterion evidences, and its quizzes",
   properties: {
     course_uuid: {
       type: 'string',
@@ -9303,16 +9303,25 @@ export const CourseEvaluationSchema = {
     rubrics: {
       type: 'array',
       description:
-        'Master rubrics, in competency order; a rubric linked by several competencies appears once',
+        'Master rubrics, numbered in order: those the competencies link, then any a task marks against',
       items: {
         $ref: '#/components/schemas/CourseEvaluationRubric',
       },
     },
     criteria: {
       type: 'array',
-      description: 'Every criterion across the master rubrics, in rubric order, with its links',
+      description:
+        'Every criterion across the master rubrics, in rubric order, with its links; codes are unique across the course',
       items: {
         $ref: '#/components/schemas/CourseEvaluationCriterion',
+      },
+    },
+    quizzes: {
+      type: 'array',
+      description:
+        "The course's quizzes, the instruments that need no rubric, with the tasks that use them",
+      items: {
+        $ref: '#/components/schemas/CourseEvaluationQuiz',
       },
     },
   },
@@ -9331,7 +9340,7 @@ export const CourseEvaluationCriterionSchema = {
     },
     code: {
       type: 'string',
-      description: 'RC-nn within the rubric',
+      description: "EC-nn, unique across the course's master rubrics",
     },
     name: {
       type: 'string',
@@ -9445,12 +9454,60 @@ export const CourseEvaluationLinkSchema = {
   },
 } as const;
 
+export const CourseEvaluationQuizSchema = {
+  type: 'object',
+  properties: {
+    uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    number: {
+      type: 'integer',
+      format: 'int32',
+      description: 'Quiz n, in lesson order',
+    },
+    title: {
+      type: 'string',
+    },
+    lesson_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    lesson_number: {
+      type: 'integer',
+      format: 'int32',
+    },
+    lesson_title: {
+      type: 'string',
+    },
+    questions: {
+      type: 'integer',
+      format: 'int32',
+    },
+    total_points: {
+      type: 'number',
+    },
+    tasks: {
+      type: 'array',
+      description: 'Tasks of this course marked with the quiz',
+      items: {
+        $ref: '#/components/schemas/CourseEvaluationTaskUse',
+      },
+    },
+  },
+} as const;
+
 export const CourseEvaluationRubricSchema = {
   type: 'object',
   properties: {
     uuid: {
       type: 'string',
       format: 'uuid',
+    },
+    number: {
+      type: 'integer',
+      format: 'int32',
+      description: 'Rubric n, in course order',
     },
     title: {
       type: 'string',
@@ -19166,6 +19223,61 @@ export const ApiResponseCourseEnrollmentFeedbackSchema = {
     },
     error: {},
   },
+} as const;
+
+export const MasterRubricLevelSchema = {
+  type: 'object',
+  properties: {
+    name: {
+      type: 'string',
+      maxLength: 100,
+      minLength: 0,
+    },
+    points: {
+      type: 'number',
+    },
+    is_passing: {
+      type: 'boolean',
+    },
+  },
+  required: ['name'],
+} as const;
+
+export const MasterRubricRequestSchema = {
+  type: 'object',
+  description:
+    'A new master rubric: its title, the competencies it gives evidence for, and its rating scale',
+  properties: {
+    title: {
+      type: 'string',
+      maxLength: 255,
+      minLength: 0,
+    },
+    description: {
+      type: 'string',
+      maxLength: 2000,
+      minLength: 0,
+    },
+    competency_uuids: {
+      type: 'array',
+      description:
+        'The course competencies the rubric gives evidence for; at least one, so the rubric belongs to the course.',
+      items: {
+        type: 'string',
+        format: 'uuid',
+      },
+      minItems: 1,
+    },
+    levels: {
+      type: 'array',
+      description:
+        'The rating scale, lowest first. Omitted: Not demonstrated (0), Emerging (1), Developing (2), Proficient (3), Advanced (4), passing from Developing.',
+      items: {
+        $ref: '#/components/schemas/MasterRubricLevel',
+      },
+    },
+  },
+  required: ['competency_uuids', 'title'],
 } as const;
 
 export const CourseEvidencePlanRequestSchema = {

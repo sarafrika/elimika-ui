@@ -1059,6 +1059,9 @@ import type {
   CreateLinkData,
   CreateLinkErrors,
   CreateLinkResponses,
+  CreateMasterRubricData,
+  CreateMasterRubricErrors,
+  CreateMasterRubricResponses,
   CreateMyAgeGroupData,
   CreateMyAgeGroupErrors,
   CreateMyAgeGroupResponses,
@@ -2661,6 +2664,9 @@ import type {
   RemoveItemData,
   RemoveItemErrors,
   RemoveItemResponses,
+  RemoveMasterRubricData,
+  RemoveMasterRubricErrors,
+  RemoveMasterRubricResponses,
   RemoveMemberData,
   RemoveMemberErrors,
   RemoveMemberResponses,
@@ -13079,6 +13085,31 @@ export const addEnrollmentFeedback = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Add a master rubric to the course
+ *
+ * A draft rubric of the course's creator with its rating scale (the five-level default when none is given), linked to the competencies it gives evidence for. Its criteria are then added and linked. Course owner only; on a live, approved course the link lands on its draft.
+ */
+export const createMasterRubric = <ThrowOnError extends boolean = false>(
+  options: Options<CreateMasterRubricData, ThrowOnError>
+) =>
+  (options.client ?? client).post<
+    CreateMasterRubricResponses,
+    CreateMasterRubricErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/evaluation/rubrics',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
  * Get course assessments
  *
  * Retrieves all assessments for a specific course.
@@ -23346,6 +23377,27 @@ export const dissociateRubricByContext = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
     ],
     url: '/api/v1/courses/{courseUuid}/rubrics/{rubricUuid}/context/{context}',
+    ...options,
+  });
+
+/**
+ * Take a master rubric out of the course
+ *
+ * Unlinks the rubric from every competency of the course; the rubric itself stays in the library. Refused while a task marks against it. Course owner only.
+ */
+export const removeMasterRubric = <ThrowOnError extends boolean = false>(
+  options: Options<RemoveMasterRubricData, ThrowOnError>
+) =>
+  (options.client ?? client).delete<
+    RemoveMasterRubricResponses,
+    RemoveMasterRubricErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/evaluation/rubrics/{rubricUuid}',
     ...options,
   });
 

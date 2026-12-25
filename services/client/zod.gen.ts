@@ -2099,7 +2099,7 @@ export const zCourseEvaluationLink = z.object({
 export const zCourseEvaluationCriterion = z.object({
   uuid: z.string().uuid().optional(),
   rubric_uuid: z.string().uuid().optional(),
-  code: z.string().describe('RC-nn within the rubric').optional(),
+  code: z.string().describe("EC-nn, unique across the course's master rubrics").optional(),
   name: z.string().optional(),
   description: z.string().optional(),
   observable_evidence: z.string().optional(),
@@ -2141,8 +2141,46 @@ export const zCourseEvaluationTaskUse = z.object({
     .optional(),
 });
 
+export const zCourseEvaluationQuiz = z.object({
+  uuid: z.string().uuid().optional(),
+  number: z
+    .number()
+    .int()
+    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .describe('Quiz n, in lesson order')
+    .optional(),
+  title: z.string().optional(),
+  lesson_uuid: z.string().uuid().optional(),
+  lesson_number: z
+    .number()
+    .int()
+    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
+  lesson_title: z.string().optional(),
+  questions: z
+    .number()
+    .int()
+    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
+  total_points: z.number().optional(),
+  tasks: z
+    .array(zCourseEvaluationTaskUse)
+    .describe('Tasks of this course marked with the quiz')
+    .optional(),
+});
+
 export const zCourseEvaluationRubric = z.object({
   uuid: z.string().uuid().optional(),
+  number: z
+    .number()
+    .int()
+    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .describe('Rubric n, in course order')
+    .optional(),
   title: z.string().optional(),
   version_number: z
     .number()
@@ -2176,7 +2214,7 @@ export const zCourseEvaluationRubric = z.object({
 });
 
 /**
- * A course's master rubrics, their criteria and the competencies each criterion evidences
+ * A course's master instruments: its rubrics with their criteria and the competencies each criterion evidences, and its quizzes
  */
 export const zCourseEvaluation = z
   .object({
@@ -2184,16 +2222,24 @@ export const zCourseEvaluation = z
     rubrics: z
       .array(zCourseEvaluationRubric)
       .describe(
-        'Master rubrics, in competency order; a rubric linked by several competencies appears once'
+        'Master rubrics, numbered in order: those the competencies link, then any a task marks against'
       )
       .optional(),
     criteria: z
       .array(zCourseEvaluationCriterion)
-      .describe('Every criterion across the master rubrics, in rubric order, with its links')
+      .describe(
+        'Every criterion across the master rubrics, in rubric order, with its links; codes are unique across the course'
+      )
+      .optional(),
+    quizzes: z
+      .array(zCourseEvaluationQuiz)
+      .describe(
+        "The course's quizzes, the instruments that need no rubric, with the tasks that use them"
+      )
       .optional(),
   })
   .describe(
-    "A course's master rubrics, their criteria and the competencies each criterion evidences"
+    "A course's master instruments: its rubrics with their criteria and the competencies each criterion evidences, and its quizzes"
   );
 
 export const zApiResponseCourseEvaluation = z.object({
@@ -4394,6 +4440,36 @@ export const zApiResponseCourseEnrollmentFeedback = z.object({
   message: z.string().optional(),
   error: z.unknown().optional(),
 });
+
+export const zMasterRubricLevel = z.object({
+  name: z.string().min(0).max(100),
+  points: z.number().optional(),
+  is_passing: z.boolean().optional(),
+});
+
+/**
+ * A new master rubric: its title, the competencies it gives evidence for, and its rating scale
+ */
+export const zMasterRubricRequest = z
+  .object({
+    title: z.string().min(0).max(255),
+    description: z.string().min(0).max(2000).optional(),
+    competency_uuids: z
+      .array(z.string().uuid())
+      .min(1)
+      .describe(
+        'The course competencies the rubric gives evidence for; at least one, so the rubric belongs to the course.'
+      ),
+    levels: z
+      .array(zMasterRubricLevel)
+      .describe(
+        'The rating scale, lowest first. Omitted: Not demonstrated (0), Emerging (1), Developing (2), Proficient (3), Advanced (4), passing from Developing.'
+      )
+      .optional(),
+  })
+  .describe(
+    'A new master rubric: its title, the competencies it gives evidence for, and its rating scale'
+  );
 
 /**
  * The criteria a task would be marked on
@@ -33993,6 +34069,17 @@ export const zAddEnrollmentFeedbackPath = z.object({
  */
 export const zAddEnrollmentFeedbackResponse = zApiResponseCourseEnrollmentFeedback;
 
+export const zCreateMasterRubricBody = zMasterRubricRequest;
+
+export const zCreateMasterRubricPath = z.object({
+  courseUuid: z.string().uuid(),
+});
+
+/**
+ * OK
+ */
+export const zCreateMasterRubricResponse = zApiResponseCourseEvaluation;
+
 export const zGetCourseAssessmentsPath = z.object({
   courseUuid: z.string().uuid(),
 });
@@ -39151,6 +39238,16 @@ export const zDissociateRubricByContextPath = z.object({
  * OK
  */
 export const zDissociateRubricByContextResponse = zApiResponseVoid;
+
+export const zRemoveMasterRubricPath = z.object({
+  courseUuid: z.string().uuid(),
+  rubricUuid: z.string().uuid(),
+});
+
+/**
+ * OK
+ */
+export const zRemoveMasterRubricResponse = zApiResponseCourseEvaluation;
 
 export const zRemoveCategoryFromCoursePath = z.object({
   courseUuid: z.string().uuid(),
