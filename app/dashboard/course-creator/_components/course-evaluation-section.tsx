@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpenCheck, ExternalLink, Link2, Lock, Pencil } from 'lucide-react';
+import { BookOpenCheck, ExternalLink, Link2, Lock, Pencil, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,10 +23,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { getErrorMessage } from '@/lib/error-utils';
 import { STALE_TIMES } from '@/lib/query-client';
 import {
+  createMasterRubricMutation,
   getCourseAssessmentPreviewQueryKey,
   getCourseEvaluationOptions,
   getCourseEvaluationQueryKey,
   getCourseLearningOutcomesOptions,
+  getCourseLearningOutcomesQueryKey,
+  removeMasterRubricMutation,
   replaceCriterionCompetencyLinksMutation,
   updateRubricCriterionMutation,
 } from '@/services/client/@tanstack/react-query.gen';
@@ -57,6 +61,7 @@ export type EvaluationCriterion = {
 };
 export type EvaluationRubric = {
   uuid: string;
+  number: number;
   title: string;
   versionNumber: number;
   latestVersionUuid: string | null;
@@ -67,13 +72,25 @@ export type EvaluationRubric = {
   weightTotal: number | null;
   tasks: { lineItemUuid: string; title: string; criteriaUuids: string[] }[];
 };
+export type EvaluationQuiz = {
+  uuid: string;
+  number: number;
+  title: string;
+  lessonUuid: string | null;
+  lessonNumber: number | null;
+  lessonTitle: string;
+  questions: number;
+  totalPoints: number | null;
+  tasks: { lineItemUuid: string; title: string }[];
+};
 
 export function normalizeEvaluation(api: CourseEvaluation | undefined): EvaluationRubric[] {
-  return (api?.rubrics ?? []).flatMap(rubric =>
+  return (api?.rubrics ?? []).flatMap((rubric, index) =>
     rubric.uuid
       ? [
           {
             uuid: rubric.uuid,
+            number: rubric.number ?? index + 1,
             title: rubric.title ?? 'Rubric',
             versionNumber: rubric.version_number ?? 1,
             latestVersionUuid: rubric.latest_version_uuid ?? null,
@@ -139,6 +156,26 @@ export function normalizeEvaluation(api: CourseEvaluation | undefined): Evaluati
   );
 }
 
+export function normalizeQuizzes(api: CourseEvaluation | undefined): EvaluationQuiz[] {
+  return (api?.quizzes ?? []).flatMap((quiz, index) =>
+    quiz.uuid
+      ? [
+          {
+            uuid: quiz.uuid,
+            number: quiz.number ?? index + 1,
+            title: quiz.title ?? 'Quiz',
+            lessonUuid: quiz.lesson_uuid ?? null,
+            lessonNumber: quiz.lesson_number ?? null,
+            lessonTitle: quiz.lesson_title ?? '',
+            questions: quiz.questions ?? 0,
+            totalPoints: quiz.total_points ?? null,
+            tasks: (quiz.tasks ?? []).flatMap(task => (task.line_item_uuid ? [{ lineItemUuid: task.line_item_uuid, title: task.title ?? 'Task' }] : [])),
+          },
+        ]
+      : []
+  );
+}
+
 /** One request for the whole Evaluation step, shared with the task criteria picker on step 7. */
 export function useCourseEvaluation(courseUuid?: string) {
   const query = useQuery({
@@ -148,17 +185,22 @@ export function useCourseEvaluation(courseUuid?: string) {
   });
   const failed = query.isError || Boolean(query.data?.error) || query.data?.success === false;
   const rubrics = useMemo(() => (failed ? [] : normalizeEvaluation(query.data?.data)), [failed, query.data]);
-  return { query, failed, rubrics };
+  const quizzes = useMemo(() => (failed ? [] : normalizeQuizzes(query.data?.data)), [failed, query.data]);
+  return { query, failed, rubrics, quizzes };
 }
 
+type CompetencyOption = { uuid: string; code: string; name: string; threshold: number };
+
 /**
- * Step 4 of the builder, the Evaluation step: every master rubric the course's competencies link,
- * with criteria down and ratings across. Beside each criterion sit its grading weight in the master,
- * the rating it must reach, and the competencies it gives evidence for; those links are what a task
- * starts from when it picks the criterion on step 7.
+ * Step 4 of the builder, the Evaluation step as in the studio: the course's master instruments, its
+ * rubrics (numbered across the course, with criteria down and ratings across, each criterion's grading
+ * weight, minimum rating and the competencies it gives evidence for) and its quizzes, which need no
+ * rubric. A rubric can be added here and linked to the competencies it shows; a task starts from a
+ * criterion's links when it picks the criterion on step 7.
  */
 export function CourseEvaluationSection({ courseUuid }: { courseUuid?: string }) {
-  const { query, failed, rubrics } = useCourseEvaluation(courseUuid);
+  const client = useQueryClient();
+  const { query, failed, rubrics, quizzes } = useCourseEvaluation(courseUuid);
   const outcomesQuery = useQuery({
     ...getCourseLearningOutcomesOptions({ path: { uuid: courseUuid ?? '' } }),
     enabled: Boolean(courseUuid),
@@ -173,8 +215,46 @@ export function CourseEvaluationSection({ courseUuid }: { courseUuid?: string })
       ),
     [outcomesQuery.data]
   );
-  const [tab, setTab] = useState('rubrics');
+  const [tab, setTab] = useState('masters');
+  const [selected, setSelected] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [search, setSearch] = useState('');
   const allCriteria = useMemo(() => rubrics.flatMap(rubric => rubric.criteria.map(criterion => ({ rubric, criterion }))), [rubrics]);
+  const remove = useMutation(removeMasterRubricMutation());
+
+  const q = search.trim().toLowerCase();
+  const instruments = useMemo(
+    () => [
+      ...rubrics.map(rubric => ({ key: rubric.uuid, kind: 'rubric' as const, label: `Rubric ${rubric.number}`, title: rubric.title, sub: `v${rubric.versionNumber} · ${rubric.tasks.length} ${rubric.tasks.length === 1 ? 'task' : 'tasks'}${rubric.competencyUuids.length ? '' : ' · no competency links'}` })),
+      ...quizzes.map(quiz => ({ key: quiz.uuid, kind: 'quiz' as const, label: `Quiz ${quiz.number}`, title: quiz.title, sub: `${quiz.lessonNumber != null ? `Lesson ${quiz.lessonNumber}` : quiz.lessonTitle} · ${quiz.tasks.length} ${quiz.tasks.length === 1 ? 'task' : 'tasks'}` })),
+    ],
+    [rubrics, quizzes]
+  );
+  const shown = instruments.filter(item => !q || `${item.label} ${item.title} ${item.kind}`.toLowerCase().includes(q));
+  const current = instruments.find(item => item.key === selected) ?? shown[0] ?? instruments[0];
+  const currentRubric = current?.kind === 'rubric' ? rubrics.find(rubric => rubric.uuid === current.key) : undefined;
+  const currentQuiz = current?.kind === 'quiz' ? quizzes.find(quiz => quiz.uuid === current.key) : undefined;
+
+  const refresh = async () => {
+    if (!courseUuid) return;
+    await Promise.all([
+      client.invalidateQueries({ queryKey: getCourseEvaluationQueryKey({ path: { courseUuid } }) }),
+      client.invalidateQueries({ queryKey: getCourseLearningOutcomesQueryKey({ path: { uuid: courseUuid } }) }),
+      client.invalidateQueries({ queryKey: getCourseAssessmentPreviewQueryKey({ path: { courseUuid } }) }),
+    ]);
+  };
+  const removeRubric = async (rubric: EvaluationRubric) => {
+    if (!courseUuid) return;
+    try {
+      const response = await remove.mutateAsync({ path: { courseUuid, rubricUuid: rubric.uuid } });
+      if (response.error || response.success === false) throw new Error(getErrorMessage(response, 'Could not remove the rubric.'));
+      toast.success(`${rubric.title} taken out of this course. It stays in the library.`);
+      setSelected(null);
+      await refresh();
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Could not remove the rubric.'));
+    }
+  };
 
   return (
     <Card>
@@ -184,9 +264,9 @@ export function CourseEvaluationSection({ courseUuid }: { courseUuid?: string })
           <div className='space-y-1'>
             <CardTitle className='text-base'>Evaluation</CardTitle>
             <CardDescription>
-              The master rubrics set the criteria and standards. Each task then selects the criteria that
-              apply and how much each one counts. A criterion&apos;s competency links are what a task starts
-              with when it picks the criterion.
+              The master instruments: rubrics, numbered across the course, that set the criteria and standards, and quizzes, which need
+              no rubric. Each task then selects the criteria that apply and how much each one counts. A criterion&apos;s competency links
+              are what a task starts with when it picks the criterion.
             </CardDescription>
           </div>
         </div>
@@ -214,74 +294,304 @@ export function CourseEvaluationSection({ courseUuid }: { courseUuid?: string })
               </Button>
             }
           />
-        ) : rubrics.length === 0 ? (
-          <EmptyState
-            variant='compact'
-            title='No master rubric yet'
-            description='Link a rubric to a competency on the Competencies step; it appears here with its criteria.'
-          />
         ) : (
           <Tabs value={tab} onValueChange={setTab}>
             <TabsList className='flex-wrap'>
-              <TabsTrigger value='rubrics'>Master rubrics</TabsTrigger>
+              <TabsTrigger value='masters'>Master rubrics and quizzes</TabsTrigger>
               <TabsTrigger value='criteria'>Criteria and competencies</TabsTrigger>
             </TabsList>
-            <TabsContent value='rubrics' className='space-y-5'>
-              {rubrics.map(rubric => (
-                <MasterRubric key={rubric.uuid} courseUuid={courseUuid} rubric={rubric} competencies={competencies} />
-              ))}
+            <TabsContent value='masters'>
+              {instruments.length === 0 ? (
+                <EmptyState
+                  variant='compact'
+                  title='No master instruments yet'
+                  description='A master instrument is a rubric or quiz you can reuse across tasks. Add a rubric here; quizzes are built in the Lessons step and appear here.'
+                  action={
+                    <Button type='button' size='sm' disabled={competencies.length === 0} onClick={() => setAdding(true)}>
+                      <Plus className='h-3.5 w-3.5' /> Add rubric
+                    </Button>
+                  }
+                />
+              ) : (
+                <div className='grid gap-4 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]'>
+                  <div className='space-y-2'>
+                    <Input type='search' placeholder='Search instruments' aria-label='Search instruments' value={search} onChange={event => setSearch(event.target.value)} />
+                    <ul className='divide-y rounded-md border' aria-label='Master instruments'>
+                      {shown.map(item => (
+                        <li key={item.key}>
+                          <button
+                            type='button'
+                            aria-pressed={current?.key === item.key}
+                            onClick={() => setSelected(item.key)}
+                            className={`w-full px-3 py-2 text-left text-sm ${current?.key === item.key ? 'bg-primary/5' : 'hover:bg-muted'}`}
+                          >
+                            <span className='text-muted-foreground block text-xs'>{item.label}</span>
+                            <span className='block font-medium'>{item.title}</span>
+                            <span className='text-muted-foreground block text-xs'>{item.sub}</span>
+                          </button>
+                        </li>
+                      ))}
+                      {shown.length === 0 && <li className='text-muted-foreground px-3 py-2 text-sm'>Nothing matches.</li>}
+                    </ul>
+                    <Button type='button' variant='outline' size='sm' className='w-full' disabled={competencies.length === 0} onClick={() => setAdding(true)}>
+                      <Plus className='h-3.5 w-3.5' /> Add rubric
+                    </Button>
+                    {competencies.length === 0 && <p className='text-muted-foreground text-xs'>Add competencies first; a rubric gives evidence for them.</p>}
+                  </div>
+                  <div className='min-w-0 space-y-5'>
+                    {currentRubric && (
+                      <>
+                        <MasterRubric courseUuid={courseUuid} rubric={currentRubric} competencies={competencies} />
+                        <RubricEvidenceSummary rubric={currentRubric} />
+                        <div className='flex flex-wrap items-center justify-between gap-2 border-t pt-3'>
+                          <p className='text-muted-foreground text-xs'>
+                            {currentRubric.tasks.length
+                              ? `Used by ${currentRubric.tasks.map(task => task.title).join(', ')}.`
+                              : 'No task uses this rubric yet.'}
+                          </p>
+                          <Button
+                            type='button'
+                            variant='outline'
+                            size='sm'
+                            disabled={remove.isPending || currentRubric.tasks.length > 0}
+                            title={currentRubric.tasks.length > 0 ? 'A task marks against it; change the task first' : undefined}
+                            onClick={() => void removeRubric(currentRubric)}
+                          >
+                            {remove.isPending ? <Spinner /> : null}
+                            Remove from this course
+                          </Button>
+                        </div>
+                      </>
+                    )}
+                    {currentQuiz && <QuizInstrument quiz={currentQuiz} />}
+                  </div>
+                </div>
+              )}
             </TabsContent>
             <TabsContent value='criteria'>
               <p className='text-muted-foreground mb-2 text-sm'>
-                Criteria are the evidence that a learner has a competency. A competency may need several.
-                These links drive the automatic matching in assessment tasks.
+                Criteria are the evidence that a learner has a competency. A competency may need several. These links drive the
+                automatic matching in assessment tasks.
               </p>
-              <div className='overflow-x-auto rounded-md border'>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className='w-20'>ID</TableHead>
-                      <TableHead>Evaluation criterion</TableHead>
-                      <TableHead>Linked competencies</TableHead>
-                      <TableHead className='text-right'>In tasks</TableHead>
-                      <TableHead className='w-24' />
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {allCriteria.map(({ rubric, criterion }) => (
-                      <TableRow key={criterion.uuid}>
-                        <TableCell className='font-mono text-xs whitespace-nowrap'>{criterion.code}</TableCell>
-                        <TableCell className='whitespace-normal'>
-                          <p className='font-medium'>{criterion.name}</p>
-                          <p className='text-muted-foreground text-xs'>
-                            {rubric.title} v{rubric.versionNumber} · 0 to {rubric.levels.length}
-                          </p>
-                        </TableCell>
-                        <TableCell className='whitespace-normal text-xs'>
-                          {criterion.links.length ? (
-                            criterion.links.map(link => `${link.competencyCode} ${link.competencyName}`).join(', ')
-                          ) : (
-                            <Badge variant='outlineWarning'>Not linked</Badge>
-                          )}
-                        </TableCell>
-                        <TableCell className='text-right'>{criterion.taskUuids.length}</TableCell>
-                        <TableCell>
-                          <LinkEditor courseUuid={courseUuid} criterion={criterion} competencies={competencies} />
-                        </TableCell>
+              {allCriteria.length === 0 ? (
+                <EmptyState variant='compact' title='No criteria yet' description='Criteria are added inside a rubric.' />
+              ) : (
+                <div className='overflow-x-auto rounded-md border'>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className='w-20'>Criterion ID</TableHead>
+                        <TableHead>Evaluation criterion</TableHead>
+                        <TableHead>Linked competency</TableHead>
+                        <TableHead>In rubric</TableHead>
+                        <TableHead className='text-right'>In tasks</TableHead>
+                        <TableHead className='w-40' />
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+                    </TableHeader>
+                    <TableBody>
+                      {allCriteria.map(({ rubric, criterion }) => (
+                        <TableRow key={criterion.uuid}>
+                          <TableCell className='font-mono text-xs whitespace-nowrap'>{criterion.code}</TableCell>
+                          <TableCell className='whitespace-normal'>
+                            <p className='font-medium'>{criterion.name}</p>
+                            <p className='text-muted-foreground text-xs'>0 to {Math.max(rubric.levels.length - 1, 0)}</p>
+                          </TableCell>
+                          <TableCell className='whitespace-normal text-xs'>
+                            {criterion.links.length ? (
+                              criterion.links.map(link => `${link.competencyCode} ${link.competencyName}`).join(', ')
+                            ) : (
+                              <Badge variant='outlineWarning'>Not linked</Badge>
+                            )}
+                          </TableCell>
+                          <TableCell className='text-xs'>
+                            Rubric {rubric.number} · {rubric.title} v{rubric.versionNumber}
+                          </TableCell>
+                          <TableCell className='text-right'>{criterion.taskUuids.length}</TableCell>
+                          <TableCell>
+                            <div className='flex flex-wrap gap-1'>
+                              <LinkEditor courseUuid={courseUuid} criterion={criterion} competencies={competencies} />
+                              <CriterionEditor rubric={rubric} criterion={criterion} courseUuid={courseUuid} />
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
             </TabsContent>
           </Tabs>
+        )}
+        {adding && courseUuid && (
+          <AddRubricDialog
+            courseUuid={courseUuid}
+            competencies={competencies}
+            onClose={() => setAdding(false)}
+            onAdded={async uuid => {
+              setAdding(false);
+              setSelected(uuid);
+              setTab('masters');
+              await refresh();
+            }}
+          />
         )}
       </CardContent>
     </Card>
   );
 }
 
-type CompetencyOption = { uuid: string; code: string; name: string; threshold: number };
+/** What the rubric gives evidence for: each criterion, its competencies, weight, minimum and observable evidence. */
+function RubricEvidenceSummary({ rubric }: { rubric: EvaluationRubric }) {
+  if (rubric.criteria.length === 0) {
+    return (
+      <p className='text-muted-foreground text-sm'>
+        No criteria yet. Add the first thing you will observe in the rubric library, then link it to a competency here.
+      </p>
+    );
+  }
+  return (
+    <div className='space-y-1'>
+      <p className='text-sm font-medium'>What this rubric gives evidence for</p>
+      <div className='overflow-x-auto rounded-md border'>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Criterion</TableHead>
+              <TableHead>Competency</TableHead>
+              <TableHead className='text-right'>Weight</TableHead>
+              <TableHead>Observable evidence</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rubric.criteria.map(criterion => (
+              <TableRow key={criterion.uuid}>
+                <TableCell className='whitespace-normal'>
+                  <span className='text-muted-foreground mr-1 font-mono text-xs'>{criterion.code}</span>
+                  {criterion.name}
+                </TableCell>
+                <TableCell className='whitespace-normal text-xs'>
+                  {criterion.links.length ? criterion.links.map(link => link.competencyName).join(', ') : <span className='text-muted-foreground'>No competency yet</span>}
+                </TableCell>
+                <TableCell className='text-right text-xs'>
+                  {criterion.weightPercentage != null ? `${criterion.weightPercentage}%` : '–'}
+                  {criterion.minimumLevelOrder != null && (
+                    <span className='text-muted-foreground block'>min {rubric.levels.find(level => level.levelOrder === criterion.minimumLevelOrder)?.name ?? criterion.minimumLevelOrder}</span>
+                  )}
+                </TableCell>
+                <TableCell className='whitespace-normal text-xs'>{criterion.observableEvidence || <span className='text-muted-foreground'>–</span>}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  );
+}
+
+/** A quiz as a master instrument: where it lives, what it holds, and the tasks marked with it. */
+function QuizInstrument({ quiz }: { quiz: EvaluationQuiz }) {
+  return (
+    <section className='space-y-3'>
+      <div>
+        <p className='font-semibold'>
+          {quiz.title} <span className='text-muted-foreground font-normal'>Quiz {quiz.number}</span>
+        </p>
+        <p className='text-muted-foreground text-xs'>
+          {quiz.lessonNumber != null ? `Lesson ${quiz.lessonNumber}: ` : ''}
+          {quiz.lessonTitle} · {quiz.questions} {quiz.questions === 1 ? 'question' : 'questions'}
+          {quiz.totalPoints != null ? ` · ${quiz.totalPoints} points` : ''}
+        </p>
+      </div>
+      <p className='text-sm'>A quiz is marked by its questions; it needs no rubric. Its evidence comes from the task&apos;s own mark.</p>
+      <p className='text-muted-foreground text-xs'>
+        {quiz.tasks.length ? `Used by ${quiz.tasks.map(task => task.title).join(', ')}.` : 'No task uses this quiz yet. Add a quiz task in the Assessment tasks step and choose it.'}
+      </p>
+      <p className='text-muted-foreground text-xs'>Questions are edited in the Lessons step.</p>
+    </section>
+  );
+}
+
+/** The studio's "Add a master instrument": a rubric with its title and the competencies it gives evidence for. */
+function AddRubricDialog({
+  courseUuid,
+  competencies,
+  onClose,
+  onAdded,
+}: {
+  courseUuid: string;
+  competencies: CompetencyOption[];
+  onClose: () => void;
+  onAdded: (rubricUuid: string) => Promise<void>;
+}) {
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [chosen, setChosen] = useState<string[]>([]);
+  const create = useMutation(createMasterRubricMutation());
+  const problem = title.trim() === '' ? 'Give the rubric a name.' : chosen.length === 0 ? 'Choose at least one competency it gives evidence for.' : null;
+  const submit = async () => {
+    if (problem) return;
+    try {
+      const response = await create.mutateAsync({
+        path: { courseUuid },
+        body: { title: title.trim(), description: description.trim() || undefined, competency_uuids: chosen },
+      });
+      if (response.error || response.success === false || !response.data) throw new Error(getErrorMessage(response, 'Could not add the rubric.'));
+      const made = (response.data.rubrics ?? []).find(rubric => rubric.title === title.trim() && !(rubric.criteria ?? []).length);
+      toast.success('Rubric added with the default rating scale. Add its criteria in the library, then link them here.');
+      await onAdded(made?.uuid ?? '');
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Could not add the rubric.'));
+    }
+  };
+  return (
+    <Dialog open onOpenChange={open => !open && onClose()}>
+      <DialogContent className='sm:max-w-lg'>
+        <DialogHeader>
+          <DialogTitle>Add a master rubric</DialogTitle>
+          <DialogDescription>
+            A rubric you can reuse across tasks. It starts with the five-level scale (Not demonstrated to Advanced); add its criteria in the
+            library and link each to the competency it shows.
+          </DialogDescription>
+        </DialogHeader>
+        <div className='space-y-3'>
+          <div className='space-y-1.5'>
+            <Label htmlFor='rubric-title'>Name</Label>
+            <Input id='rubric-title' value={title} onChange={event => setTitle(event.target.value)} />
+          </div>
+          <div className='space-y-1.5'>
+            <Label htmlFor='rubric-description'>Description</Label>
+            <Textarea id='rubric-description' rows={2} value={description} onChange={event => setDescription(event.target.value)} />
+          </div>
+          <fieldset className='space-y-1'>
+            <legend className='text-sm font-medium'>Gives evidence for</legend>
+            {competencies.map(competency => (
+              <label key={competency.uuid} className='flex items-center gap-2 text-sm'>
+                <Checkbox
+                  checked={chosen.includes(competency.uuid)}
+                  aria-label={competency.name}
+                  onCheckedChange={checked => setChosen(current => (checked === true ? [...new Set([...current, competency.uuid])] : current.filter(uuid => uuid !== competency.uuid)))}
+                />
+                <span className='text-muted-foreground font-mono text-xs'>{competency.code}</span>
+                {competency.name}
+              </label>
+            ))}
+          </fieldset>
+        </div>
+        <DialogFooter>
+          {problem && <p className='text-destructive mr-auto text-xs'>{problem}</p>}
+          <Button type='button' variant='outline' onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type='button' disabled={create.isPending || Boolean(problem)} onClick={() => void submit()}>
+            {create.isPending ? <Spinner /> : null}
+            Add rubric
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 
 function MasterRubric({
   courseUuid,
@@ -300,6 +610,7 @@ function MasterRubric({
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <div className='min-w-0'>
           <p className='font-semibold'>
+            <span className='text-muted-foreground font-normal'>Rubric {rubric.number} · </span>
             {rubric.title} <span className='text-muted-foreground font-normal'>v{rubric.versionNumber}</span>
           </p>
           <p className='text-muted-foreground text-xs'>

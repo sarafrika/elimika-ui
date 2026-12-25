@@ -134,6 +134,7 @@ import {
   createJob,
   createLineItem,
   createLink,
+  createMasterRubric,
   createMyAgeGroup,
   createOrganisation,
   createOrganisationAgeGroup,
@@ -671,6 +672,7 @@ import {
   removeAllCategoriesFromCourse,
   removeCategoryFromCourse,
   removeItem,
+  removeMasterRubric,
   removeMember,
   removeOrganisationPayoutMethod,
   removePayoutApprover,
@@ -1296,6 +1298,9 @@ import type {
   CreateLinkData,
   CreateLinkError,
   CreateLinkResponse,
+  CreateMasterRubricData,
+  CreateMasterRubricError,
+  CreateMasterRubricResponse,
   CreateMyAgeGroupData,
   CreateMyAgeGroupError,
   CreateMyAgeGroupResponse,
@@ -2861,6 +2866,9 @@ import type {
   RemoveItemData,
   RemoveItemError,
   RemoveItemResponse,
+  RemoveMasterRubricData,
+  RemoveMasterRubricError,
+  RemoveMasterRubricResponse,
   RemoveMemberData,
   RemoveMemberError,
   RemoveMemberResponse,
@@ -17291,6 +17299,35 @@ export const addEnrollmentFeedbackMutation = (
   > = {
     mutationFn: async fnOptions => {
       const { data } = await addEnrollmentFeedback({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Add a master rubric to the course
+ *
+ * A draft rubric of the course's creator with its rating scale (the five-level default when none is given), linked to the competencies it gives evidence for. Its criteria are then added and linked. Course owner only; on a live, approved course the link lands on its draft.
+ */
+export const createMasterRubricMutation = (
+  options?: Partial<Options<CreateMasterRubricData>>
+): UseMutationOptions<
+  CreateMasterRubricResponse,
+  CreateMasterRubricError,
+  Options<CreateMasterRubricData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    CreateMasterRubricResponse,
+    CreateMasterRubricError,
+    Options<CreateMasterRubricData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await createMasterRubric({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -37161,6 +37198,35 @@ export const dissociateRubricByContextMutation = (
   > = {
     mutationFn: async fnOptions => {
       const { data } = await dissociateRubricByContext({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Take a master rubric out of the course
+ *
+ * Unlinks the rubric from every competency of the course; the rubric itself stays in the library. Refused while a task marks against it. Course owner only.
+ */
+export const removeMasterRubricMutation = (
+  options?: Partial<Options<RemoveMasterRubricData>>
+): UseMutationOptions<
+  RemoveMasterRubricResponse,
+  RemoveMasterRubricError,
+  Options<RemoveMasterRubricData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    RemoveMasterRubricResponse,
+    RemoveMasterRubricError,
+    Options<RemoveMasterRubricData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await removeMasterRubric({
         ...options,
         ...fnOptions,
         throwOnError: true,
