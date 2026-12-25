@@ -8,6 +8,7 @@ import {
   AchievementTypeEnum,
   AcquisitionEnum,
   ActionEnum,
+  ActionEnum2,
   ActivityTypeEnum,
   AggregationStrategyEnum,
   AllExcusedEnum,
@@ -594,17 +595,17 @@ export const zRubricScoringLevel = z
       )
       .readonly()
       .optional(),
-    is_highest_level: z
-      .boolean()
-      .describe(
-        '**[READ-ONLY]** Indicates if this is the highest performance level (level_order = 1).'
-      )
-      .readonly()
-      .optional(),
     performance_indicator: z
       .string()
       .describe(
         '**[READ-ONLY]** Performance classification based on level order and passing status.'
+      )
+      .readonly()
+      .optional(),
+    is_highest_level: z
+      .boolean()
+      .describe(
+        '**[READ-ONLY]** Indicates if this is the highest performance level (level_order = 1).'
       )
       .readonly()
       .optional(),
@@ -872,6 +873,11 @@ export const zRubricScoring = z
       )
       .readonly()
       .optional(),
+    performance_expectation: z
+      .string()
+      .describe('**[READ-ONLY]** Classification of performance expectation level.')
+      .readonly()
+      .optional(),
     is_passing_level: z
       .boolean()
       .describe('**[READ-ONLY]** Indicates if this scoring level represents passing performance.')
@@ -880,11 +886,6 @@ export const zRubricScoring = z
     feedback_category: z
       .string()
       .describe('**[READ-ONLY]** Feedback category for constructive assessment guidance.')
-      .readonly()
-      .optional(),
-    performance_expectation: z
-      .string()
-      .describe('**[READ-ONLY]** Classification of performance expectation level.')
       .readonly()
       .optional(),
     score_range: z
@@ -2679,14 +2680,14 @@ export const zContentType = z
       .describe('**[READ-ONLY]** Human-readable format of maximum file size.')
       .readonly()
       .optional(),
-    upload_category: z
-      .string()
-      .describe('**[READ-ONLY]** Category for organizing uploads in the user interface.')
-      .readonly()
-      .optional(),
     is_media_type: z
       .boolean()
       .describe('**[READ-ONLY]** Indicates if this content type is for media files.')
+      .readonly()
+      .optional(),
+    upload_category: z
+      .string()
+      .describe('**[READ-ONLY]** Category for organizing uploads in the user interface.')
       .readonly()
       .optional(),
   })
@@ -2760,16 +2761,16 @@ export const zCategory = z
       )
       .readonly()
       .optional(),
-    is_root_category: z
-      .boolean()
-      .describe('**[READ-ONLY]** Indicates if this is a root category with no parent.')
-      .readonly()
-      .optional(),
     category_path: z
       .string()
       .describe(
         '**[READ-ONLY]** Hierarchical path showing category position in the tree structure.'
       )
+      .readonly()
+      .optional(),
+    is_root_category: z
+      .boolean()
+      .describe('**[READ-ONLY]** Indicates if this is a root category with no parent.')
       .readonly()
       .optional(),
   })
@@ -4273,6 +4274,60 @@ export const zCourseTrainingApplicationDecisionRequest = z
   })
   .describe('Payload for approving or rejecting a course training application');
 
+export const zCourseSubmissionRequest = z.object({
+  reason: z
+    .string()
+    .min(0)
+    .max(4000)
+    .describe(
+      'Submitting: what changed and what the reviewer should look at (optional). Requesting changes: what to fix (required).'
+    )
+    .optional(),
+});
+
+export const zCourseAssessmentPreviewIssue = z.object({
+  severity: z.string().describe('error blocks a sound publish; warning is advice.').optional(),
+  code: z.string().optional(),
+  message: z.string().optional(),
+  subject_type: z
+    .string()
+    .describe('component, task, competency, lesson, rubric or policy.')
+    .optional(),
+  subject_uuid: z.string().uuid().optional(),
+  step: z
+    .string()
+    .describe(
+      'The builder step where this is fixed: course, outcomes, competencies, evaluation, structure, lessons, tasks or policy'
+    )
+    .optional(),
+});
+
+export const zCourseAssessmentPreviewStep = z.object({
+  key: z
+    .string()
+    .describe('course, outcomes, competencies, evaluation, structure, lessons, tasks or policy')
+    .optional(),
+  state: z.string().describe('not_started, needs_fixing, valid_with_notes or valid').optional(),
+  errors: z
+    .number()
+    .int()
+    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
+  warnings: z
+    .number()
+    .int()
+    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
+  notes: z
+    .number()
+    .int()
+    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
+});
+
 /**
  * The result of re-pointing a course from one rubric version to the latest
  */
@@ -5709,6 +5764,12 @@ export const zApiResponsePagedDtoStudent = z.object({
 });
 
 export const zPage = z.object({
+  totalPages: z
+    .number()
+    .int()
+    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
   totalElements: z.coerce
     .bigint()
     .min(BigInt('-9223372036854775808'), {
@@ -5717,12 +5778,6 @@ export const zPage = z.object({
     .max(BigInt('9223372036854775807'), {
       message: 'Invalid value: Expected int64 to be <= 9223372036854775807',
     })
-    .optional(),
-  totalPages: z
-    .number()
-    .int()
-    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
-    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   pageable: zPageableObject.optional(),
   numberOfElements: z
@@ -7997,49 +8052,6 @@ export const zCourseAssessmentPreviewCompetencyTask = z.object({
     .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   final: z.boolean().optional(),
-});
-
-export const zCourseAssessmentPreviewIssue = z.object({
-  severity: z.string().describe('error blocks a sound publish; warning is advice.').optional(),
-  code: z.string().optional(),
-  message: z.string().optional(),
-  subject_type: z
-    .string()
-    .describe('component, task, competency, lesson, rubric or policy.')
-    .optional(),
-  subject_uuid: z.string().uuid().optional(),
-  step: z
-    .string()
-    .describe(
-      'The builder step where this is fixed: course, outcomes, competencies, evaluation, structure, lessons, tasks or policy'
-    )
-    .optional(),
-});
-
-export const zCourseAssessmentPreviewStep = z.object({
-  key: z
-    .string()
-    .describe('course, outcomes, competencies, evaluation, structure, lessons, tasks or policy')
-    .optional(),
-  state: z.string().describe('not_started, needs_fixing, valid_with_notes or valid').optional(),
-  errors: z
-    .number()
-    .int()
-    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
-    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
-    .optional(),
-  warnings: z
-    .number()
-    .int()
-    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
-    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
-    .optional(),
-  notes: z
-    .number()
-    .int()
-    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
-    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
-    .optional(),
 });
 
 export const zCourseAssessmentPreviewTask = z.object({
@@ -10771,14 +10783,14 @@ export const zTrainingProgram = z
       )
       .readonly()
       .optional(),
-    program_type: z
-      .string()
-      .describe('**[READ-ONLY]** Classification of program type based on duration and content.')
-      .readonly()
-      .optional(),
     total_duration_display: z
       .string()
       .describe('**[READ-ONLY]** Human-readable format of total program duration.')
+      .readonly()
+      .optional(),
+    program_type: z
+      .string()
+      .describe('**[READ-ONLY]** Classification of program type based on duration and content.')
       .readonly()
       .optional(),
   })
@@ -11304,7 +11316,6 @@ export const zApiResponseSessionBootstrap = z.object({
 export const zNodeTypeEnum = z.nativeEnum(NodeTypeEnum);
 
 export const zJsonNode = z.object({
-  number: z.boolean().optional(),
   container: z.boolean().optional(),
   nodeType: zNodeTypeEnum.optional(),
   string: z.boolean().optional(),
@@ -11320,6 +11331,7 @@ export const zJsonNode = z.object({
   binary: z.boolean().optional(),
   integralNumber: z.boolean().optional(),
   floatingPointNumber: z.boolean().optional(),
+  number: z.boolean().optional(),
   pojo: z.boolean().optional(),
   int: z.boolean().optional(),
   long: z.boolean().optional(),
@@ -12260,14 +12272,14 @@ export const zQuizAttempt = z
       )
       .readonly()
       .optional(),
-    grade_display: z
-      .string()
-      .describe('**[READ-ONLY]** Formatted display of the grade information.')
-      .readonly()
-      .optional(),
     time_display: z
       .string()
       .describe('**[READ-ONLY]** Formatted display of the time taken to complete the quiz.')
+      .readonly()
+      .optional(),
+    grade_display: z
+      .string()
+      .describe('**[READ-ONLY]** Formatted display of the grade information.')
       .readonly()
       .optional(),
     attempt_category: z
@@ -14127,6 +14139,13 @@ export const zInstructorProfessionalMembership = z
       )
       .readonly()
       .optional(),
+    membership_duration_months: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .readonly()
+      .nullish(),
     formatted_duration: z.string().readonly().nullish(),
     membership_status: zMembershipStatusEnum.optional(),
     membership_period: z.string().readonly().nullish(),
@@ -14147,13 +14166,6 @@ export const zInstructorProfessionalMembership = z
       .describe('**[READ-ONLY]** Indicates if this membership was started within the last 3 years.')
       .readonly()
       .optional(),
-    membership_duration_months: z
-      .number()
-      .int()
-      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
-      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
-      .readonly()
-      .nullish(),
     is_complete: z
       .boolean()
       .describe('**[READ-ONLY]** Indicates if the membership record has all essential information.')
@@ -14414,6 +14426,13 @@ export const zInstructorEducation = z
       .describe('**[READ-ONLY]** Formatted string showing year of completion and school name.')
       .readonly()
       .optional(),
+    years_since_completion: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .readonly()
+      .nullish(),
     education_level: zEducationLevelEnum.optional(),
     has_certificate_number: z
       .boolean()
@@ -14422,13 +14441,6 @@ export const zInstructorEducation = z
       )
       .readonly()
       .optional(),
-    years_since_completion: z
-      .number()
-      .int()
-      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
-      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
-      .readonly()
-      .nullish(),
     is_complete: z
       .boolean()
       .describe('**[READ-ONLY]** Indicates if the education record has all essential information.')
@@ -14853,6 +14865,11 @@ export const zAvailabilitySlot = z
       .describe('**[READ-ONLY]** Human-readable description of the availability pattern.')
       .readonly()
       .optional(),
+    time_range: z
+      .string()
+      .describe('**[READ-ONLY]** Human-readable time range.')
+      .readonly()
+      .optional(),
     duration_formatted: z
       .string()
       .describe('**[READ-ONLY]** Human-readable formatted duration.')
@@ -14863,11 +14880,6 @@ export const zAvailabilitySlot = z
       .describe(
         '**[READ-ONLY]** Indicates if the availability slot is currently active based on effective dates.'
       )
-      .readonly()
-      .optional(),
-    time_range: z
-      .string()
-      .describe('**[READ-ONLY]** Human-readable time range.')
       .readonly()
       .optional(),
     duration_minutes: z.coerce
@@ -15235,6 +15247,31 @@ export const zCourse = z
       .nullish(),
     rating_summary: zCourseRatingSummary.readonly().optional(),
     course_creator_name: z.string().readonly().nullish(),
+    lifecycle_stage: z
+      .string()
+      .describe(
+        "**[READ-ONLY]** Human-readable description of the course's current lifecycle stage."
+      )
+      .readonly()
+      .optional(),
+    category_count: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .describe('**[READ-ONLY]** Number of categories this course belongs to.')
+      .readonly()
+      .optional(),
+    has_multiple_categories: z
+      .boolean()
+      .describe('**[READ-ONLY]** Indicates if the course belongs to multiple categories.')
+      .readonly()
+      .optional(),
+    total_duration_display: z
+      .string()
+      .describe('**[READ-ONLY]** Human-readable format of total course duration.')
+      .readonly()
+      .optional(),
     is_published: z
       .boolean()
       .describe('**[READ-ONLY]** Indicates if the course is published and discoverable.')
@@ -15260,31 +15297,6 @@ export const zCourse = z
       .describe(
         '**[READ-ONLY]** Indicates if the course is currently accepting new student enrollments.'
       )
-      .readonly()
-      .optional(),
-    has_multiple_categories: z
-      .boolean()
-      .describe('**[READ-ONLY]** Indicates if the course belongs to multiple categories.')
-      .readonly()
-      .optional(),
-    category_count: z
-      .number()
-      .int()
-      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
-      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
-      .describe('**[READ-ONLY]** Number of categories this course belongs to.')
-      .readonly()
-      .optional(),
-    lifecycle_stage: z
-      .string()
-      .describe(
-        "**[READ-ONLY]** Human-readable description of the course's current lifecycle stage."
-      )
-      .readonly()
-      .optional(),
-    total_duration_display: z
-      .string()
-      .describe('**[READ-ONLY]** Human-readable format of total course duration.')
       .readonly()
       .optional(),
   })
@@ -18527,18 +18539,6 @@ export const zScheduledInstance = z
       )
       .readonly()
       .optional(),
-    duration_formatted: z
-      .string()
-      .describe('**[READ-ONLY]** Human-readable formatted duration.')
-      .readonly()
-      .optional(),
-    is_currently_active: z
-      .boolean()
-      .describe(
-        '**[READ-ONLY]** Indicates if the scheduled instance is currently active (ongoing).'
-      )
-      .readonly()
-      .optional(),
     time_range: z
       .string()
       .describe('**[READ-ONLY]** Human-readable date and time range.')
@@ -18557,6 +18557,18 @@ export const zScheduledInstance = z
     can_be_ended: z
       .boolean()
       .describe('**[READ-ONLY]** Indicates if the scheduled instance can be explicitly concluded.')
+      .readonly()
+      .optional(),
+    duration_formatted: z
+      .string()
+      .describe('**[READ-ONLY]** Human-readable formatted duration.')
+      .readonly()
+      .optional(),
+    is_currently_active: z
+      .boolean()
+      .describe(
+        '**[READ-ONLY]** Indicates if the scheduled instance is currently active (ongoing).'
+      )
       .readonly()
       .optional(),
     duration_minutes: z.coerce
@@ -18787,6 +18799,12 @@ export const zSessionReportSummary = z
   .describe("A session report's status, for due and overdue lists");
 
 export const zPageSessionReportSummary = z.object({
+  totalPages: z
+    .number()
+    .int()
+    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
   totalElements: z.coerce
     .bigint()
     .min(BigInt('-9223372036854775808'), {
@@ -18795,12 +18813,6 @@ export const zPageSessionReportSummary = z.object({
     .max(BigInt('9223372036854775807'), {
       message: 'Invalid value: Expected int64 to be <= 9223372036854775807',
     })
-    .optional(),
-  totalPages: z
-    .number()
-    .int()
-    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
-    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   pageable: zPageableObject.optional(),
   numberOfElements: z
@@ -19737,6 +19749,80 @@ export const zDiscoveryEventRequest = z
     position: z.number().int().gte(0).lte(10000).describe('0-based position the item was shown at'),
   })
   .describe('A click or dismissal of an item from a recommendation response');
+
+export const zActionEnum = z.nativeEnum(ActionEnum);
+
+export const zCourseSubmissionEntry = z.object({
+  action: zActionEnum.optional(),
+  reason: z.string().optional(),
+  actor_uuid: z.string().uuid().optional(),
+  actor_name: z.string().optional(),
+  at: z.string().datetime().optional(),
+});
+
+/**
+ * A course's review state, readiness to submit, the moderator's latest remarks and the review history
+ */
+export const zCourseSubmission = z
+  .object({
+    course_uuid: z.string().uuid().optional(),
+    state: z
+      .string()
+      .describe(
+        'draft, in_review, changes_requested, rejected, published, or published_with_pending_edit'
+      )
+      .optional(),
+    next: z.string().describe('Who acts next, in a sentence').optional(),
+    ready: z
+      .boolean()
+      .describe('No blocking check fails and no required detail is missing')
+      .optional(),
+    can_submit: z.boolean().describe('Ready, and in a state that can be submitted').optional(),
+    valid_steps: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .optional(),
+    total_steps: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .optional(),
+    steps: z.array(zCourseAssessmentPreviewStep).optional(),
+    blocking: z
+      .array(zCourseAssessmentPreviewIssue)
+      .describe('Errors that block submitting, each with the builder step that fixes it')
+      .optional(),
+    warnings: z
+      .array(zCourseAssessmentPreviewIssue)
+      .describe('Warnings: advice that does not block')
+      .optional(),
+    notes: z
+      .array(zCourseAssessmentPreviewIssue)
+      .describe('Content notes: suggestions only')
+      .optional(),
+    missing_details: z
+      .array(z.string())
+      .describe('Course details still missing before it can be submitted')
+      .optional(),
+    reviewer_remarks: z
+      .string()
+      .describe("The moderator's remarks when the course stands with changes requested or rejected")
+      .optional(),
+    history: z.array(zCourseSubmissionEntry).describe('The review trail, newest first').optional(),
+  })
+  .describe(
+    "A course's review state, readiness to submit, the moderator's latest remarks and the review history"
+  );
+
+export const zApiResponseCourseSubmission = z.object({
+  success: z.boolean().optional(),
+  data: zCourseSubmission.optional(),
+  message: z.string().optional(),
+  error: z.unknown().optional(),
+});
 
 /**
  * A named situation: perfect, mandatory_criterion, missing_task, low_ratings, competency_short, excused_all, rejected or reassessment.
@@ -20679,9 +20765,13 @@ export const zWalletVerificationRequest = z
   .describe("A platform admin's check of one skills wallet item");
 
 /**
- * The decision to apply.
+ * The decision to apply. changes_requested sends a course in review back to its creator as a draft (courses only).
  */
-export const zActionEnum = z.nativeEnum(ActionEnum).describe('The decision to apply.');
+export const zActionEnum2 = z
+  .nativeEnum(ActionEnum2)
+  .describe(
+    'The decision to apply. changes_requested sends a course in review back to its creator as a draft (courses only).'
+  );
 
 /**
  * Payload for a moderation decision on a course or training program.
@@ -20693,7 +20783,7 @@ export const zActionEnum = z.nativeEnum(ActionEnum).describe('The decision to ap
  */
 export const zContentModerationDecisionRequest = z
   .object({
-    action: zActionEnum,
+    action: zActionEnum2,
     reason: z.string().min(0).max(2000).nullish(),
   })
   .describe(
@@ -34068,6 +34158,26 @@ export const zCreateCourseTaskPath = z.object({
  */
 export const zCreateCourseTaskResponse = zApiResponseCourseTask;
 
+export const zGetCourseSubmissionPath = z.object({
+  courseUuid: z.string().uuid(),
+});
+
+/**
+ * OK
+ */
+export const zGetCourseSubmissionResponse = zApiResponseCourseSubmission;
+
+export const zSubmitCourseForReviewBody = zCourseSubmissionRequest;
+
+export const zSubmitCourseForReviewPath = z.object({
+  courseUuid: z.string().uuid(),
+});
+
+/**
+ * OK
+ */
+export const zSubmitCourseForReviewResponse = zApiResponseCourseSubmission;
+
 export const zGetCourseRubricsPath = z.object({
   courseUuid: z.string().uuid().describe('UUID of the course'),
 });
@@ -39121,6 +39231,15 @@ export const zGetOrganizationAdminUsersQuery = z.object({
  * Organisation admin users retrieved successfully
  */
 export const zGetOrganizationAdminUsersResponse = zApiResponsePagedDtoUser;
+
+export const zGetModeratorUsersQuery = z.object({
+  pageable: zPageable,
+});
+
+/**
+ * OK
+ */
+export const zGetModeratorUsersResponse = zApiResponsePagedDtoUser;
 
 export const zGetAdminEligibleUsersQuery = z.object({
   search: z.string().describe('Optional search term to filter users by name or email').optional(),

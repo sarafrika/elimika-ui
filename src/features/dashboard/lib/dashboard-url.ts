@@ -30,6 +30,8 @@ const DOMAIN_TO_SEGMENT: Record<UserDomain, RoleSegment> = {
   course_creator: 'course-creator',
   organisation: 'organisation',
   organisation_user: 'organisation',
+  // A moderator works in the admin dashboard, with only course review in its menu.
+  moderator: 'admin',
 };
 
 const SEGMENT_TO_DOMAIN: Record<RoleSegment, UserDomain> = {

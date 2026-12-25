@@ -35,7 +35,7 @@ test('instructor training notifications can open the status list without an appl
 });
 
 test('creator moderation notifications open the matching editor under My Courses', () => {
-  for (const type of ['COURSE_CONTENT_APPROVED', 'COURSE_CONTENT_REJECTED']) {
+  for (const type of ['COURSE_CONTENT_APPROVED', 'COURSE_CONTENT_REJECTED', 'COURSE_CHANGES_REQUESTED']) {
     assert.equal(
       getNotificationUrlPath(note(type, '', { course_uuid: 'course-1' }), 'course_creator'),
       '/dashboard/course-creator/course-management/create-course?id=course-1'

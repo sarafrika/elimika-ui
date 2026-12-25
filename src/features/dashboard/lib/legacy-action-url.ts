@@ -59,6 +59,7 @@ const TRANSACTIONS_PATH: Record<UserDomain, string> = {
   organisation: 'wallet',
   organisation_user: 'wallet',
   admin: 'sales',
+  moderator: 'courses',
 };
 
 /**
