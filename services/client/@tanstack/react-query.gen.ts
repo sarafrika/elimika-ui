@@ -125,6 +125,7 @@ import {
   createContentType,
   createCourse,
   createCourseCreator,
+  createCourseTask,
   createCurrency,
   createDifficultyLevel,
   createGradingLevel,
@@ -194,6 +195,7 @@ import {
   deleteCourseCreatorSkill,
   deleteCourseLesson,
   deleteCourseRequirement,
+  deleteCourseTask,
   deleteCourseTrainingRequirement,
   deleteDifficultyLevel,
   deleteDocument,
@@ -571,6 +573,7 @@ import {
   listCertifications,
   listCompetencies,
   listCompetitions,
+  listCourseTasks,
   listCourseTrainingRateUpdates,
   listCurrencies,
   listDocuments,
@@ -834,6 +837,7 @@ import {
   updateCourseEvaluationPlan,
   updateCourseLesson,
   updateCourseRequirement,
+  updateCourseTask,
   updateCourseTrainingRequirement,
   updateCurrency,
   updateDifficultyLevel,
@@ -1265,6 +1269,9 @@ import type {
   CreateCourseData,
   CreateCourseError,
   CreateCourseResponse,
+  CreateCourseTaskData,
+  CreateCourseTaskError,
+  CreateCourseTaskResponse,
   CreateCurrencyData,
   CreateCurrencyError,
   CreateCurrencyResponse,
@@ -1452,6 +1459,9 @@ import type {
   DeleteCourseRequirementData,
   DeleteCourseRequirementError,
   DeleteCourseResponse,
+  DeleteCourseTaskData,
+  DeleteCourseTaskError,
+  DeleteCourseTaskResponse,
   DeleteCourseTrainingRequirementData,
   DeleteCourseTrainingRequirementError,
   DeleteDifficultyLevelData,
@@ -2558,6 +2568,9 @@ import type {
   ListCompetitionsData,
   ListCompetitionsError,
   ListCompetitionsResponse,
+  ListCourseTasksData,
+  ListCourseTasksError,
+  ListCourseTasksResponse,
   ListCourseTrainingRateUpdatesData,
   ListCourseTrainingRateUpdatesError,
   ListCourseTrainingRateUpdatesResponse,
@@ -3342,6 +3355,9 @@ import type {
   UpdateCourseRequirementError,
   UpdateCourseRequirementResponse,
   UpdateCourseResponse,
+  UpdateCourseTaskData,
+  UpdateCourseTaskError,
+  UpdateCourseTaskResponse,
   UpdateCourseTrainingRequirementData,
   UpdateCourseTrainingRequirementError,
   UpdateCourseTrainingRequirementResponse,
@@ -6967,6 +6983,64 @@ export const updateTrainingApplicationMutation = (
   > = {
     mutationFn: async fnOptions => {
       const { data } = await updateTrainingApplication({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Remove a task
+ *
+ * Deletes the line item and its backing assignment unless a learner has already submitted to it.
+ */
+export const deleteCourseTaskMutation = (
+  options?: Partial<Options<DeleteCourseTaskData>>
+): UseMutationOptions<
+  DeleteCourseTaskResponse,
+  DeleteCourseTaskError,
+  Options<DeleteCourseTaskData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    DeleteCourseTaskResponse,
+    DeleteCourseTaskError,
+    Options<DeleteCourseTaskData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await deleteCourseTask({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Change a task's details
+ *
+ * An omitted field keeps its value. Changing the component moves the task; the backing assignment follows the title, instructions, due date and maximum score.
+ */
+export const updateCourseTaskMutation = (
+  options?: Partial<Options<UpdateCourseTaskData>>
+): UseMutationOptions<
+  UpdateCourseTaskResponse,
+  UpdateCourseTaskError,
+  Options<UpdateCourseTaskData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    UpdateCourseTaskResponse,
+    UpdateCourseTaskError,
+    Options<UpdateCourseTaskData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await updateCourseTask({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -16459,6 +16533,62 @@ export const decideOnTrainingRateUpdateMutation = (
   > = {
     mutationFn: async fnOptions => {
       const { data } = await decideOnTrainingRateUpdate({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listCourseTasksQueryKey = (options: Options<ListCourseTasksData>) =>
+  createQueryKey('listCourseTasks', options);
+
+/**
+ * List a course's assessment tasks
+ *
+ * Every active task across the course's components, in lesson order, with its lesson, component, instrument, the outcomes and competencies it tracks, its share of the course score and the problems the preview reports on it.
+ */
+export const listCourseTasksOptions = (options: Options<ListCourseTasksData>) =>
+  queryOptions<
+    ListCourseTasksResponse,
+    ListCourseTasksError,
+    ListCourseTasksResponse,
+    ReturnType<typeof listCourseTasksQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listCourseTasks({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listCourseTasksQueryKey(options),
+  });
+
+/**
+ * Add an assessment task to a lesson
+ *
+ * Creates the gradebook line item under the chosen component. A task whose work is submitted (audio, video, file) gets a backing assignment under the lesson so the learner can submit; an observed or quiz task needs none. Criteria and evidence are chosen afterwards on the line item.
+ */
+export const createCourseTaskMutation = (
+  options?: Partial<Options<CreateCourseTaskData>>
+): UseMutationOptions<
+  CreateCourseTaskResponse,
+  CreateCourseTaskError,
+  Options<CreateCourseTaskData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    CreateCourseTaskResponse,
+    CreateCourseTaskError,
+    Options<CreateCourseTaskData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await createCourseTask({
         ...options,
         ...fnOptions,
         throwOnError: true,

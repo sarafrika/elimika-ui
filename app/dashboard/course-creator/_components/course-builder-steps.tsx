@@ -19,13 +19,13 @@ export const COURSE_BUILDER_STEPS = [
   {
     key: 'assessment',
     title: 'Course Assessment Structure',
-    description: 'Create components, weights and pass rules',
+    description: 'Components, weights, pass rules and the tasks under each',
   },
   { key: 'lessons', title: 'Lessons', description: 'Content, practice activities and learning outcomes' },
   {
     key: 'tasks',
     title: 'Lesson Assessment Tasks',
-    description: 'Select component, rubric criteria and task weights',
+    description: 'Each lesson\'s tasks: criteria from the master rubrics, component, evidence and preview',
   },
   {
     key: 'policy',

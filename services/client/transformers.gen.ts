@@ -98,6 +98,7 @@ import type {
   CreateContentTypeResponse,
   CreateCourseCreatorResponse,
   CreateCourseResponse,
+  CreateCourseTaskResponse,
   CreateDifficultyLevelResponse,
   CreateGradingLevelResponse,
   CreateGroupResponse,
@@ -404,6 +405,7 @@ import type {
   ListCertificationsResponse,
   ListCompetenciesResponse,
   ListCompetitionsResponse,
+  ListCourseTasksResponse,
   ListCourseTrainingRateUpdatesResponse,
   ListCurrenciesResponse,
   ListDocumentsResponse,
@@ -610,6 +612,7 @@ import type {
   UpdateCourseLessonResponse,
   UpdateCourseRequirementResponse,
   UpdateCourseResponse,
+  UpdateCourseTaskResponse,
   UpdateCourseTrainingRequirementResponse,
   UpdateDifficultyLevelResponse,
   UpdateDocumentResponse,
@@ -2055,6 +2058,27 @@ export const updateTrainingApplicationResponseTransformer = async (
   data: any
 ): Promise<UpdateTrainingApplicationResponse> => {
   data = apiResponseCourseTrainingApplicationSchemaResponseTransformer(data);
+  return data;
+};
+
+const courseTaskSchemaResponseTransformer = (data: any) => {
+  if (data.due_at) {
+    data.due_at = new Date(data.due_at);
+  }
+  return data;
+};
+
+const apiResponseCourseTaskSchemaResponseTransformer = (data: any) => {
+  if (data.data) {
+    data.data = courseTaskSchemaResponseTransformer(data.data);
+  }
+  return data;
+};
+
+export const updateCourseTaskResponseTransformer = async (
+  data: any
+): Promise<UpdateCourseTaskResponse> => {
+  data = apiResponseCourseTaskSchemaResponseTransformer(data);
   return data;
 };
 
@@ -5605,6 +5629,27 @@ export const decideOnTrainingRateUpdateResponseTransformer = async (
   data: any
 ): Promise<DecideOnTrainingRateUpdateResponse> => {
   data = apiResponseTrainingRateUpdateSchemaResponseTransformer(data);
+  return data;
+};
+
+const apiResponseListCourseTaskSchemaResponseTransformer = (data: any) => {
+  if (data.data) {
+    data.data = data.data.map((item: any) => courseTaskSchemaResponseTransformer(item));
+  }
+  return data;
+};
+
+export const listCourseTasksResponseTransformer = async (
+  data: any
+): Promise<ListCourseTasksResponse> => {
+  data = apiResponseListCourseTaskSchemaResponseTransformer(data);
+  return data;
+};
+
+export const createCourseTaskResponseTransformer = async (
+  data: any
+): Promise<CreateCourseTaskResponse> => {
+  data = apiResponseCourseTaskSchemaResponseTransformer(data);
   return data;
 };
 

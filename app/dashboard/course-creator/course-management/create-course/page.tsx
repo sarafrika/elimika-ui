@@ -68,6 +68,7 @@ import { CoursePricingForm } from '../../_components/course-pricing-form';
 import {
     getCoursePublishReadiness,
 } from '../../_components/course-publish-readiness';
+import { CourseTasksStep } from '../../_components/course-tasks-step';
 import CriteriaCreationForm from '../../_components/criteria-creation-form';
 import { LessonContentStack } from '../../_components/lesson-content-stack';
 import {
@@ -76,7 +77,6 @@ import {
 } from '../../_components/loading-state';
 import { PracticeActivityManager } from '../../_components/practice-activity-management';
 import { QuizPreviewSheet } from '../../_components/QuizPreviewSheet';
-import { TaskGradingSetup } from '../../_components/task-grading-setup';
 import {
     createEmptyDraftsByProvider,
     type Provider,
@@ -1001,324 +1001,15 @@ export default function CreateCoursePage() {
                                 >
                                     <Card className='space-y-6 p-6'>
                                         <div className='space-y-1'>
-                                            <p className='text-foreground text-md font-bold'>Assessment builder</p>
+                                            <p className='text-foreground text-md font-bold'>Assessment tasks</p>
                                             <p className='text-muted-foreground text-sm'>
-                                                Add quizzes and assignments directly beneath each lesson, and track existing assessments.
+                                                Each lesson&apos;s tasks: what they assess, the component they count under, their share of the
+                                                course and the instrument they are marked with. A task picks its criteria from the master
+                                                rubrics; competencies, outcomes and component are matched for you.
                                             </p>
                                         </div>
-
-                                        {isAssessmentsLoading && assessmentItems.length === 0 ? (
-                                            <div className='grid gap-4'>
-                                                {Array.from({ length: 3 }).map((_, index) => (
-                                                    <Card key={index} className='rounded-2xl border-border/70 bg-card/80'>
-                                                        <CardContent className='space-y-3 p-5'>
-                                                            <Skeleton className='h-5 w-32' />
-                                                            <Skeleton className='h-7 w-3/5' />
-                                                            <Skeleton className='h-4 w-4/5' />
-                                                            <div className='flex gap-2'>
-                                                                <Skeleton className='h-8 w-20' />
-                                                                <Skeleton className='h-8 w-20' />
-                                                                <Skeleton className='h-8 w-20' />
-                                                            </div>
-                                                        </CardContent>
-                                                    </Card>
-                                                ))}
-                                            </div>
-                                        ) : (
-                                            <div className="space-y-4">
-                                                {[...lessonsWithUuid]
-                                                    .sort((a, b) => (a.lesson_number ?? 0) - (b.lesson_number ?? 0))
-                                                    .map((lesson, index) => {
-                                                        const items = assessmentsByLesson.get(lesson.uuid) ?? [];
-                                                        const isExpanded = expandedAssessmentLessonIds.includes(lesson.uuid);
-                                                        const isInlineAssessmentOpen =
-                                                            inlineAssessmentOpen && selectedAssessmentLessonId === lesson.uuid;
-                                                        const lessonLabel = lesson.lesson_number ?? index + 1;
-
-                                                        const toggleLesson = () => {
-                                                            setExpandedAssessmentLessonIds(prev =>
-                                                                prev.includes(lesson.uuid)
-                                                                    ? prev.filter(id => id !== lesson.uuid)
-                                                                    : [...prev, lesson.uuid]
-                                                            );
-                                                        };
-
-                                                        return (
-                                                            <Card
-                                                                key={lesson.uuid}
-                                                                className="overflow-hidden rounded-2xl border-border/70 bg-card/80 shadow-sm transition hover:border-primary/30 hover:shadow-md py-0"
-                                                            >
-                                                                <CardHeader
-                                                                    className="bg-muted/30 cursor-pointer border-b border-border/70 pt-4 pb-2"
-                                                                    onClick={toggleLesson}
-                                                                >
-                                                                    <div className="  flex items-center justify-between gap-4">
-                                                                        {/* Lesson info */}
-                                                                        <div className="min-w-0 flex-1 space-y-2">
-                                                                            <div className="flex flex-wrap items-center gap-2 justify-between">
-                                                                                <div className='flex flex-wrap items-center gap-2'>
-                                                                                    <Badge variant="secondary">
-                                                                                        Lesson {lessonLabel}
-                                                                                    </Badge>
-
-                                                                                    <CardTitle className="text-lg">
-                                                                                        {lesson.title || 'Untitled lesson'}
-                                                                                    </CardTitle>
-                                                                                </div>
-
-                                                                                {/* Expand indicator */}
-                                                                                <div className="shrink-0">
-                                                                                    {isExpanded ? (
-                                                                                        <ChevronUp className="h-5 w-5" />
-                                                                                    ) : (
-                                                                                        <ChevronDown className="h-5 w-5" />
-                                                                                    )}
-                                                                                </div>
-                                                                            </div>
-
-                                                                            <div className="w-full min-w-0 line-clamp-2 text-sm text-muted-foreground">
-                                                                                {getAssessmentDescription(lesson.description)}
-                                                                            </div>
-
-
-                                                                            {/* Actions */}
-                                                                            <div className='flex flex-row flex-wrap items-center justify-between mt-2' >
-                                                                                <Badge variant="outline" className='text-[13px]'>
-                                                                                    {items.length}{' '}
-                                                                                    {items.length === 1
-                                                                                        ? 'assessment added to this lesson'
-                                                                                        : 'assessments added to this lesson'}
-                                                                                </Badge>
-                                                                                <div
-                                                                                    className="flex flex-wrap gap-2 sef-end justify-end "
-                                                                                    onClick={e => e.stopPropagation()}
-                                                                                >
-                                                                                    <Button
-                                                                                        type="button"
-                                                                                        size="sm"
-                                                                                        aria-expanded={isInlineAssessmentOpen && assessmentMode === 'Quiz'}
-                                                                                        aria-controls={isInlineAssessmentOpen && assessmentMode === 'Quiz' ? `assessment-builder-${lesson.uuid}` : undefined}
-                                                                                        onClick={() =>
-                                                                                            openNewAssessment('Quiz', lesson.uuid)
-                                                                                        }
-                                                                                    >
-                                                                                        <PlusCircle className="h-4 w-4" />
-                                                                                        Quiz
-                                                                                    </Button>
-
-                                                                                    <Button
-                                                                                        type="button"
-                                                                                        size="sm"
-                                                                                        variant="outline"
-                                                                                        aria-expanded={isInlineAssessmentOpen && assessmentMode === 'Assignment'}
-                                                                                        aria-controls={isInlineAssessmentOpen && assessmentMode === 'Assignment' ? `assessment-builder-${lesson.uuid}` : undefined}
-                                                                                        onClick={() =>
-                                                                                            openNewAssessment(
-                                                                                                'Assignment',
-                                                                                                lesson.uuid
-                                                                                            )
-                                                                                        }
-                                                                                    >
-                                                                                        <PlusCircle className="h-4 w-4" />
-                                                                                        Assignment
-                                                                                    </Button>
-                                                                                </div>
-                                                                            </div>
-                                                                        </div>
-                                                                    </div>
-                                                                </CardHeader>
-
-                                                                {isInlineAssessmentOpen && (
-                                                                    <CardContent className='space-y-4 border-b border-border/70 p-4 sm:p-5'>
-                                                                        <section
-                                                                            id={`assessment-builder-${lesson.uuid}`}
-                                                                            aria-labelledby={`assessment-builder-title-${lesson.uuid}`}
-                                                                            className='min-w-0 space-y-4'
-                                                                        >
-                                                                            <div className='flex flex-wrap items-center justify-between gap-3'>
-                                                                                <h3 id={`assessment-builder-title-${lesson.uuid}`} className='text-lg font-semibold text-foreground'>
-                                                                                    {assessmentMode === 'Quiz' ? 'Quiz Builder' : 'Assignment Builder'}
-                                                                                </h3>
-                                                                                <Button type='button' variant='outline' size='sm' onClick={() => setInlineAssessmentOpen(false)}>
-                                                                                    Close builder
-                                                                                </Button>
-                                                                            </div>
-                                                                            <AssessmentCreation
-                                                                                key={`${assessmentMode}-${lesson.uuid}-${assessmentFormVersion}`}
-                                                                                course={courseApiResponse}
-                                                                                lessons={lessonsResponse?.data}
-                                                                                lessonContentsMap={lessonContentMap}
-                                                                                mode={assessmentMode}
-                                                                                selectedLessonId={lesson.uuid}
-                                                                                selectedLesson={lesson}
-                                                                                setSelectedLessonId={setSelectedAssessmentLessonId}
-                                                                                setSelectedLesson={setSelectedAssessmentLesson}
-                                                                                onQuizSaved={() => {
-                                                                                    setInlineAssessmentOpen(false);
-                                                                                    void refreshAssessmentLists();
-                                                                                }}
-                                                                                onAssignmentSaved={() => {
-                                                                                    setInlineAssessmentOpen(false);
-                                                                                    void refreshAssessmentLists();
-                                                                                }}
-                                                                                onQuizDeleted={() => {
-                                                                                    setInlineAssessmentOpen(false);
-                                                                                    void refreshAssessmentLists();
-                                                                                }}
-                                                                                onAssignmentDeleted={() => {
-                                                                                    setInlineAssessmentOpen(false);
-                                                                                    void refreshAssessmentLists();
-                                                                                }}
-                                                                            />
-                                                                        </section>
-                                                                    </CardContent>
-                                                                )}
-
-                                                                {isExpanded ? (
-                                                                    <CardContent className="space-y-3 p-5">
-                                                                        {items.length === 0 ? (
-                                                                            <div className="rounded-xl border border-dashed border-border px-4 py-8 text-sm text-muted-foreground">
-                                                                                No assessments have been added to this lesson yet.
-                                                                            </div>
-                                                                        ) : (
-                                                                            items.map(item => {
-                                                                                const isDraft = item.statusLabel === 'Draft';
-
-                                                                                return (
-                                                                                    <div
-                                                                                        key={`${item.kind}-${item.uuid}`}
-                                                                                        className={`flex flex-col gap-4 rounded-xl border p-4 ${isDraft
-                                                                                            ? 'border-destructive/30 bg-destructive/5'
-                                                                                            : 'border-border bg-muted/40'
-                                                                                            }`}
-                                                                                    >
-                                                                                        <div className='space-y-2'>
-                                                                                            <div className='flex flex-wrap items-center gap-2'>
-                                                                                                <Badge variant='secondary'>{item.kind}</Badge>
-
-                                                                                                <Badge variant={item.statusTone}>{item.statusLabel}</Badge>
-
-                                                                                                <div className='flex flex-wrap gap-2'>
-                                                                                                    {item.meta.map(meta => (
-                                                                                                        <Badge
-                                                                                                            key={meta}
-                                                                                                            variant='outline'
-                                                                                                            className='rounded-full'
-                                                                                                        >
-                                                                                                            {meta}
-                                                                                                        </Badge>
-                                                                                                    ))}
-                                                                                                </div>
-
-                                                                                                {item.kind === 'Assignment' && (
-                                                                                                    <Button
-                                                                                                        type='button'
-                                                                                                        variant={item.assignment?.is_published ? 'outline' : 'default'}
-                                                                                                        size='sm'
-                                                                                                        className='ml-auto'
-                                                                                                        disabled={assignmentPublicationMut.isPending || !item.assignment}
-                                                                                                        onClick={event => {
-                                                                                                            event.stopPropagation();
-                                                                                                            handleAssignmentPublication(item);
-                                                                                                        }}
-                                                                                                        aria-label={`${item.assignment?.is_published ? 'Unpublish' : 'Publish'} assignment: ${item.title}`}
-                                                                                                    >
-                                                                                                        {assignmentPublicationMut.isPending && assignmentPublicationMut.variables?.path.uuid === item.uuid ? (
-                                                                                                            <>
-                                                                                                                <Spinner className='h-4 w-4' />
-                                                                                                                {item.assignment?.is_published ? 'Unpublishing...' : 'Publishing...'}
-                                                                                                            </>
-                                                                                                        ) : item.assignment?.is_published ? 'Unpublish' : 'Publish'}
-                                                                                                    </Button>
-                                                                                                )}
-                                                                                            </div>
-
-                                                                                            <div className='space-y-1'>
-                                                                                                <p className='font-semibold text-foreground'>{item.title}</p>
-
-                                                                                                <p className='line-clamp-2 text-sm text-muted-foreground'>
-                                                                                                    {item.description}
-                                                                                                </p>
-                                                                                            </div>
-                                                                                        </div>
-
-                                                                                        {resolvedCourseId && (
-                                                                                            <TaskGradingSetup
-                                                                                                courseUuid={resolvedCourseId}
-                                                                                                task={{ kind: item.kind, uuid: item.uuid, lessonUuid: item.lessonUuid, title: item.title }}
-                                                                                                components={courseAssessments}
-                                                                                            />
-                                                                                        )}
-
-                                                                                        <div
-                                                                                            className='flex flex-row flex-wrap items-end justify-end gap-2'
-                                                                                            onClick={e => e.stopPropagation()}
-                                                                                        >
-                                                                                            <Button
-                                                                                                type='button'
-                                                                                                variant='outline'
-                                                                                                size='sm'
-                                                                                                onClick={() => openAssessmentPreview(item)}
-                                                                                                aria-label={`Preview ${item.kind.toLowerCase()}: ${item.title}`}
-                                                                                                title='View assessment'
-                                                                                            >
-                                                                                                <Eye className='h-4 w-4' />
-                                                                                            </Button>
-
-                                                                                            <Button
-                                                                                                type='button'
-                                                                                                variant='outline'
-                                                                                                size='sm'
-                                                                                                onClick={() => openAssessmentEditor(item)}
-                                                                                            >
-                                                                                                <Pencil className='h-4 w-4' />
-                                                                                            </Button>
-
-                                                                                            <Button
-                                                                                                type='button'
-                                                                                                variant='destructive'
-                                                                                                size='sm'
-                                                                                                onClick={() => handleDeleteAssessment(item)}
-                                                                                            >
-                                                                                                <Trash className='h-4 w-4' />
-                                                                                            </Button>
-                                                                                        </div>
-
-                                                                                        {isDraft && (
-                                                                                            <div className='border-t border-destructive/20 pt-3 text-sm font-medium text-destructive'>
-                                                                                                This {item.kind.toLowerCase()} is currently in draft and will not be
-                                                                                                visible to users until it is published.
-                                                                                            </div>
-                                                                                        )}
-                                                                                    </div>
-                                                                                );
-                                                                            })
-                                                                        )}
-                                                                    </CardContent>
-                                                                ) : null}
-                                                            </Card>
-                                                        );
-                                                    })}
-                                            </div>
-                                        )}
-
-                                        {assessmentToPreview?.kind === 'Quiz' && (
-                                            <QuizPreviewSheet
-                                                key={assessmentToPreview.uuid}
-                                                open
-                                                onOpenChange={open => { if (!open) setAssessmentToPreview(null); }}
-                                                quizUuid={assessmentToPreview.uuid}
-                                                lessonTitle={assessmentToPreview.lessonTitle}
-                                            />
-                                        )}
-                                        {assessmentToPreview?.kind === 'Assignment' && (
-                                            <AssignmentPreviewSheet
-                                                key={assessmentToPreview.uuid}
-                                                open
-                                                onOpenChange={open => { if (!open) setAssessmentToPreview(null); }}
-                                                assignmentUuid={assessmentToPreview.uuid}
-                                                lessonTitle={assessmentToPreview.lessonTitle}
-                                            />
+                                        {resolvedCourseId && (
+                                            <CourseTasksStep courseUuid={resolvedCourseId} lessons={lessonsWithUuid} />
                                         )}
                                         <StepNav
                                             previousLabel='Previous step'
@@ -1329,7 +1020,6 @@ export default function CreateCoursePage() {
                                     </Card>
                                 </SectionGuard>
                             </TabsContent>
-
                             <TabsContent value='assessment'>
                                 <SectionGuard
                                     isReady={canRenderCourseSections}

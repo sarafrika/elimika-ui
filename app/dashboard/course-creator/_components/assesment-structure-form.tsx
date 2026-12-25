@@ -48,8 +48,7 @@ import type {
   CourseAssessment,
   CourseAssessmentWritable,
 } from '../../../../services/client/types.gen';
-import { LinkItemsModal } from './assesment-link-items';
-import { AssessmentLinkedTasks } from './assessment-linked-tasks';
+import { ComponentTaskTables } from './component-task-tables';
 import { CoursePassMarkForm } from './course-pass-mark-form';
 import { EvaluationRubricPreview } from './evaluation-rubric-preview';
 import { OutcomeRubricsPicker } from './outcome-rubrics-picker';
@@ -69,7 +68,6 @@ const STRUCTURE_COLUMNS = [
   'Weight',
   'Pass mark',
   'Method and rubrics',
-  'Linked tasks',
   'Missing work',
   'Retakes',
   'Actions',
@@ -171,7 +169,6 @@ function AssessmentBatchEditor({
   disabled,
   rubricTitles,
   onPreview,
-  onManageTasks,
 }: CourseAssessmentStructureProps & {
   assessments: Assessment[];
   editing: boolean;
@@ -181,7 +178,6 @@ function AssessmentBatchEditor({
   disabled: boolean;
   rubricTitles: Map<string, string>;
   onPreview: (uuid: string) => void;
-  onManageTasks: (assessment: Assessment) => void;
 }) {
   const [drafts, setDrafts] = useState<AssessmentDraft[]>(() =>
     editing ? assessments.map(newAssessmentDraft) : [newAssessmentDraft()]
@@ -565,21 +561,6 @@ function AssessmentBatchEditor({
                         onChange={rubricUuids => patchDraft(draft.id, { rubric_uuids: rubricUuids })}
                       />
                     </td>
-                    <td className='px-3 py-4'>
-                      {draft.original ? (
-                        <AssessmentLinkedTasks
-                          courseUuid={courseUuid}
-                          assessmentUuid={draft.original.uuid}
-                          assessmentTitle={draft.title}
-                          disabled={rowDisabled}
-                          onManage={() => draft.original && onManageTasks(draft.original)}
-                        />
-                      ) : (
-                        <p className='text-muted-foreground text-xs'>
-                          Save this assessment to link tasks.
-                        </p>
-                      )}
-                    </td>
                     <td className='min-w-48 space-y-2 px-3 py-4'>
                       <div className='space-y-1'>
                         <p className='text-muted-foreground text-xs'>Required task, no score</p>
@@ -658,7 +639,7 @@ function AssessmentBatchEditor({
                 <td className={`px-3 py-3 ${hasValidTotal ? 'text-success' : 'text-destructive'}`}>
                   {totalWeight}%
                 </td>
-                <td colSpan={6} />
+                <td colSpan={5} />
               </tr>
             </tfoot>
           </table>
@@ -866,7 +847,6 @@ export const CourseAssessmentStructure = ({
   );
   const [mode, setMode] = useState<'add' | 'edit' | null>(null);
   const [deletingAssessment, setDeletingAssessment] = useState<Assessment | undefined>(undefined);
-  const [linkModalTarget, setLinkModalTarget] = useState<Assessment | null>(null);
 
   async function refreshAssessments() {
     await Promise.all([
@@ -948,7 +928,6 @@ export const CourseAssessmentStructure = ({
             disabled={loadingAssessments || Boolean(loadError)}
             rubricTitles={rubricTitles}
             onPreview={setPreviewUuid}
-            onManageTasks={setLinkModalTarget}
           />
         ) : (
           <CardContent className='px-0'>
@@ -1035,14 +1014,6 @@ export const CourseAssessmentStructure = ({
                           ) : null}
                           {a.sync_class_attendance && <p className='mt-1'>Verified attendance</p>}
                         </td>
-                        <td className='px-3 py-4'>
-                          <AssessmentLinkedTasks
-                            courseUuid={courseUuid}
-                            assessmentUuid={a.uuid}
-                            assessmentTitle={a.title}
-                            onManage={() => setLinkModalTarget(a)}
-                          />
-                        </td>
                         <td className='text-muted-foreground px-3 py-4 text-xs'>
                           <p>required: {MISSING_LABELS[a.missing_work ?? 'inherit']}</p>
                           <p>optional: {OPTIONAL_LABELS[a.optional_work ?? 'inherit']}</p>
@@ -1072,7 +1043,7 @@ export const CourseAssessmentStructure = ({
                       >
                         {totalWeight}%
                       </td>
-                      <td colSpan={6} />
+                      <td colSpan={5} />
                     </tr>
                   </tfoot>
                 </table>
@@ -1093,6 +1064,18 @@ export const CourseAssessmentStructure = ({
         )}
       </Card>
 
+      {mode !== 'edit' && !loadingAssessments && assessments.length > 0 && (
+        <section className='mt-6 space-y-2'>
+          <div>
+            <h3 className='text-sm font-semibold'>Tasks by component</h3>
+            <p className='text-muted-foreground text-sm'>
+              Each task's weight in its component and its share of the course. Tasks are made in the Assessment tasks step.
+            </p>
+          </div>
+          <ComponentTaskTables courseUuid={courseUuid} components={assessments} />
+        </section>
+      )}
+
       <Dialog open={Boolean(previewUuid)} onOpenChange={open => !open && setPreviewUuid(null)}>
         <DialogContent className='max-h-[85vh] overflow-y-auto sm:max-w-4xl'>
           <DialogHeader>
@@ -1102,18 +1085,6 @@ export const CourseAssessmentStructure = ({
           {previewUuid && <EvaluationRubricPreview rubricUuid={previewUuid} />}
         </DialogContent>
       </Dialog>
-      {/* Link items modal */}
-      {linkModalTarget && (
-        <LinkItemsModal
-          open={!!linkModalTarget}
-          onClose={() => setLinkModalTarget(null)}
-          courseUuid={courseUuid}
-          assessmentUuid={linkModalTarget.uuid}
-          linkedItems={[]}
-          onSuccess={() => setLinkModalTarget(null)}
-        />
-      )}
-
       <DeleteConfirmModal
         open={!!deletingAssessment}
         assessment={deletingAssessment}

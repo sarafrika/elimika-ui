@@ -3938,6 +3938,119 @@ export type CourseTrainingApplication = {
   readonly age_groups?: Array<AgeGroup> | null;
 };
 
+/**
+ * A task's details: what the learner does, where it happens and how it counts. Criteria and evidence are set through the line item.
+ */
+export type CourseTaskRequest = {
+  title?: string;
+  /**
+   * The lesson the task belongs to; required when creating.
+   */
+  lesson_uuid?: string;
+  /**
+   * The component the task counts under; required when creating. Changing it moves the task.
+   */
+  course_assessment_uuid?: string;
+  submission_type?: SubmissionTypeEnum;
+  instructions?: string;
+  resources?: string;
+  due_at?: Date;
+  expected_minutes?: number;
+  delivery_context?: DeliveryContextEnum;
+  max_score?: number;
+  weight_percentage?: number;
+  pass_mark_percentage?: number;
+  mandatory_pass?: boolean;
+  formative?: boolean;
+  required?: boolean;
+  final_assessment?: boolean;
+  allow_reassessment?: boolean;
+  academic_only?: boolean;
+  academic_only_reason?: string;
+  cumulative?: boolean;
+  cumulative_reason?: string;
+  cumulative_outcome_uuids?: Array<string>;
+  /**
+   * The quiz a quiz task is marked with; one of the lesson's quizzes.
+   */
+  quiz_uuid?: string;
+};
+
+export type ApiResponseCourseTask = {
+  success?: boolean;
+  data?: CourseTask;
+  message?: string;
+  error?: unknown;
+};
+
+/**
+ * An assessment task: a gradebook line item under a lesson, with what the learner does and what it tracks
+ */
+export type CourseTask = {
+  line_item_uuid?: string;
+  /**
+   * AT-nn, from the task's place in the course
+   */
+  code?: string;
+  title?: string;
+  lesson_uuid?: string;
+  lesson_number?: number;
+  lesson_title?: string;
+  component_uuid?: string;
+  component_title?: string;
+  component_weight_percentage?: number;
+  item_type?: ItemTypeEnum2;
+  /**
+   * quiz or rubric: how the task is marked
+   */
+  kind?: string;
+  submission_type?: SubmissionTypeEnum;
+  instructions?: string;
+  resources?: string;
+  due_at?: Date;
+  expected_minutes?: number;
+  delivery_context?: DeliveryContextEnum;
+  max_score?: number;
+  weight_percentage?: number;
+  /**
+   * Share of the course score: component weight × task share within it; 0 for a formative task
+   */
+  course_contribution_percentage?: number;
+  pass_mark_percentage?: number;
+  mandatory_pass?: boolean;
+  formative?: boolean;
+  required?: boolean;
+  final_assessment?: boolean;
+  allow_reassessment?: boolean;
+  academic_only?: boolean;
+  academic_only_reason?: string;
+  cumulative?: boolean;
+  cumulative_reason?: string;
+  cumulative_outcome_uuids?: Array<string>;
+  /**
+   * The instrument in one line: the rubric and how many of its criteria, the quiz, or nothing yet
+   */
+  instrument?: string;
+  rubric_uuids?: Array<string>;
+  criteria_count?: number;
+  evidence_links?: number;
+  /**
+   * Codes of the outcomes the task tracks, through its competencies
+   */
+  outcome_codes?: Array<string>;
+  /**
+   * Codes of the competencies the task gives evidence for, through its criteria links and evidence rows
+   */
+  competency_codes?: Array<string>;
+  assignment_uuid?: string;
+  quiz_uuid?: string;
+  /**
+   * Problems the preview reports on this task
+   */
+  issues?: Array<string>;
+  display_order?: number;
+};
+
 export type ApiResponseCourseRubricAssociation = {
   success?: boolean;
   data?: CourseRubricAssociation;
@@ -4407,6 +4520,15 @@ export type CourseAssessmentLineItem = {
    * **[OPTIONAL]** Minutes the task is expected to take, 1 to 1440.
    */
   expected_minutes?: number;
+  /**
+   * **[OPTIONAL]** Instructions for the learner (HTML).
+   */
+  instructions?: string;
+  submission_type?: SubmissionTypeEnum;
+  /**
+   * **[OPTIONAL]** Resources the learner needs.
+   */
+  resources?: string;
   readonly created_date?: Date;
   readonly created_by?: string;
   readonly updated_date?: Date;
@@ -9785,7 +9907,7 @@ export type CourseAssessmentSimulationComponent = {
   uuid?: string;
   title?: string;
   weight_percentage?: number;
-  aggregation_strategy?: AggregationStrategyEnum2;
+  aggregation_strategy?: AggregationStrategyEnum;
   attendance?: boolean;
   must_pass?: boolean;
   pass_mark_percentage?: number;
@@ -15453,6 +15575,13 @@ export type CourseTrainerSummary = {
   rate_card?: CourseTrainingRateCard;
 };
 
+export type ApiResponseListCourseTask = {
+  success?: boolean;
+  data?: Array<CourseTask>;
+  message?: string;
+  error?: unknown;
+};
+
 export type ApiResponseCourseStats = {
   success?: boolean;
   data?: CourseStats;
@@ -16412,7 +16541,7 @@ export type CourseAssessmentPreviewComponent = {
   uuid?: string;
   title?: string;
   weight_percentage?: number;
-  aggregation_strategy?: AggregationStrategyEnum2;
+  aggregation_strategy?: AggregationStrategyEnum;
   is_required?: boolean;
   attendance?: boolean;
   must_pass?: boolean;
@@ -19349,6 +19478,41 @@ export const StatusEnum8 = {
 export type StatusEnum8 = (typeof StatusEnum8)[keyof typeof StatusEnum8];
 
 /**
+ * audio, video, file (an assignment holds the submission), observation (the instructor marks what they saw) or quiz. File when omitted on create.
+ */
+export const SubmissionTypeEnum = {
+  AUDIO: 'audio',
+  VIDEO: 'video',
+  FILE: 'file',
+  OBSERVATION: 'observation',
+  QUIZ: 'quiz',
+} as const;
+
+/**
+ * audio, video, file (an assignment holds the submission), observation (the instructor marks what they saw) or quiz. File when omitted on create.
+ */
+export type SubmissionTypeEnum = (typeof SubmissionTypeEnum)[keyof typeof SubmissionTypeEnum];
+
+export const DeliveryContextEnum = { INDEPENDENT: 'independent', CLASS: 'class' } as const;
+
+export type DeliveryContextEnum = (typeof DeliveryContextEnum)[keyof typeof DeliveryContextEnum];
+
+export const ItemTypeEnum2 = {
+  ASSIGNMENT: 'assignment',
+  QUIZ: 'quiz',
+  ATTENDANCE: 'attendance',
+  PROJECT: 'project',
+  DISCUSSION: 'discussion',
+  EXAM: 'exam',
+  PRACTICAL: 'practical',
+  PERFORMANCE: 'performance',
+  PARTICIPATION: 'participation',
+  MANUAL: 'manual',
+} as const;
+
+export type ItemTypeEnum2 = (typeof ItemTypeEnum2)[keyof typeof ItemTypeEnum2];
+
+/**
  * **[OPTIONAL]** Practice activity format.
  */
 export const ActivityTypeEnum = {
@@ -19380,37 +19544,13 @@ export const GroupingEnum = {
  */
 export type GroupingEnum = (typeof GroupingEnum)[keyof typeof GroupingEnum];
 
-export const ItemTypeEnum2 = {
-  ASSIGNMENT: 'assignment',
-  QUIZ: 'quiz',
-  ATTENDANCE: 'attendance',
-  PROJECT: 'project',
-  DISCUSSION: 'discussion',
-  EXAM: 'exam',
-  PRACTICAL: 'practical',
-  PERFORMANCE: 'performance',
-  PARTICIPATION: 'participation',
-  MANUAL: 'manual',
-} as const;
-
-export type ItemTypeEnum2 = (typeof ItemTypeEnum2)[keyof typeof ItemTypeEnum2];
-
-/**
- * **[OPTIONAL]** independent (the learner submits in their own time) or class (happens in a planned session). Independent when omitted.
- */
-export const DeliveryContextEnum = { INDEPENDENT: 'independent', CLASS: 'class' } as const;
-
-/**
- * **[OPTIONAL]** independent (the learner submits in their own time) or class (happens in a planned session). Independent when omitted.
- */
-export type DeliveryContextEnum = (typeof DeliveryContextEnum)[keyof typeof DeliveryContextEnum];
-
 /**
  * **[OPTIONAL]** Strategy used to aggregate gradebook line items for this assessment component.
  */
 export const AggregationStrategyEnum = {
   POINTS_SUM: 'points_sum',
   WEIGHTED_AVERAGE: 'weighted_average',
+  EQUAL: 'equal',
 } as const;
 
 /**
@@ -20122,15 +20262,6 @@ export const ResultEnum = {
 } as const;
 
 export type ResultEnum = (typeof ResultEnum)[keyof typeof ResultEnum];
-
-export const AggregationStrategyEnum2 = {
-  POINTS_SUM: 'points_sum',
-  WEIGHTED_AVERAGE: 'weighted_average',
-  EQUAL: 'equal',
-} as const;
-
-export type AggregationStrategyEnum2 =
-  (typeof AggregationStrategyEnum2)[keyof typeof AggregationStrategyEnum2];
 
 export const StatusEnum20 = {
   ATTAINED: 'ATTAINED',
@@ -22648,6 +22779,15 @@ export type CourseAssessmentLineItemWritable = {
    * **[OPTIONAL]** Minutes the task is expected to take, 1 to 1440.
    */
   expected_minutes?: number;
+  /**
+   * **[OPTIONAL]** Instructions for the learner (HTML).
+   */
+  instructions?: string;
+  submission_type?: SubmissionTypeEnum;
+  /**
+   * **[OPTIONAL]** Resources the learner needs.
+   */
+  resources?: string;
 };
 
 /**
@@ -31443,6 +31583,70 @@ export type UpdateTrainingApplicationResponses = {
 
 export type UpdateTrainingApplicationResponse =
   UpdateTrainingApplicationResponses[keyof UpdateTrainingApplicationResponses];
+
+export type DeleteCourseTaskData = {
+  body?: never;
+  path: {
+    courseUuid: string;
+    lineItemUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/tasks/{lineItemUuid}';
+};
+
+export type DeleteCourseTaskErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type DeleteCourseTaskError = DeleteCourseTaskErrors[keyof DeleteCourseTaskErrors];
+
+export type DeleteCourseTaskResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseVoid;
+};
+
+export type DeleteCourseTaskResponse = DeleteCourseTaskResponses[keyof DeleteCourseTaskResponses];
+
+export type UpdateCourseTaskData = {
+  body: CourseTaskRequest;
+  path: {
+    courseUuid: string;
+    lineItemUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/tasks/{lineItemUuid}';
+};
+
+export type UpdateCourseTaskErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type UpdateCourseTaskError = UpdateCourseTaskErrors[keyof UpdateCourseTaskErrors];
+
+export type UpdateCourseTaskResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseCourseTask;
+};
+
+export type UpdateCourseTaskResponse = UpdateCourseTaskResponses[keyof UpdateCourseTaskResponses];
 
 export type SetPrimaryRubricData = {
   body?: never;
@@ -41348,6 +41552,68 @@ export type DecideOnTrainingRateUpdateResponses = {
 
 export type DecideOnTrainingRateUpdateResponse =
   DecideOnTrainingRateUpdateResponses[keyof DecideOnTrainingRateUpdateResponses];
+
+export type ListCourseTasksData = {
+  body?: never;
+  path: {
+    courseUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/tasks';
+};
+
+export type ListCourseTasksErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type ListCourseTasksError = ListCourseTasksErrors[keyof ListCourseTasksErrors];
+
+export type ListCourseTasksResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseListCourseTask;
+};
+
+export type ListCourseTasksResponse = ListCourseTasksResponses[keyof ListCourseTasksResponses];
+
+export type CreateCourseTaskData = {
+  body: CourseTaskRequest;
+  path: {
+    courseUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/tasks';
+};
+
+export type CreateCourseTaskErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type CreateCourseTaskError = CreateCourseTaskErrors[keyof CreateCourseTaskErrors];
+
+export type CreateCourseTaskResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseCourseTask;
+};
+
+export type CreateCourseTaskResponse = CreateCourseTaskResponses[keyof CreateCourseTaskResponses];
 
 export type GetCourseRubricsData = {
   body?: never;
