@@ -105,6 +105,7 @@ import {
   createContentTypeResponseTransformer,
   createCourseCreatorResponseTransformer,
   createCourseResponseTransformer,
+  createCourseTaskResponseTransformer,
   createDifficultyLevelResponseTransformer,
   createGradingLevelResponseTransformer,
   createGroupResponseTransformer,
@@ -411,6 +412,7 @@ import {
   listCertificationsResponseTransformer,
   listCompetenciesResponseTransformer,
   listCompetitionsResponseTransformer,
+  listCourseTasksResponseTransformer,
   listCourseTrainingRateUpdatesResponseTransformer,
   listCurrenciesResponseTransformer,
   listDocumentsResponseTransformer,
@@ -617,6 +619,7 @@ import {
   updateCourseLessonResponseTransformer,
   updateCourseRequirementResponseTransformer,
   updateCourseResponseTransformer,
+  updateCourseTaskResponseTransformer,
   updateCourseTrainingRequirementResponseTransformer,
   updateDifficultyLevelResponseTransformer,
   updateDocumentResponseTransformer,
@@ -1035,6 +1038,9 @@ import type {
   CreateCourseData,
   CreateCourseErrors,
   CreateCourseResponses,
+  CreateCourseTaskData,
+  CreateCourseTaskErrors,
+  CreateCourseTaskResponses,
   CreateCurrencyData,
   CreateCurrencyErrors,
   CreateCurrencyResponses,
@@ -1242,6 +1248,9 @@ import type {
   DeleteCourseRequirementErrors,
   DeleteCourseRequirementResponses,
   DeleteCourseResponses,
+  DeleteCourseTaskData,
+  DeleteCourseTaskErrors,
+  DeleteCourseTaskResponses,
   DeleteCourseTrainingRequirementData,
   DeleteCourseTrainingRequirementErrors,
   DeleteCourseTrainingRequirementResponses,
@@ -2370,6 +2379,9 @@ import type {
   ListCompetitionsData,
   ListCompetitionsErrors,
   ListCompetitionsResponses,
+  ListCourseTasksData,
+  ListCourseTasksErrors,
+  ListCourseTasksResponses,
   ListCourseTrainingRateUpdatesData,
   ListCourseTrainingRateUpdatesErrors,
   ListCourseTrainingRateUpdatesResponses,
@@ -3155,6 +3167,9 @@ import type {
   UpdateCourseRequirementErrors,
   UpdateCourseRequirementResponses,
   UpdateCourseResponses,
+  UpdateCourseTaskData,
+  UpdateCourseTaskErrors,
+  UpdateCourseTaskResponses,
   UpdateCourseTrainingRequirementData,
   UpdateCourseTrainingRequirementErrors,
   UpdateCourseTrainingRequirementResponses,
@@ -6102,6 +6117,49 @@ export const updateTrainingApplication = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
     ],
     url: '/api/v1/courses/{courseUuid}/training-applications/{applicationUuid}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Remove a task
+ *
+ * Deletes the line item and its backing assignment unless a learner has already submitted to it.
+ */
+export const deleteCourseTask = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteCourseTaskData, ThrowOnError>
+) =>
+  (options.client ?? client).delete<
+    DeleteCourseTaskResponses,
+    DeleteCourseTaskErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/tasks/{lineItemUuid}',
+    ...options,
+  });
+
+/**
+ * Change a task's details
+ *
+ * An omitted field keeps its value. Changing the component moves the task; the backing assignment follows the title, instructions, due date and maximum score.
+ */
+export const updateCourseTask = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateCourseTaskData, ThrowOnError>
+) =>
+  (options.client ?? client).put<UpdateCourseTaskResponses, UpdateCourseTaskErrors, ThrowOnError>({
+    responseTransformer: updateCourseTaskResponseTransformer,
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/tasks/{lineItemUuid}',
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -12645,6 +12703,46 @@ export const decideOnTrainingRateUpdate = <ThrowOnError extends boolean = false>
       { scheme: 'bearer', type: 'http' },
     ],
     url: '/api/v1/courses/{courseUuid}/training-applications/{applicationUuid}/rate-updates/{updateUuid}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * List a course's assessment tasks
+ *
+ * Every active task across the course's components, in lesson order, with its lesson, component, instrument, the outcomes and competencies it tracks, its share of the course score and the problems the preview reports on it.
+ */
+export const listCourseTasks = <ThrowOnError extends boolean = false>(
+  options: Options<ListCourseTasksData, ThrowOnError>
+) =>
+  (options.client ?? client).get<ListCourseTasksResponses, ListCourseTasksErrors, ThrowOnError>({
+    responseTransformer: listCourseTasksResponseTransformer,
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/tasks',
+    ...options,
+  });
+
+/**
+ * Add an assessment task to a lesson
+ *
+ * Creates the gradebook line item under the chosen component. A task whose work is submitted (audio, video, file) gets a backing assignment under the lesson so the learner can submit; an observed or quiz task needs none. Criteria and evidence are chosen afterwards on the line item.
+ */
+export const createCourseTask = <ThrowOnError extends boolean = false>(
+  options: Options<CreateCourseTaskData, ThrowOnError>
+) =>
+  (options.client ?? client).post<CreateCourseTaskResponses, CreateCourseTaskErrors, ThrowOnError>({
+    responseTransformer: createCourseTaskResponseTransformer,
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/tasks',
     ...options,
     headers: {
       'Content-Type': 'application/json',

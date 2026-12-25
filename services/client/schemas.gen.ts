@@ -8024,6 +8024,300 @@ export const CourseTrainingApplicationSchema = {
   },
 } as const;
 
+export const CourseTaskRequestSchema = {
+  type: 'object',
+  description:
+    "A task's details: what the learner does, where it happens and how it counts. Criteria and evidence are set through the line item.",
+  properties: {
+    title: {
+      type: 'string',
+      maxLength: 255,
+      minLength: 0,
+    },
+    lesson_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description: 'The lesson the task belongs to; required when creating.',
+    },
+    course_assessment_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description:
+        'The component the task counts under; required when creating. Changing it moves the task.',
+    },
+    submission_type: {
+      $ref: '#/components/schemas/SubmissionTypeEnum',
+    },
+    instructions: {
+      type: 'string',
+      maxLength: 20000,
+      minLength: 0,
+    },
+    resources: {
+      type: 'string',
+      maxLength: 2000,
+      minLength: 0,
+    },
+    due_at: {
+      type: 'string',
+      format: 'date-time',
+    },
+    expected_minutes: {
+      type: 'integer',
+      format: 'int32',
+      maximum: 1440,
+      minimum: 1,
+    },
+    delivery_context: {
+      $ref: '#/components/schemas/DeliveryContextEnum',
+    },
+    max_score: {
+      type: 'number',
+      minimum: 0.01,
+    },
+    weight_percentage: {
+      type: 'number',
+      maximum: 100,
+      minimum: 0,
+    },
+    pass_mark_percentage: {
+      type: 'number',
+      maximum: 100,
+      minimum: 0,
+    },
+    mandatory_pass: {
+      type: 'boolean',
+    },
+    formative: {
+      type: 'boolean',
+    },
+    required: {
+      type: 'boolean',
+    },
+    final_assessment: {
+      type: 'boolean',
+    },
+    allow_reassessment: {
+      type: 'boolean',
+    },
+    academic_only: {
+      type: 'boolean',
+    },
+    academic_only_reason: {
+      type: 'string',
+      maxLength: 2000,
+      minLength: 0,
+    },
+    cumulative: {
+      type: 'boolean',
+    },
+    cumulative_reason: {
+      type: 'string',
+      maxLength: 2000,
+      minLength: 0,
+    },
+    cumulative_outcome_uuids: {
+      type: 'array',
+      items: {
+        type: 'string',
+        format: 'uuid',
+      },
+      maxItems: 50,
+      minItems: 0,
+    },
+    quiz_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description: "The quiz a quiz task is marked with; one of the lesson's quizzes.",
+    },
+  },
+} as const;
+
+export const ApiResponseCourseTaskSchema = {
+  type: 'object',
+  properties: {
+    success: {
+      type: 'boolean',
+    },
+    data: {
+      $ref: '#/components/schemas/CourseTask',
+    },
+    message: {
+      type: 'string',
+    },
+    error: {},
+  },
+} as const;
+
+export const CourseTaskSchema = {
+  type: 'object',
+  description:
+    'An assessment task: a gradebook line item under a lesson, with what the learner does and what it tracks',
+  properties: {
+    line_item_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    code: {
+      type: 'string',
+      description: "AT-nn, from the task's place in the course",
+    },
+    title: {
+      type: 'string',
+    },
+    lesson_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    lesson_number: {
+      type: 'integer',
+      format: 'int32',
+    },
+    lesson_title: {
+      type: 'string',
+    },
+    component_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    component_title: {
+      type: 'string',
+    },
+    component_weight_percentage: {
+      type: 'number',
+    },
+    item_type: {
+      $ref: '#/components/schemas/ItemTypeEnum2',
+    },
+    kind: {
+      type: 'string',
+      description: 'quiz or rubric: how the task is marked',
+    },
+    submission_type: {
+      $ref: '#/components/schemas/SubmissionTypeEnum',
+    },
+    instructions: {
+      type: 'string',
+    },
+    resources: {
+      type: 'string',
+    },
+    due_at: {
+      type: 'string',
+      format: 'date-time',
+    },
+    expected_minutes: {
+      type: 'integer',
+      format: 'int32',
+    },
+    delivery_context: {
+      $ref: '#/components/schemas/DeliveryContextEnum',
+    },
+    max_score: {
+      type: 'number',
+    },
+    weight_percentage: {
+      type: 'number',
+    },
+    course_contribution_percentage: {
+      type: 'number',
+      description:
+        'Share of the course score: component weight × task share within it; 0 for a formative task',
+    },
+    pass_mark_percentage: {
+      type: 'number',
+    },
+    mandatory_pass: {
+      type: 'boolean',
+    },
+    formative: {
+      type: 'boolean',
+    },
+    required: {
+      type: 'boolean',
+    },
+    final_assessment: {
+      type: 'boolean',
+    },
+    allow_reassessment: {
+      type: 'boolean',
+    },
+    academic_only: {
+      type: 'boolean',
+    },
+    academic_only_reason: {
+      type: 'string',
+    },
+    cumulative: {
+      type: 'boolean',
+    },
+    cumulative_reason: {
+      type: 'string',
+    },
+    cumulative_outcome_uuids: {
+      type: 'array',
+      items: {
+        type: 'string',
+        format: 'uuid',
+      },
+    },
+    instrument: {
+      type: 'string',
+      description:
+        'The instrument in one line: the rubric and how many of its criteria, the quiz, or nothing yet',
+    },
+    rubric_uuids: {
+      type: 'array',
+      items: {
+        type: 'string',
+        format: 'uuid',
+      },
+    },
+    criteria_count: {
+      type: 'integer',
+      format: 'int32',
+    },
+    evidence_links: {
+      type: 'integer',
+      format: 'int32',
+    },
+    outcome_codes: {
+      type: 'array',
+      description: 'Codes of the outcomes the task tracks, through its competencies',
+      items: {
+        type: 'string',
+      },
+    },
+    competency_codes: {
+      type: 'array',
+      description:
+        'Codes of the competencies the task gives evidence for, through its criteria links and evidence rows',
+      items: {
+        type: 'string',
+      },
+    },
+    assignment_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    quiz_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    issues: {
+      type: 'array',
+      description: 'Problems the preview reports on this task',
+      items: {
+        type: 'string',
+      },
+    },
+    display_order: {
+      type: 'integer',
+      format: 'int32',
+    },
+  },
+} as const;
+
 export const ApiResponseCourseRubricAssociationSchema = {
   type: 'object',
   properties: {
@@ -9019,6 +9313,21 @@ export const CourseAssessmentLineItemSchema = {
       description: '**[OPTIONAL]** Minutes the task is expected to take, 1 to 1440.',
       maximum: 1440,
       minimum: 1,
+    },
+    instructions: {
+      type: 'string',
+      description: '**[OPTIONAL]** Instructions for the learner (HTML).',
+      maxLength: 20000,
+      minLength: 0,
+    },
+    submission_type: {
+      $ref: '#/components/schemas/SubmissionTypeEnum',
+    },
+    resources: {
+      type: 'string',
+      description: '**[OPTIONAL]** Resources the learner needs.',
+      maxLength: 2000,
+      minLength: 0,
     },
     created_date: {
       type: 'string',
@@ -19457,7 +19766,7 @@ export const CourseAssessmentSimulationComponentSchema = {
       type: 'number',
     },
     aggregation_strategy: {
-      $ref: '#/components/schemas/AggregationStrategyEnum2',
+      $ref: '#/components/schemas/AggregationStrategyEnum',
     },
     attendance: {
       type: 'boolean',
@@ -30396,6 +30705,25 @@ export const CourseTrainerSummarySchema = {
   },
 } as const;
 
+export const ApiResponseListCourseTaskSchema = {
+  type: 'object',
+  properties: {
+    success: {
+      type: 'boolean',
+    },
+    data: {
+      type: 'array',
+      items: {
+        $ref: '#/components/schemas/CourseTask',
+      },
+    },
+    message: {
+      type: 'string',
+    },
+    error: {},
+  },
+} as const;
+
 export const ApiResponseCourseStatsSchema = {
   type: 'object',
   properties: {
@@ -32245,7 +32573,7 @@ export const CourseAssessmentPreviewComponentSchema = {
       type: 'number',
     },
     aggregation_strategy: {
-      $ref: '#/components/schemas/AggregationStrategyEnum2',
+      $ref: '#/components/schemas/AggregationStrategyEnum',
     },
     is_required: {
       type: 'boolean',
@@ -37021,18 +37349,16 @@ export const StatusEnum8Schema = {
   readOnly: true,
 } as const;
 
-export const ActivityTypeEnumSchema = {
+export const SubmissionTypeEnumSchema = {
   type: 'string',
-  description: '**[OPTIONAL]** Practice activity format.',
-  enum: ['EXERCISE', 'DISCUSSION', 'CASE_STUDY', 'ROLE_PLAY', 'REFLECTION', 'HANDS_ON'],
-  example: 'DISCUSSION',
+  description:
+    'audio, video, file (an assignment holds the submission), observation (the instructor marks what they saw) or quiz. File when omitted on create.',
+  enum: ['audio', 'video', 'file', 'observation', 'quiz'],
 } as const;
 
-export const GroupingEnumSchema = {
+export const DeliveryContextEnumSchema = {
   type: 'string',
-  description: '**[OPTIONAL]** Student grouping mode for the activity.',
-  enum: ['INDIVIDUAL', 'PAIR', 'SMALL_GROUP', 'WHOLE_CLASS'],
-  example: 'PAIR',
+  enum: ['independent', 'class'],
 } as const;
 
 export const ItemTypeEnum2Schema = {
@@ -37051,18 +37377,25 @@ export const ItemTypeEnum2Schema = {
   ],
 } as const;
 
-export const DeliveryContextEnumSchema = {
+export const ActivityTypeEnumSchema = {
   type: 'string',
-  description:
-    '**[OPTIONAL]** independent (the learner submits in their own time) or class (happens in a planned session). Independent when omitted.',
-  enum: ['independent', 'class'],
+  description: '**[OPTIONAL]** Practice activity format.',
+  enum: ['EXERCISE', 'DISCUSSION', 'CASE_STUDY', 'ROLE_PLAY', 'REFLECTION', 'HANDS_ON'],
+  example: 'DISCUSSION',
+} as const;
+
+export const GroupingEnumSchema = {
+  type: 'string',
+  description: '**[OPTIONAL]** Student grouping mode for the activity.',
+  enum: ['INDIVIDUAL', 'PAIR', 'SMALL_GROUP', 'WHOLE_CLASS'],
+  example: 'PAIR',
 } as const;
 
 export const AggregationStrategyEnumSchema = {
   type: 'string',
   description:
     '**[OPTIONAL]** Strategy used to aggregate gradebook line items for this assessment component.',
-  enum: ['points_sum', 'weighted_average'],
+  enum: ['points_sum', 'weighted_average', 'equal'],
   example: 'weighted_average',
 } as const;
 
@@ -37510,11 +37843,6 @@ export const ScenarioEnumSchema = {
 export const ResultEnumSchema = {
   type: 'string',
   enum: ['IN_PROGRESS', 'PASSED', 'FAILED'],
-} as const;
-
-export const AggregationStrategyEnum2Schema = {
-  type: 'string',
-  enum: ['points_sum', 'weighted_average', 'equal'],
 } as const;
 
 export const StatusEnum20Schema = {
@@ -42285,6 +42613,21 @@ export const CourseAssessmentLineItemWritableSchema = {
       description: '**[OPTIONAL]** Minutes the task is expected to take, 1 to 1440.',
       maximum: 1440,
       minimum: 1,
+    },
+    instructions: {
+      type: 'string',
+      description: '**[OPTIONAL]** Instructions for the learner (HTML).',
+      maxLength: 20000,
+      minLength: 0,
+    },
+    submission_type: {
+      $ref: '#/components/schemas/SubmissionTypeEnum',
+    },
+    resources: {
+      type: 'string',
+      description: '**[OPTIONAL]** Resources the learner needs.',
+      maxLength: 2000,
+      minLength: 0,
     },
   },
   required: ['item_type', 'title'],
