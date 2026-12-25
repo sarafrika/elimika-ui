@@ -22,6 +22,7 @@ import {
   addCertification,
   addChild,
   addCompetency,
+  addCompetencyCriterion,
   addCourseAssessment,
   addCourseCreatorAchievement,
   addCourseCreatorCertification,
@@ -960,6 +961,9 @@ import type {
   AddChildData,
   AddChildError,
   AddChildResponse,
+  AddCompetencyCriterionData,
+  AddCompetencyCriterionError,
+  AddCompetencyCriterionResponse,
   AddCompetencyData,
   AddCompetencyError,
   AddCompetencyResponse,
@@ -17328,6 +17332,35 @@ export const createMasterRubricMutation = (
   > = {
     mutationFn: async fnOptions => {
       const { data } = await createMasterRubric({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Add a criterion to a competency's rubric
+ *
+ * The studio's Competencies step: a new criterion in one of the rubrics the competency links (the only one when `rubric_uuid` is omitted), with its observable evidence, ratings' descriptors, grading weight and minimum, linked to the competency as evidence with the given weight, required flag and source minimum. Refused on a frozen rubric. Course owner only; on a live, approved course the change lands on its draft.
+ */
+export const addCompetencyCriterionMutation = (
+  options?: Partial<Options<AddCompetencyCriterionData>>
+): UseMutationOptions<
+  AddCompetencyCriterionResponse,
+  AddCompetencyCriterionError,
+  Options<AddCompetencyCriterionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    AddCompetencyCriterionResponse,
+    AddCompetencyCriterionError,
+    Options<AddCompetencyCriterionData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await addCompetencyCriterion({
         ...options,
         ...fnOptions,
         throwOnError: true,

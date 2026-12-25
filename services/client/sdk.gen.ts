@@ -726,6 +726,9 @@ import type {
   AddChildData,
   AddChildErrors,
   AddChildResponses,
+  AddCompetencyCriterionData,
+  AddCompetencyCriterionErrors,
+  AddCompetencyCriterionResponses,
   AddCompetencyData,
   AddCompetencyErrors,
   AddCompetencyResponses,
@@ -13200,6 +13203,31 @@ export const createMasterRubric = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
     ],
     url: '/api/v1/courses/{courseUuid}/evaluation/rubrics',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Add a criterion to a competency's rubric
+ *
+ * The studio's Competencies step: a new criterion in one of the rubrics the competency links (the only one when `rubric_uuid` is omitted), with its observable evidence, ratings' descriptors, grading weight and minimum, linked to the competency as evidence with the given weight, required flag and source minimum. Refused on a frozen rubric. Course owner only; on a live, approved course the change lands on its draft.
+ */
+export const addCompetencyCriterion = <ThrowOnError extends boolean = false>(
+  options: Options<AddCompetencyCriterionData, ThrowOnError>
+) =>
+  (options.client ?? client).post<
+    AddCompetencyCriterionResponses,
+    AddCompetencyCriterionErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/competencies/{competencyUuid}/criteria',
     ...options,
     headers: {
       'Content-Type': 'application/json',

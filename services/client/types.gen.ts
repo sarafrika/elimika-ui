@@ -7996,11 +7996,6 @@ export type RegistrationRequest = {
   middle_name?: string;
   last_name: string;
   email: string;
-  /**
-   * **Phone Number Validation:**
-   * - Type: Mobile only
-   * - Format: E.164 only (+ then country code and number, no spaces), e.g. +254712345678
-   */
   phone_number: string;
   dob?: Date;
   gender?: GenderEnum3;
@@ -9799,6 +9794,44 @@ export type MasterRubricRequest = {
    * The rating scale, lowest first. Omitted: Not demonstrated (0), Emerging (1), Developing (2), Proficient (3), Advanced (4), passing from Developing.
    */
   levels?: Array<MasterRubricLevel>;
+};
+
+export type CompetencyCriterionDescriptor = {
+  level_uuid?: string;
+  description?: string;
+};
+
+/**
+ * A new rubric criterion: what is observed, its ratings' descriptors, its grading weight and minimum, and the evidence it gives the competency
+ */
+export type CompetencyCriterionRequest = {
+  /**
+   * The rubric the criterion goes into; one the competency links. Omitted when the competency links exactly one.
+   */
+  rubric_uuid?: string;
+  name: string;
+  observable_evidence?: string;
+  /**
+   * Grading weight in the rubric, percent; the rubric's criteria total 100%.
+   */
+  weight_percentage?: number;
+  /**
+   * The rating a learner must reach on this criterion, by level order; null for none.
+   */
+  minimum_level_order?: number;
+  /**
+   * What you would see at each rating, by level uuid.
+   */
+  descriptors?: Array<CompetencyCriterionDescriptor>;
+  /**
+   * Relative evidence weight for the competency; 1 when omitted.
+   */
+  evidence_weight?: number;
+  required?: boolean;
+  /**
+   * Source minimum for the competency, percent; empty inherits the competency threshold.
+   */
+  minimum_percentage?: number;
 };
 
 /**
@@ -42320,6 +42353,40 @@ export type CreateMasterRubricResponses = {
 
 export type CreateMasterRubricResponse =
   CreateMasterRubricResponses[keyof CreateMasterRubricResponses];
+
+export type AddCompetencyCriterionData = {
+  body: CompetencyCriterionRequest;
+  path: {
+    courseUuid: string;
+    competencyUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/competencies/{competencyUuid}/criteria';
+};
+
+export type AddCompetencyCriterionErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type AddCompetencyCriterionError =
+  AddCompetencyCriterionErrors[keyof AddCompetencyCriterionErrors];
+
+export type AddCompetencyCriterionResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseCourseEvaluation;
+};
+
+export type AddCompetencyCriterionResponse =
+  AddCompetencyCriterionResponses[keyof AddCompetencyCriterionResponses];
 
 export type GetCourseAssessmentsData = {
   body?: never;

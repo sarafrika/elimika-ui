@@ -187,7 +187,6 @@ export const UserSchema = {
       example: '+254712345678',
       maxLength: 20,
       minLength: 0,
-      pattern: '^\\+[1-9]\\d{6,14}$',
     },
     active: {
       type: 'boolean',
@@ -485,7 +484,6 @@ export const TrainingBranchSchema = {
       description: '**[REQUIRED]** Telephone number of the point of contact for this branch.',
       example: '+254700000000',
       maxLength: 20,
-      pattern: '^\\+[1-9]\\d{6,14}$',
     },
     active: {
       type: 'boolean',
@@ -875,7 +873,6 @@ export const StudentSchema = {
       example: '+254712345678',
       maxLength: 20,
       minLength: 0,
-      pattern: '^\\+[1-9]\\d{6,14}$',
     },
     second_guardian_name: {
       type: ['string', 'null'],
@@ -892,7 +889,6 @@ export const StudentSchema = {
       example: '+254787654321',
       maxLength: 20,
       minLength: 0,
-      pattern: '^\\+[1-9]\\d{6,14}$',
     },
     bio: {
       type: ['string', 'null'],
@@ -981,7 +977,6 @@ export const StudentGuardianRequestSchema = {
       example: '+254712345678',
       maxLength: 20,
       minLength: 0,
-      pattern: '^\\+[1-9]\\d{6,14}$',
     },
     relationship_type: {
       $ref: '#/components/schemas/RelationshipTypeEnum',
@@ -16314,7 +16309,6 @@ export const GuardianInvitationRegistrationRequestSchema = {
       example: '+254712345678',
       maxLength: 20,
       minLength: 0,
-      pattern: '^\\+[1-9]\\d{6,14}$',
     },
     dob: {
       type: 'string',
@@ -16460,11 +16454,7 @@ export const RegistrationRequestSchema = {
     },
     phone_number: {
       type: 'string',
-      description:
-        '**Phone Number Validation:**\n- Type: Mobile only\n- Format: E.164 only (+ then country code and number, no spaces), e.g. +254712345678',
-      example: '+254712345678',
       minLength: 1,
-      pattern: '^\\+[1-9]\\d{6,14}$',
     },
     dob: {
       type: 'string',
@@ -18526,7 +18516,6 @@ export const GuardianDetailsRequestSchema = {
       example: '+254700000000',
       maxLength: 50,
       minLength: 0,
-      pattern: '^\\+[1-9]\\d{6,14}$',
     },
   },
   required: ['guardian_email', 'guardian_name', 'guardian_relationship_type'],
@@ -19587,6 +19576,81 @@ export const MasterRubricRequestSchema = {
     },
   },
   required: ['competency_uuids', 'title'],
+} as const;
+
+export const CompetencyCriterionDescriptorSchema = {
+  type: 'object',
+  properties: {
+    level_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    description: {
+      type: 'string',
+      maxLength: 2000,
+      minLength: 0,
+    },
+  },
+} as const;
+
+export const CompetencyCriterionRequestSchema = {
+  type: 'object',
+  description:
+    "A new rubric criterion: what is observed, its ratings' descriptors, its grading weight and minimum, and the evidence it gives the competency",
+  properties: {
+    rubric_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description:
+        'The rubric the criterion goes into; one the competency links. Omitted when the competency links exactly one.',
+    },
+    name: {
+      type: 'string',
+      maxLength: 255,
+      minLength: 0,
+    },
+    observable_evidence: {
+      type: 'string',
+      maxLength: 1000,
+      minLength: 0,
+    },
+    weight_percentage: {
+      type: 'number',
+      description: "Grading weight in the rubric, percent; the rubric's criteria total 100%.",
+      maximum: 100,
+      minimum: 0,
+    },
+    minimum_level_order: {
+      type: 'integer',
+      format: 'int32',
+      description:
+        'The rating a learner must reach on this criterion, by level order; null for none.',
+      minimum: 1,
+    },
+    descriptors: {
+      type: 'array',
+      description: 'What you would see at each rating, by level uuid.',
+      items: {
+        $ref: '#/components/schemas/CompetencyCriterionDescriptor',
+      },
+    },
+    evidence_weight: {
+      type: 'number',
+      description: 'Relative evidence weight for the competency; 1 when omitted.',
+      minimum: 0.01,
+    },
+    required: {
+      type: 'boolean',
+    },
+    minimum_percentage: {
+      type: 'number',
+      description:
+        'Source minimum for the competency, percent; empty inherits the competency threshold.',
+      maximum: 100,
+      minimum: 0,
+    },
+  },
+  required: ['name'],
 } as const;
 
 export const CourseEvidencePlanRequestSchema = {
@@ -22372,7 +22436,6 @@ export const AdminCreateUserRequestDTOSchema = {
       example: '+254700000000',
       maxLength: 50,
       minLength: 0,
-      pattern: '^\\+[1-9]\\d{6,14}$',
     },
   },
   required: ['email', 'first_name', 'last_name'],
@@ -22724,7 +22787,6 @@ export const OrganisationUserCreateRequestDTOSchema = {
       example: '+254700000000',
       maxLength: 50,
       minLength: 0,
-      pattern: '^\\+[1-9]\\d{6,14}$',
     },
     domain_name: {
       $ref: '#/components/schemas/DomainNameEnum2',
@@ -38418,7 +38480,6 @@ export const UserWritableSchema = {
       example: '+254712345678',
       maxLength: 20,
       minLength: 0,
-      pattern: '^\\+[1-9]\\d{6,14}$',
     },
     active: {
       type: 'boolean',
@@ -38526,7 +38587,6 @@ export const TrainingBranchWritableSchema = {
       description: '**[REQUIRED]** Telephone number of the point of contact for this branch.',
       example: '+254700000000',
       maxLength: 20,
-      pattern: '^\\+[1-9]\\d{6,14}$',
     },
     active: {
       type: 'boolean',
@@ -38652,7 +38712,6 @@ export const StudentWritableSchema = {
       example: '+254712345678',
       maxLength: 20,
       minLength: 0,
-      pattern: '^\\+[1-9]\\d{6,14}$',
     },
     second_guardian_name: {
       type: ['string', 'null'],
@@ -38669,7 +38728,6 @@ export const StudentWritableSchema = {
       example: '+254787654321',
       maxLength: 20,
       minLength: 0,
-      pattern: '^\\+[1-9]\\d{6,14}$',
     },
     bio: {
       type: ['string', 'null'],
@@ -45657,7 +45715,6 @@ export const GuardianInvitationRegistrationRequestWritableSchema = {
       example: '+254712345678',
       maxLength: 20,
       minLength: 0,
-      pattern: '^\\+[1-9]\\d{6,14}$',
     },
     dob: {
       type: 'string',

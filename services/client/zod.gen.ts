@@ -249,7 +249,6 @@ export const zTrainingBranch = z
     poc_telephone: z
       .string()
       .max(20)
-      .regex(/^\+[1-9]\d{6,14}$/)
       .describe('**[REQUIRED]** Telephone number of the point of contact for this branch.'),
     active: z
       .boolean()
@@ -351,18 +350,12 @@ export const zStudent = z
       .string()
       .min(0)
       .max(20)
-      .regex(/^\+[1-9]\d{6,14}$/)
       .describe(
         '**[OPTIONAL]** Mobile phone number of the primary guardian. Used for emergency contacts and notifications. Should include country code.'
       )
       .optional(),
     second_guardian_name: z.string().min(0).max(100).nullish(),
-    second_guardian_mobile: z
-      .string()
-      .min(0)
-      .max(20)
-      .regex(/^\+[1-9]\d{6,14}$/)
-      .nullish(),
+    second_guardian_mobile: z.string().min(0).max(20).nullish(),
     bio: z.string().min(0).max(2000).nullish(),
     primaryGuardianContact: z.string().optional(),
     secondaryGuardianContact: z.string().optional(),
@@ -4471,6 +4464,61 @@ export const zMasterRubricRequest = z
     'A new master rubric: its title, the competencies it gives evidence for, and its rating scale'
   );
 
+export const zCompetencyCriterionDescriptor = z.object({
+  level_uuid: z.string().uuid().optional(),
+  description: z.string().min(0).max(2000).optional(),
+});
+
+/**
+ * A new rubric criterion: what is observed, its ratings' descriptors, its grading weight and minimum, and the evidence it gives the competency
+ */
+export const zCompetencyCriterionRequest = z
+  .object({
+    rubric_uuid: z
+      .string()
+      .uuid()
+      .describe(
+        'The rubric the criterion goes into; one the competency links. Omitted when the competency links exactly one.'
+      )
+      .optional(),
+    name: z.string().min(0).max(255),
+    observable_evidence: z.string().min(0).max(1000).optional(),
+    weight_percentage: z
+      .number()
+      .gte(0)
+      .lte(100)
+      .describe("Grading weight in the rubric, percent; the rubric's criteria total 100%.")
+      .optional(),
+    minimum_level_order: z
+      .number()
+      .int()
+      .gte(1)
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .describe('The rating a learner must reach on this criterion, by level order; null for none.')
+      .optional(),
+    descriptors: z
+      .array(zCompetencyCriterionDescriptor)
+      .describe('What you would see at each rating, by level uuid.')
+      .optional(),
+    evidence_weight: z
+      .number()
+      .gte(0.01)
+      .describe('Relative evidence weight for the competency; 1 when omitted.')
+      .optional(),
+    required: z.boolean().optional(),
+    minimum_percentage: z
+      .number()
+      .gte(0)
+      .lte(100)
+      .describe(
+        'Source minimum for the competency, percent; empty inherits the competency threshold.'
+      )
+      .optional(),
+  })
+  .describe(
+    "A new rubric criterion: what is observed, its ratings' descriptors, its grading weight and minimum, and the evidence it gives the competency"
+  );
+
 /**
  * The criteria a task would be marked on
  */
@@ -5173,13 +5221,7 @@ export const zAdminCreateUserRequestDto = z.object({
   middle_name: z.string().min(0).max(100).describe('Middle name of the admin user').optional(),
   last_name: z.string().min(0).max(100).describe('Last name of the admin user'),
   email: z.string().email().min(0).max(150).describe('Email address of the admin user'),
-  phone_number: z
-    .string()
-    .min(0)
-    .max(50)
-    .regex(/^\+[1-9]\d{6,14}$/)
-    .describe('Optional phone number')
-    .optional(),
+  phone_number: z.string().min(0).max(50).describe('Optional phone number').optional(),
 });
 
 export const zTestResponse = z.object({
@@ -11144,12 +11186,7 @@ export const zUser = z
       .describe(
         "**[REQUIRED]** User's date of birth in ISO 8601 format (YYYY-MM-DD). Used for age verification and personalization features."
       ),
-    phone_number: z
-      .string()
-      .min(0)
-      .max(20)
-      .regex(/^\+[1-9]\d{6,14}$/)
-      .nullish(),
+    phone_number: z.string().min(0).max(20).nullish(),
     active: z
       .boolean()
       .describe(
@@ -11468,12 +11505,7 @@ export const zStudentGuardianRequest = z
       .describe(
         "**[REQUIRED]** Guardian's email. An existing account is linked straight away; otherwise an invitation is emailed here."
       ),
-    phone: z
-      .string()
-      .min(0)
-      .max(20)
-      .regex(/^\+[1-9]\d{6,14}$/)
-      .nullish(),
+    phone: z.string().min(0).max(20).nullish(),
     relationship_type: zRelationshipTypeEnum.optional(),
   })
   .describe('A parent or guardian named during student onboarding.');
@@ -18865,12 +18897,7 @@ export const zGuardianDetailsRequest = z
       .describe("**[REQUIRED]** Guardian's email address. The consent link is sent here."),
     guardian_name: z.string().min(0).max(150).describe("**[REQUIRED]** Guardian's full name."),
     guardian_relationship_type: zRelationshipTypeEnum2,
-    guardian_phone: z
-      .string()
-      .min(0)
-      .max(50)
-      .regex(/^\+[1-9]\d{6,14}$/)
-      .nullish(),
+    guardian_phone: z.string().min(0).max(50).nullish(),
   })
   .describe("Contact details for the guardian who will consent on a minor's behalf.");
 
@@ -19065,12 +19092,7 @@ export const zGuardianInvitationRegistrationRequest = z
       .describe(
         '**[REQUIRED]** The invited email address, typed by the guardian to confirm it. Must match the invitation (case-insensitive); the invitation only shows it masked.'
       ),
-    phone_number: z
-      .string()
-      .min(0)
-      .max(20)
-      .regex(/^\+[1-9]\d{6,14}$/)
-      .nullish(),
+    phone_number: z.string().min(0).max(20).nullish(),
     dob: z.string().date().describe('**[REQUIRED]** Date of birth. Guardians must be adults.'),
     gender: zGenderEnum2.optional(),
     terms_accepted: z.boolean().describe('**[REQUIRED]** Terms of use accepted'),
@@ -19098,13 +19120,7 @@ export const zRegistrationRequest = z
     middle_name: z.string().min(0).max(50).optional(),
     last_name: z.string().min(0).max(50),
     email: z.string().email().min(0).max(50),
-    phone_number: z
-      .string()
-      .min(1)
-      .regex(/^\+[1-9]\d{6,14}$/)
-      .describe(
-        '**Phone Number Validation:**\n- Type: Mobile only\n- Format: E.164 only (+ then country code and number, no spaces), e.g. +254712345678'
-      ),
+    phone_number: z.string().min(1),
     dob: z.string().date().optional(),
     gender: zGenderEnum3.optional(),
     domain: zDomainEnum,
@@ -20696,13 +20712,7 @@ export const zOrganisationUserCreateRequestDto = z.object({
   middle_name: z.string().min(0).max(100).describe('Middle name of the user').optional(),
   last_name: z.string().min(0).max(100).describe('Last name of the user'),
   email: z.string().email().min(0).max(150).describe('Email address of the user'),
-  phone_number: z
-    .string()
-    .min(0)
-    .max(50)
-    .regex(/^\+[1-9]\d{6,14}$/)
-    .describe('Optional phone number')
-    .optional(),
+  phone_number: z.string().min(0).max(50).describe('Optional phone number').optional(),
   domain_name: zDomainNameEnum2,
   branch_uuid: z
     .string()
@@ -22880,12 +22890,7 @@ export const zUserWritable = z
       .describe(
         "**[REQUIRED]** User's date of birth in ISO 8601 format (YYYY-MM-DD). Used for age verification and personalization features."
       ),
-    phone_number: z
-      .string()
-      .min(0)
-      .max(20)
-      .regex(/^\+[1-9]\d{6,14}$/)
-      .nullish(),
+    phone_number: z.string().min(0).max(20).nullish(),
     active: z
       .boolean()
       .describe(
@@ -22935,7 +22940,6 @@ export const zTrainingBranchWritable = z
     poc_telephone: z
       .string()
       .max(20)
-      .regex(/^\+[1-9]\d{6,14}$/)
       .describe('**[REQUIRED]** Telephone number of the point of contact for this branch.'),
     active: z
       .boolean()
@@ -22998,18 +23002,12 @@ export const zStudentWritable = z
       .string()
       .min(0)
       .max(20)
-      .regex(/^\+[1-9]\d{6,14}$/)
       .describe(
         '**[OPTIONAL]** Mobile phone number of the primary guardian. Used for emergency contacts and notifications. Should include country code.'
       )
       .optional(),
     second_guardian_name: z.string().min(0).max(100).nullish(),
-    second_guardian_mobile: z
-      .string()
-      .min(0)
-      .max(20)
-      .regex(/^\+[1-9]\d{6,14}$/)
-      .nullish(),
+    second_guardian_mobile: z.string().min(0).max(20).nullish(),
     bio: z.string().min(0).max(2000).nullish(),
     guardians: z
       .array(zStudentGuardianRequest)
@@ -26442,12 +26440,7 @@ export const zGuardianInvitationRegistrationRequestWritable = z
       .describe(
         '**[REQUIRED]** The invited email address, typed by the guardian to confirm it. Must match the invitation (case-insensitive); the invitation only shows it masked.'
       ),
-    phone_number: z
-      .string()
-      .min(0)
-      .max(20)
-      .regex(/^\+[1-9]\d{6,14}$/)
-      .nullish(),
+    phone_number: z.string().min(0).max(20).nullish(),
     dob: z.string().date().describe('**[REQUIRED]** Date of birth. Guardians must be adults.'),
     gender: zGenderEnum2.optional(),
     password: z
@@ -34302,6 +34295,18 @@ export const zCreateMasterRubricPath = z.object({
  * OK
  */
 export const zCreateMasterRubricResponse = zApiResponseCourseEvaluation;
+
+export const zAddCompetencyCriterionBody = zCompetencyCriterionRequest;
+
+export const zAddCompetencyCriterionPath = z.object({
+  courseUuid: z.string().uuid(),
+  competencyUuid: z.string().uuid(),
+});
+
+/**
+ * OK
+ */
+export const zAddCompetencyCriterionResponse = zApiResponseCourseEvaluation;
 
 export const zGetCourseAssessmentsPath = z.object({
   courseUuid: z.string().uuid(),
