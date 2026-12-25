@@ -4,6 +4,7 @@ import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/reac
 import { Link2, Plus, Target, Trash2, X } from 'lucide-react';
 import { type Ref, type RefObject, useImperativeHandle, useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { CompetencyCriteriaSection } from '@/app/dashboard/course-creator/_components/competency-criteria-section';
 import { RubricChoices } from '@/app/dashboard/course-creator/_components/evaluation-rubric-picker';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -1058,6 +1059,25 @@ function CompetencyDetail({
               rubrics assessment tasks can mark against.
             </p>
           </div>
+
+          {competency.uuid && courseUuid ? (
+            <CompetencyCriteriaSection
+              courseUuid={courseUuid}
+              competencyUuid={competency.uuid}
+              competencyName={competency.name}
+              competencyCode={code}
+              threshold={rules.threshold}
+              rubricUuids={competency.rubrics.map(rubric => rubric.uuid)}
+              disabled={disabled}
+              onRubricBuilt={rubric => {
+                if (!competency.rubrics.some(item => item.uuid === rubric.uuid)) {
+                  onChange({ rubrics: [...competency.rubrics, rubric] });
+                }
+              }}
+            />
+          ) : (
+            <p className='text-muted-foreground text-xs'>Save the course to add this competency&apos;s criteria and build its rubric.</p>
+          )}
         </CardContent>
       </Card>
 
