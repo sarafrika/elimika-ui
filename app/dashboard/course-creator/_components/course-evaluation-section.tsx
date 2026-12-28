@@ -32,6 +32,7 @@ import {
   removeMasterRubricMutation,
   replaceCriterionCompetencyLinksMutation,
   updateRubricCriterionMutation,
+  updateScoringLevelMutation,
 } from '@/services/client/@tanstack/react-query.gen';
 import type { CourseEvaluation } from '@/services/client/types.gen';
 
@@ -728,10 +729,33 @@ function CriterionEditor({ rubric, criterion, courseUuid }: { rubric: Evaluation
   const [observable, setObservable] = useState(criterion.observableEvidence);
   const [weight, setWeight] = useState(criterion.weightPercentage != null ? String(criterion.weightPercentage) : '');
   const [minimum, setMinimum] = useState(criterion.minimumLevelOrder != null ? String(criterion.minimumLevelOrder) : 'none');
+  const [labels, setLabels] = useState<Record<string, string>>(() =>
+    Object.fromEntries(rubric.levels.map(level => [level.uuid, level.name]))
+  );
   const update = useMutation(updateRubricCriterionMutation());
+  const renameLevel = useMutation(updateScoringLevelMutation());
   const weightOk = weight.trim() === '' || (Number(weight) >= 0 && Number(weight) <= 100);
+  const labelsOk = rubric.levels.every(level => (labels[level.uuid] ?? '').trim() !== '');
   const save = async () => {
     try {
+      // The labels are the rubric's rating scale, so a rename writes to the rubric's levels.
+      for (const level of rubric.levels) {
+        const name = (labels[level.uuid] ?? '').trim();
+        if (!name || name === level.name) continue;
+        const renamed = await renameLevel.mutateAsync({
+          path: { rubricUuid: rubric.uuid, levelUuid: level.uuid },
+          body: {
+            rubric_uuid: rubric.uuid,
+            name,
+            points: level.points ?? 0,
+            level_order: level.levelOrder,
+            is_passing: level.passing,
+          },
+        });
+        if (renamed.error || renamed.success === false) {
+          throw new Error(getErrorMessage(renamed, `Could not rename the "${level.name}" rating.`));
+        }
+      }
       const response = await update.mutateAsync({
         path: { rubricUuid: rubric.uuid, criteriaUuid: criterion.uuid },
         body: {
@@ -746,6 +770,7 @@ function CriterionEditor({ rubric, criterion, courseUuid }: { rubric: Evaluation
       });
       if (response.error || response.success === false) throw new Error(getErrorMessage(response, 'Could not save the criterion.'));
       await client.invalidateQueries({ queryKey: getCourseEvaluationQueryKey({ path: { courseUuid } }) });
+      await client.invalidateQueries({ queryKey: getCourseAssessmentPreviewQueryKey({ path: { courseUuid } }) });
       toast.success('Criterion saved.');
       setOpen(false);
     } catch (error) {
@@ -814,9 +839,36 @@ function CriterionEditor({ rubric, criterion, courseUuid }: { rubric: Evaluation
         <p className='text-muted-foreground text-xs'>
           All criteria in the rubric total 100%. Tasks that already chose their criteria keep their own weights.
         </p>
+        <div className='space-y-1.5'>
+          <p className='text-xs font-medium'>Rating labels</p>
+          {[...rubric.levels]
+            .sort((a, b) => a.levelOrder - b.levelOrder)
+            .map(level => (
+              <div key={level.uuid} className='flex items-center gap-2'>
+                <span className='text-muted-foreground w-14 shrink-0 text-right text-xs'>
+                  {level.points != null ? `${level.points} pts` : level.levelOrder}
+                </span>
+                <Input
+                  aria-label={`Label for the ${level.points != null ? `${level.points}-point` : `#${level.levelOrder}`} rating`}
+                  maxLength={100}
+                  value={labels[level.uuid] ?? ''}
+                  aria-invalid={(labels[level.uuid] ?? '').trim() === ''}
+                  onChange={event => setLabels(current => ({ ...current, [level.uuid]: event.target.value }))}
+                />
+              </div>
+            ))}
+          <p className='text-muted-foreground text-xs'>
+            The labels are the rubric&apos;s rating scale, so a change shows on every criterion in {rubric.title}.
+          </p>
+        </div>
         <div className='flex justify-end'>
-          <Button type='button' size='sm' disabled={update.isPending || !weightOk} onClick={() => void save()}>
-            {update.isPending ? <Spinner /> : null}
+          <Button
+            type='button'
+            size='sm'
+            disabled={update.isPending || renameLevel.isPending || !weightOk || !labelsOk}
+            onClick={() => void save()}
+          >
+            {update.isPending || renameLevel.isPending ? <Spinner /> : null}
             Save
           </Button>
         </div>
