@@ -10,16 +10,20 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import Spinner from '@/components/ui/spinner';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { getErrorMessage } from '@/lib/error-utils';
 import { STALE_TIMES } from '@/lib/query-client';
 import {
   getCourseByUuidQueryKey,
+  getCourseEditChangesOptions,
   getCourseSubmissionOptions,
   getCourseSubmissionQueryKey,
   submitCourseForReviewMutation,
 } from '@/services/client/@tanstack/react-query.gen';
-import type { CourseAssessmentPreviewIssue, CourseSubmission } from '@/services/client/types.gen';
+import type { CourseAssessmentPreviewIssue, CourseEditDiff, CourseSubmission } from '@/services/client/types.gen';
+import { CourseBlueprintPane, CourseCompetencyMatrixPane } from './course-blueprint-panes';
 import type { CourseBuilderStepKey } from './course-builder-steps';
 
 /** The preview names the step where each problem is fixed; these are the builder's tabs for them. */
@@ -65,18 +69,110 @@ const when = (value: Date | string | null | undefined) => {
 };
 
 /**
- * Step 12 of the builder as in the studio: Review and submit. The creator sees where the course stands,
- * the blocking checks with a link to the step that fixes each, content notes, the moderator's remarks,
- * and the review trail, and submits the course to a moderator with an optional note. A moderator then
- * approves it, which publishes it, or sends it back with remarks.
+ * Step 12 of the builder as in the studio, with its three tabs: Review and submit, the assessment
+ * blueprint and the competency matrix. A live course's edit sits on a draft, so the blueprint and the
+ * matrix read the draft while one is open, and the review tab lists what the edit changes.
  */
 export function CourseSubmissionStep({
   courseUuid,
+  courseCode,
   onGoToStep,
   onUnpublish,
   unpublishing,
 }: {
   courseUuid: string;
+  courseCode?: string | null;
+  onGoToStep: (tab: CourseBuilderStepKey) => void;
+  onUnpublish?: () => void;
+  unpublishing?: boolean;
+}) {
+  const [tab, setTab] = useState('review');
+  const changes = useQuery({
+    ...getCourseEditChangesOptions({ path: { courseUuid } }),
+    enabled: Boolean(courseUuid),
+    staleTime: STALE_TIMES.entity,
+    refetchOnMount: 'always',
+  });
+  const diff = changes.data?.data as CourseEditDiff | undefined;
+  const readUuid = diff?.draft_course_uuid ?? courseUuid;
+  const filePrefix = (courseCode || 'course').toLowerCase();
+
+  return (
+    <Tabs value={tab} onValueChange={setTab} className='space-y-4'>
+      <TabsList className='flex-wrap'>
+        <TabsTrigger value='review'>Review and submit</TabsTrigger>
+        <TabsTrigger value='blueprint'>Assessment blueprint</TabsTrigger>
+        <TabsTrigger value='matrix'>Competency matrix</TabsTrigger>
+      </TabsList>
+      <TabsContent value='review'>
+        <ReviewPane courseUuid={courseUuid} diff={diff} onGoToStep={onGoToStep} onUnpublish={onUnpublish} unpublishing={unpublishing} />
+      </TabsContent>
+      <TabsContent value='blueprint'>
+        {tab === 'blueprint' && <CourseBlueprintPane courseUuid={readUuid} filePrefix={filePrefix} />}
+      </TabsContent>
+      <TabsContent value='matrix'>
+        {tab === 'matrix' && <CourseCompetencyMatrixPane courseUuid={readUuid} filePrefix={filePrefix} />}
+      </TabsContent>
+    </Tabs>
+  );
+}
+
+/** What a live course's open edit changes, as the moderator will see it. */
+function ChangesSection({ diff }: { diff: CourseEditDiff }) {
+  const rows = diff.changes ?? [];
+  return (
+    <section className='space-y-1'>
+      <h3 className='text-sm font-semibold'>Changes since the published version</h3>
+      <p className='text-muted-foreground text-xs'>
+        {diff.lessons_added ?? 0} lessons added, {diff.lessons_removed ?? 0} removed, {diff.lessons_modified ?? 0} changed.
+        {rows.length >= 300 ? ' The first 300 differences are listed.' : ''}
+      </p>
+      {rows.length === 0 ? (
+        <p className='text-muted-foreground text-sm'>No differences. The draft matches the published version.</p>
+      ) : (
+        <div className='overflow-x-auto rounded-md border'>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Area</TableHead>
+                <TableHead>Item</TableHead>
+                <TableHead>Field</TableHead>
+                <TableHead>From</TableHead>
+                <TableHead>To</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row, index) => (
+                <TableRow key={`${row.area}-${row.item}-${row.field}-${index}`}>
+                  <TableCell className='align-top text-sm'>{row.area}</TableCell>
+                  <TableCell className='align-top text-sm whitespace-normal'>{row.item || '—'}</TableCell>
+                  <TableCell className='align-top text-sm'>{(row.field || '—').replaceAll('_', ' ')}</TableCell>
+                  <TableCell className='max-w-64 align-top text-xs whitespace-normal'>{(row.from ?? '').slice(0, 140)}</TableCell>
+                  <TableCell className='max-w-64 align-top text-xs whitespace-normal'>{(row.to ?? '').slice(0, 140)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Review and submit: where the course stands, the blocking checks with a link to the step that fixes
+ * each, content notes, the moderator's remarks and the review trail, and submitting to a moderator with
+ * an optional note. A moderator then approves it, which publishes it, or sends it back with remarks.
+ */
+function ReviewPane({
+  courseUuid,
+  diff,
+  onGoToStep,
+  onUnpublish,
+  unpublishing,
+}: {
+  courseUuid: string;
+  diff: CourseEditDiff | undefined;
   onGoToStep: (tab: CourseBuilderStepKey) => void;
   onUnpublish?: () => void;
   unpublishing?: boolean;
@@ -247,6 +343,8 @@ export function CourseSubmissionStep({
           </ul>
         </section>
       )}
+
+      {diff?.draft_course_uuid && <ChangesSection diff={diff} />}
 
       <section className='space-y-1'>
         <h3 className='text-sm font-semibold'>Review history</h3>

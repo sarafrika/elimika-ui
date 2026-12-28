@@ -281,13 +281,13 @@ export type ApiResponseSessionRecord = {
 };
 
 export type JsonNode = {
-  container?: boolean;
-  nodeType?: NodeTypeEnum;
-  string?: boolean;
   missingNode?: boolean;
+  string?: boolean;
   valueNode?: boolean;
   object?: boolean;
   short?: boolean;
+  integralNumber?: boolean;
+  floatingPointNumber?: boolean;
   double?: boolean;
   bigDecimal?: boolean;
   bigInteger?: boolean;
@@ -297,8 +297,8 @@ export type JsonNode = {
   textual?: boolean;
   boolean?: boolean;
   binary?: boolean;
-  integralNumber?: boolean;
-  floatingPointNumber?: boolean;
+  container?: boolean;
+  nodeType?: NodeTypeEnum;
   number?: boolean;
   pojo?: boolean;
   int?: boolean;
@@ -407,9 +407,9 @@ export type Student = {
    * **[OPTIONAL]** Short biography or notes about the student. Used in student profiles.
    */
   bio?: string | null;
+  allGuardianContacts?: Array<string>;
   primaryGuardianContact?: string;
   secondaryGuardianContact?: string;
-  allGuardianContacts?: Array<string>;
   /**
    * **[READ-ONLY]** Complete name of the student. Automatically derived from the linked user profile.
    */
@@ -764,13 +764,13 @@ export type RubricScoringLevel = {
    */
   readonly performance_indicator?: string;
   /**
-   * **[READ-ONLY]** Indicates if this is the highest performance level (level_order = 1).
-   */
-  readonly is_highest_level?: boolean;
-  /**
    * **[READ-ONLY]** CSS-safe color class name derived from the color code.
    */
   readonly css_color_class?: string;
+  /**
+   * **[READ-ONLY]** Indicates if this is the highest performance level (level_order = 1).
+   */
+  readonly is_highest_level?: boolean;
   /**
    * **[READ-ONLY]** Formatted display name combining level name and points for UI.
    */
@@ -1092,10 +1092,6 @@ export type Quiz = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Indicates if the quiz has a time limit.
-   */
-  readonly is_timed?: boolean;
-  /**
    * **[READ-ONLY]** Human-readable format of quiz time limit.
    */
   readonly time_limit_display?: string;
@@ -1103,6 +1099,10 @@ export type Quiz = {
    * **[READ-ONLY]** Indicates if students can take the quiz multiple times.
    */
   readonly has_multiple_attempts?: boolean;
+  /**
+   * **[READ-ONLY]** Indicates if the quiz has a time limit.
+   */
+  readonly is_timed?: boolean;
   /**
    * **[READ-ONLY]** Indicates if the quiz is published and accessible to students.
    */
@@ -1158,13 +1158,13 @@ export type QuizQuestion = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Human-readable format of the points value.
-   */
-  readonly points_display?: string;
-  /**
    * **[READ-ONLY]** Formatted question number for display in quiz interface.
    */
   readonly question_number?: string;
+  /**
+   * **[READ-ONLY]** Human-readable format of the points value.
+   */
+  readonly points_display?: string;
   /**
    * **[READ-ONLY]** Indicates if this question type requires predefined answer options.
    */
@@ -1223,10 +1223,6 @@ export type QuizQuestionOption = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Indicates if this option is an incorrect answer choice.
-   */
-  readonly is_incorrect?: boolean;
-  /**
    * **[READ-ONLY]** Formatted category of the option based on its correctness status.
    */
   readonly option_category?: string;
@@ -1242,6 +1238,10 @@ export type QuizQuestionOption = {
    * **[READ-ONLY]** Comprehensive summary of the option including correctness and position.
    */
   readonly option_summary?: string;
+  /**
+   * **[READ-ONLY]** Indicates if this option is an incorrect answer choice.
+   */
+  readonly is_incorrect?: boolean;
 };
 
 export type ApiResponseQuizQuestionOption = {
@@ -1354,10 +1354,6 @@ export type QuizAttempt = {
    */
   readonly time_display?: string;
   /**
-   * **[READ-ONLY]** Formatted display of the grade information.
-   */
-  readonly grade_display?: string;
-  /**
    * **[READ-ONLY]** Formatted category of the attempt based on outcome and status.
    */
   readonly attempt_category?: string;
@@ -1365,6 +1361,10 @@ export type QuizAttempt = {
    * **[READ-ONLY]** Comprehensive summary of the quiz attempt performance.
    */
   readonly performance_summary?: string;
+  /**
+   * **[READ-ONLY]** Formatted display of the grade information.
+   */
+  readonly grade_display?: string;
   /**
    * **[READ-ONLY]** Indicates if the quiz attempt has been completed (submitted or graded).
    */
@@ -2823,10 +2823,6 @@ export type InstructorExperience = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Duration of employment calculated from start and end dates, in months.
-   */
-  readonly duration_in_months?: number | null;
-  /**
    * **[READ-ONLY]** Human-readable formatted duration of employment.
    */
   readonly formatted_duration?: string | null;
@@ -2851,6 +2847,10 @@ export type InstructorExperience = {
    * **[READ-ONLY]** Calculated years of experience based on start and end dates.
    */
   readonly calculated_years?: number | null;
+  /**
+   * **[READ-ONLY]** Duration of employment calculated from start and end dates, in months.
+   */
+  readonly duration_in_months?: number | null;
   /**
    * **[READ-ONLY]** Indicates if the experience record has all essential information.
    */
@@ -3056,10 +3056,6 @@ export type InstructorDocument = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Indicates if the document has an expiry date configured.
-   */
-  readonly has_expiry_date?: boolean;
-  /**
    * **[READ-ONLY]** Human-readable formatted file size.
    */
   readonly file_size_formatted?: string;
@@ -3071,6 +3067,10 @@ export type InstructorDocument = {
    * **[READ-ONLY]** Indicates if the document is pending verification.
    */
   readonly is_pending_verification?: boolean;
+  /**
+   * **[READ-ONLY]** Indicates if the document has an expiry date configured.
+   */
+  readonly has_expiry_date?: boolean;
   /**
    * **[READ-ONLY]** Indicates if the document has expired based on the expiry date.
    */
@@ -3167,13 +3167,13 @@ export type AvailabilitySlot = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Human-readable description of the availability pattern.
-   */
-  readonly availability_description?: string;
-  /**
    * **[READ-ONLY]** Human-readable time range.
    */
   readonly time_range?: string;
+  /**
+   * **[READ-ONLY]** Human-readable description of the availability pattern.
+   */
+  readonly availability_description?: string;
   /**
    * **[READ-ONLY]** Human-readable formatted duration.
    */
@@ -3426,25 +3426,29 @@ export type Course = {
    */
   readonly course_creator_name?: string | null;
   /**
-   * **[READ-ONLY]** Human-readable description of the course's current lifecycle stage.
+   * **[READ-ONLY]** Human-readable format of total course duration.
    */
-  readonly lifecycle_stage?: string;
-  /**
-   * **[READ-ONLY]** Number of categories this course belongs to.
-   */
-  readonly category_count?: number;
+  readonly total_duration_display?: string;
   /**
    * **[READ-ONLY]** Indicates if the course belongs to multiple categories.
    */
   readonly has_multiple_categories?: boolean;
   /**
-   * **[READ-ONLY]** Human-readable format of total course duration.
+   * **[READ-ONLY]** Number of categories this course belongs to.
    */
-  readonly total_duration_display?: string;
+  readonly category_count?: number;
+  /**
+   * **[READ-ONLY]** Human-readable description of the course's current lifecycle stage.
+   */
+  readonly lifecycle_stage?: string;
   /**
    * **[READ-ONLY]** Indicates if the course is published and discoverable.
    */
   readonly is_published?: boolean;
+  /**
+   * **[READ-ONLY]** Indicates if the course is currently accepting new student enrollments.
+   */
+  readonly accepts_new_enrollments?: boolean;
   /**
    * **[READ-ONLY]** Indicates if the course is still in draft mode.
    */
@@ -3457,10 +3461,6 @@ export type Course = {
    * **[READ-ONLY]** Indicates if the course is currently under review.
    */
   readonly is_in_review?: boolean;
-  /**
-   * **[READ-ONLY]** Indicates if the course is currently accepting new student enrollments.
-   */
-  readonly accepts_new_enrollments?: boolean;
 };
 
 /**
@@ -4916,10 +4916,6 @@ export type CourseAssessment = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Human-readable description of how line items are combined for this component.
-   */
-  readonly aggregation_strategy_display?: string;
-  /**
    * **[READ-ONLY]** Category classification of the assessment type.
    */
   readonly assessment_category?: string;
@@ -4927,6 +4923,10 @@ export type CourseAssessment = {
    * **[READ-ONLY]** Human-readable format of the weight percentage.
    */
   readonly weight_display?: string;
+  /**
+   * **[READ-ONLY]** Human-readable description of how line items are combined for this component.
+   */
+  readonly aggregation_strategy_display?: string;
   /**
    * **[READ-ONLY]** Indicates if this is a major assessment component.
    */
@@ -5375,10 +5375,6 @@ export type CourseCreatorDocumentDto = {
   readonly updated_date?: Date;
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Indicates if the document has an expiry date configured.
-   */
-  readonly has_expiry_date?: boolean;
-  /**
    * **[READ-ONLY]** Human-readable formatted file size.
    */
   readonly file_size_formatted?: string;
@@ -5390,6 +5386,10 @@ export type CourseCreatorDocumentDto = {
    * **[READ-ONLY]** Indicates if the document is pending verification.
    */
   readonly is_pending_verification?: boolean;
+  /**
+   * **[READ-ONLY]** Indicates if the document has an expiry date configured.
+   */
+  readonly has_expiry_date?: boolean;
   /**
    * **[READ-ONLY]** Indicates if the document has expired based on the expiry date.
    */
@@ -6158,13 +6158,13 @@ export type ClassDefinition = {
    */
   readonly duration_formatted?: string;
   /**
-   * **[READ-ONLY]** Human-readable capacity information including waitlist availability.
-   */
-  readonly capacity_info?: string;
-  /**
    * **[READ-ONLY]** Computed duration of the class in minutes based on start and end times.
    */
   readonly duration_minutes?: bigint;
+  /**
+   * **[READ-ONLY]** Human-readable capacity information including waitlist availability.
+   */
+  readonly capacity_info?: string;
   /**
    * **[READ-ONLY]** Indicates if this is a standalone class not associated with any course.
    */
@@ -9577,10 +9577,6 @@ export type Enrollment = {
    */
   readonly minutes_attended?: number;
   /**
-   * **[READ-ONLY]** Indicates if the enrollment can be cancelled.
-   */
-  readonly can_be_cancelled?: boolean;
-  /**
    * **[READ-ONLY]** Indicates if the student attended the class.
    */
   readonly did_attend?: boolean;
@@ -9592,6 +9588,10 @@ export type Enrollment = {
    * **[READ-ONLY]** Human-readable description of the enrollment status.
    */
   readonly status_description?: string;
+  /**
+   * **[READ-ONLY]** Indicates if the enrollment can be cancelled.
+   */
+  readonly can_be_cancelled?: boolean;
   /**
    * **[READ-ONLY]** Indicates if the enrollment is still active (not cancelled).
    */
@@ -11386,6 +11386,10 @@ export type AssignmentSubmission = {
    */
   readonly updated_by?: string;
   /**
+   * **[READ-ONLY]** Comprehensive status indicating submission state and availability of feedback.
+   */
+  readonly submission_status_display?: string;
+  /**
    * **[READ-ONLY]** Formatted category of the submission based on its content type.
    */
   readonly submission_category?: string;
@@ -11397,10 +11401,6 @@ export type AssignmentSubmission = {
    * **[READ-ONLY]** Summary of files attached to this submission.
    */
   readonly file_count_display?: string;
-  /**
-   * **[READ-ONLY]** Comprehensive status indicating submission state and availability of feedback.
-   */
-  readonly submission_status_display?: string;
   /**
    * **[READ-ONLY]** Indicates if the submission has been graded by an instructor.
    */
@@ -12600,8 +12600,8 @@ export type ApiResponsePageSessionReportSummary = {
 };
 
 export type PageSessionReportSummary = {
-  totalPages?: number;
   totalElements?: bigint;
+  totalPages?: number;
   pageable?: PageableObject;
   numberOfElements?: number;
   first?: boolean;
@@ -12879,8 +12879,8 @@ export type PagedDtoBookingResponse = {
 };
 
 export type Page = {
-  totalPages?: number;
   totalElements?: bigint;
+  totalPages?: number;
   pageable?: PageableObject;
   numberOfElements?: number;
   first?: boolean;
@@ -15794,6 +15794,87 @@ export type ApiResponseListCourseTask = {
   error?: unknown;
 };
 
+export type ApiResponseCourseEditDiff = {
+  success?: boolean;
+  data?: CourseEditDiff;
+  message?: string;
+  error?: unknown;
+};
+
+/**
+ * One difference between the live course and the draft.
+ */
+export type CourseEditChange = {
+  /**
+   * Course, Lessons, Outcomes, Competencies, Assessment structure, Rubrics, Requirements, Prerequisites or Categories
+   */
+  area?: string;
+  /**
+   * The item within the area; empty for a field of the course itself
+   */
+  item?: string;
+  /**
+   * The field that changed; empty when the whole item was added or removed
+   */
+  field?: string;
+  from?: string;
+  to?: string;
+};
+
+/**
+ * What a pending edit would change if approved, so an admin can review the
+ * decision without comparing two full course payloads by eye.
+ *
+ */
+export type CourseEditDiff = {
+  /**
+   * **[READ-ONLY]** Every difference between the live course and the draft, across course details, lessons, outcomes, competencies, assessment structure, tasks and rubrics. Items are matched by code, lesson number or title, since the draft's identifiers differ from the live course's.
+   */
+  readonly changes?: Array<CourseEditChange>;
+  /**
+   * **[READ-ONLY]** The live course under review.
+   */
+  readonly course_uuid?: string;
+  /**
+   * **[READ-ONLY]** Draft course holding the proposed content.
+   */
+  readonly draft_course_uuid?: string;
+  /**
+   * **[READ-ONLY]** Course fields that differ between the live course and the draft.
+   */
+  readonly field_changes?: Array<CourseEditFieldChange>;
+  /**
+   * **[READ-ONLY]** Lessons the edit adds.
+   */
+  readonly lessons_added?: number;
+  /**
+   * **[READ-ONLY]** Lessons the edit removes.
+   */
+  readonly lessons_removed?: number;
+  /**
+   * **[READ-ONLY]** Lessons the edit changes in place.
+   */
+  readonly lessons_modified?: number;
+};
+
+/**
+ * A single course field the edit would change.
+ */
+export type CourseEditFieldChange = {
+  /**
+   * **[READ-ONLY]** Field name, in snake_case as it appears on the course payload.
+   */
+  readonly field?: string;
+  /**
+   * **[READ-ONLY]** Current value on the live course, rendered as text.
+   */
+  readonly live_value?: string;
+  /**
+   * **[READ-ONLY]** Proposed value on the draft, rendered as text.
+   */
+  readonly draft_value?: string;
+};
+
 export type ApiResponseCourseStats = {
   success?: boolean;
   data?: CourseStats;
@@ -16318,10 +16399,6 @@ export type CourseAssessmentScore = {
    */
   readonly updated_by?: string;
   /**
-   * **[READ-ONLY]** Formatted display of the grade information.
-   */
-  readonly grade_display?: string;
-  /**
    * **[READ-ONLY]** Formatted category of the score based on performance level.
    */
   readonly score_category?: string;
@@ -16333,6 +16410,10 @@ export type CourseAssessmentScore = {
    * **[READ-ONLY]** Summary indicating the availability and nature of instructor feedback.
    */
   readonly feedback_summary?: string;
+  /**
+   * **[READ-ONLY]** Formatted display of the grade information.
+   */
+  readonly grade_display?: string;
   /**
    * **[READ-ONLY]** Indicates if the score meets the passing criteria (60% or above).
    */
@@ -16573,6 +16654,73 @@ export type PagedDtoCourseContentSearchHit = {
   links?: PageLinks;
 };
 
+export type ApiResponseCourseCompetencyMatrix = {
+  success?: boolean;
+  data?: CourseCompetencyMatrix;
+  message?: string;
+  error?: unknown;
+};
+
+/**
+ * Each competency against the tasks that will give evidence for it, groupable by lesson or by task
+ */
+export type CourseCompetencyMatrix = {
+  course_uuid?: string;
+  lessons?: Array<CourseCompetencyMatrixLesson>;
+  /**
+   * Tasks in course order
+   */
+  tasks?: Array<CourseCompetencyMatrixTask>;
+  competencies?: Array<CourseCompetencyMatrixCompetency>;
+};
+
+export type CourseCompetencyMatrixCell = {
+  line_item_uuid?: string;
+  /**
+   * Where the evidence is read: criterion names, a rubric, or the task score
+   */
+  sources?: Array<string>;
+  /**
+   * At least one of the task's evidence rows is a required source
+   */
+  required?: boolean;
+};
+
+export type CourseCompetencyMatrixCompetency = {
+  uuid?: string;
+  code?: string;
+  name?: string;
+  outcome_codes?: Array<string>;
+  attainment_threshold_percentage?: number;
+  minimum_qualifying_tasks?: number;
+  required_for_completion?: boolean;
+  final_evidence_required?: boolean;
+  planned_tasks?: number;
+  final_evidence_mapped?: boolean;
+  coverage_ok?: boolean;
+  /**
+   * One cell per task that gives evidence for the competency
+   */
+  cells?: Array<CourseCompetencyMatrixCell>;
+};
+
+export type CourseCompetencyMatrixLesson = {
+  lesson_uuid?: string;
+  lesson_number?: number;
+  title?: string;
+};
+
+export type CourseCompetencyMatrixTask = {
+  line_item_uuid?: string;
+  /**
+   * AT-nn
+   */
+  code?: string;
+  title?: string;
+  lesson_uuid?: string;
+  final_assessment?: boolean;
+};
+
 export type ApiResponseListCourseCategoryMapping = {
   success?: boolean;
   data?: Array<CourseCategoryMapping>;
@@ -16628,6 +16776,71 @@ export type CourseCategoryMapping = {
    * **[READ-ONLY]** Indicates if both course and category names are populated.
    */
   readonly has_names?: boolean;
+};
+
+export type ApiResponseCourseBlueprint = {
+  success?: boolean;
+  data?: CourseBlueprint;
+  message?: string;
+  error?: unknown;
+};
+
+/**
+ * The assessment blueprint: one row per task with its lesson, method, weights, requirement, evidence, instrument and validation
+ */
+export type CourseBlueprint = {
+  course_uuid?: string;
+  /**
+   * The version these rows describe, e.g. "Draft v3" or "Published v2"
+   */
+  version_label?: string;
+  /**
+   * Sum of the active components' weights
+   */
+  weight_allocated?: number;
+  tasks?: number;
+  evidence_links?: number;
+  blocking_checks?: number;
+  /**
+   * Every column, in export order
+   */
+  columns?: Array<CourseBlueprintColumn>;
+  /**
+   * Named column groups (Summary, Weights, Coverage, Evidence, Everything): the column keys each shows after Task
+   */
+  groups?: Array<CourseBlueprintGroup>;
+  rows?: Array<CourseBlueprintRow>;
+};
+
+export type CourseBlueprintColumn = {
+  key?: string;
+  label?: string;
+  /**
+   * Identity, Assessment, Grading, Evidence or Governance
+   */
+  area?: string;
+};
+
+export type CourseBlueprintGroup = {
+  name?: string;
+  keys?: Array<string>;
+};
+
+export type CourseBlueprintRow = {
+  /**
+   * The task's line item; null on an attendance row
+   */
+  line_item_uuid?: string;
+  /**
+   * True when the row has no validation problem
+   */
+  ready?: boolean;
+  /**
+   * Cell text by column key
+   */
+  cells?: {
+    [key: string]: string;
+  };
 };
 
 export type ApiResponsePagedDtoCourseAssessment = {
@@ -18660,63 +18873,6 @@ export type ApiResponseListCurrency = {
   data?: Array<Currency>;
   message?: string;
   error?: unknown;
-};
-
-export type ApiResponseCourseEditDiff = {
-  success?: boolean;
-  data?: CourseEditDiff;
-  message?: string;
-  error?: unknown;
-};
-
-/**
- * What a pending edit would change if approved, so an admin can review the
- * decision without comparing two full course payloads by eye.
- *
- */
-export type CourseEditDiff = {
-  /**
-   * **[READ-ONLY]** The live course under review.
-   */
-  readonly course_uuid?: string;
-  /**
-   * **[READ-ONLY]** Draft course holding the proposed content.
-   */
-  readonly draft_course_uuid?: string;
-  /**
-   * **[READ-ONLY]** Course fields that differ between the live course and the draft.
-   */
-  readonly field_changes?: Array<CourseEditFieldChange>;
-  /**
-   * **[READ-ONLY]** Lessons the edit adds.
-   */
-  readonly lessons_added?: number;
-  /**
-   * **[READ-ONLY]** Lessons the edit removes.
-   */
-  readonly lessons_removed?: number;
-  /**
-   * **[READ-ONLY]** Lessons the edit changes in place.
-   */
-  readonly lessons_modified?: number;
-};
-
-/**
- * A single course field the edit would change.
- */
-export type CourseEditFieldChange = {
-  /**
-   * **[READ-ONLY]** Field name, in snake_case as it appears on the course payload.
-   */
-  readonly field?: string;
-  /**
-   * **[READ-ONLY]** Current value on the live course, rendered as text.
-   */
-  readonly live_value?: string;
-  /**
-   * **[READ-ONLY]** Proposed value on the draft, rendered as text.
-   */
-  readonly draft_value?: string;
 };
 
 export type ApiResponsePagedDtoCoursePendingEdit = {
@@ -21212,9 +21368,9 @@ export type StudentWritable = {
    * **[OPTIONAL, WRITE-ONLY]** Parents or guardians, at most two. A guardian whose email already has an account is linked at once; anyone else is emailed an invitation. Omit to leave guardians unchanged; send an empty list to withdraw pending invitations. Read them back from GET /api/v1/students/{uuid}/guardians. The first two also fill the legacy guardian name/mobile fields.
    */
   guardians?: Array<StudentGuardianRequest>;
+  allGuardianContacts?: Array<string>;
   primaryGuardianContact?: string;
   secondaryGuardianContact?: string;
-  allGuardianContacts?: Array<string>;
 };
 
 export type ApiResponseStudentWritable = {
@@ -26669,6 +26825,22 @@ export type CourseTrainerSummaryWritable = {
   rate_card?: CourseTrainingRateCard;
 };
 
+export type ApiResponseCourseEditDiffWritable = {
+  success?: boolean;
+  data?: CourseEditDiffWritable;
+  message?: string;
+  error?: unknown;
+};
+
+/**
+ * What a pending edit would change if approved, so an admin can review the
+ * decision without comparing two full course payloads by eye.
+ *
+ */
+export type CourseEditDiffWritable = {
+  [key: string]: unknown;
+};
+
 export type ApiResponsePagedDtoCourseRubricAssociationWritable = {
   success?: boolean;
   data?: PagedDtoCourseRubricAssociationWritable;
@@ -27615,12 +27787,6 @@ export type PagedDtoContentModerationHistoryWritable = {
   content?: Array<ContentModerationHistoryWritable>;
   metadata?: PageMetadata;
   links?: PageLinks;
-};
-
-export type ApiResponseCourseEditDiffWritable = {
-  success?: boolean;
-  message?: string;
-  error?: unknown;
 };
 
 export type ApiResponsePagedDtoCoursePendingEditWritable = {
@@ -54255,6 +54421,39 @@ export type GetCourseTrainersResponses = {
 export type GetCourseTrainersResponse =
   GetCourseTrainersResponses[keyof GetCourseTrainersResponses];
 
+export type GetCourseEditChangesData = {
+  body?: never;
+  path: {
+    courseUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/submission/changes';
+};
+
+export type GetCourseEditChangesErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type GetCourseEditChangesError =
+  GetCourseEditChangesErrors[keyof GetCourseEditChangesErrors];
+
+export type GetCourseEditChangesResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseCourseEditDiff;
+};
+
+export type GetCourseEditChangesResponse =
+  GetCourseEditChangesResponses[keyof GetCourseEditChangesResponses];
+
 export type GetCourseStatsData = {
   body?: never;
   path: {
@@ -54761,6 +54960,72 @@ export type GetCourseCompletionRateResponses = {
 export type GetCourseCompletionRateResponse =
   GetCourseCompletionRateResponses[keyof GetCourseCompletionRateResponses];
 
+export type GetCourseCompetencyMatrixData = {
+  body?: never;
+  path: {
+    courseUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/competency-matrix';
+};
+
+export type GetCourseCompetencyMatrixErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type GetCourseCompetencyMatrixError =
+  GetCourseCompetencyMatrixErrors[keyof GetCourseCompetencyMatrixErrors];
+
+export type GetCourseCompetencyMatrixResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseCourseCompetencyMatrix;
+};
+
+export type GetCourseCompetencyMatrixResponse =
+  GetCourseCompetencyMatrixResponses[keyof GetCourseCompetencyMatrixResponses];
+
+export type ExportCourseCompetencyMatrixData = {
+  body?: never;
+  path: {
+    courseUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/competency-matrix/csv';
+};
+
+export type ExportCourseCompetencyMatrixErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type ExportCourseCompetencyMatrixError =
+  ExportCourseCompetencyMatrixErrors[keyof ExportCourseCompetencyMatrixErrors];
+
+export type ExportCourseCompetencyMatrixResponses = {
+  /**
+   * OK
+   */
+  200: string;
+};
+
+export type ExportCourseCompetencyMatrixResponse =
+  ExportCourseCompetencyMatrixResponses[keyof ExportCourseCompetencyMatrixResponses];
+
 export type RemoveAllCategoriesFromCourseData = {
   body?: never;
   path: {
@@ -54825,6 +55090,71 @@ export type GetCourseCategoriesResponses = {
 
 export type GetCourseCategoriesResponse =
   GetCourseCategoriesResponses[keyof GetCourseCategoriesResponses];
+
+export type GetCourseBlueprintData = {
+  body?: never;
+  path: {
+    courseUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/blueprint';
+};
+
+export type GetCourseBlueprintErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type GetCourseBlueprintError = GetCourseBlueprintErrors[keyof GetCourseBlueprintErrors];
+
+export type GetCourseBlueprintResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseCourseBlueprint;
+};
+
+export type GetCourseBlueprintResponse =
+  GetCourseBlueprintResponses[keyof GetCourseBlueprintResponses];
+
+export type ExportCourseBlueprintData = {
+  body?: never;
+  path: {
+    courseUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/blueprint/csv';
+};
+
+export type ExportCourseBlueprintErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type ExportCourseBlueprintError =
+  ExportCourseBlueprintErrors[keyof ExportCourseBlueprintErrors];
+
+export type ExportCourseBlueprintResponses = {
+  /**
+   * OK
+   */
+  200: string;
+};
+
+export type ExportCourseBlueprintResponse =
+  ExportCourseBlueprintResponses[keyof ExportCourseBlueprintResponses];
 
 export type GetLineItemRevisionsData = {
   body?: never;

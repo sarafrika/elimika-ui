@@ -248,6 +248,8 @@ import {
   enrollStudent,
   evaluateCourseRecommendations,
   experience,
+  exportCourseBlueprint,
+  exportCourseCompetencyMatrix,
   exportOrganisationWalletTransactions,
   exportTransactions,
   generateCertificateUrl,
@@ -322,9 +324,11 @@ import {
   getCourseAssessmentPolicy,
   getCourseAssessmentPreview,
   getCourseAssessments,
+  getCourseBlueprint,
   getCourseByUuid,
   getCourseCategories,
   getCourseCertificates,
+  getCourseCompetencyMatrix,
   getCourseCompletionRate,
   getCourseContent,
   getCourseContentMedia,
@@ -341,6 +345,7 @@ import {
   getCourseCreatorRubrics,
   getCourseCreatorRubricStatistics,
   getCourseCreatorSkills,
+  getCourseEditChanges,
   getCourseEditDiff,
   getCourseEnrollments,
   getCourseEnrollmentsForStudent,
@@ -1602,6 +1607,12 @@ import type {
   ExperienceData,
   ExperienceError,
   ExperienceResponse,
+  ExportCourseBlueprintData,
+  ExportCourseBlueprintError,
+  ExportCourseBlueprintResponse,
+  ExportCourseCompetencyMatrixData,
+  ExportCourseCompetencyMatrixError,
+  ExportCourseCompetencyMatrixResponse,
   ExportOrganisationWalletTransactionsData,
   ExportOrganisationWalletTransactionsError,
   ExportOrganisationWalletTransactionsResponse,
@@ -1821,6 +1832,9 @@ import type {
   GetCourseAssessmentsData,
   GetCourseAssessmentsError,
   GetCourseAssessmentsResponse,
+  GetCourseBlueprintData,
+  GetCourseBlueprintError,
+  GetCourseBlueprintResponse,
   GetCourseByUuidData,
   GetCourseByUuidError,
   GetCourseByUuidResponse,
@@ -1830,6 +1844,9 @@ import type {
   GetCourseCertificatesData,
   GetCourseCertificatesError,
   GetCourseCertificatesResponse,
+  GetCourseCompetencyMatrixData,
+  GetCourseCompetencyMatrixError,
+  GetCourseCompetencyMatrixResponse,
   GetCourseCompletionRateData,
   GetCourseCompletionRateError,
   GetCourseCompletionRateResponse,
@@ -1878,6 +1895,9 @@ import type {
   GetCourseCreatorSkillsData,
   GetCourseCreatorSkillsError,
   GetCourseCreatorSkillsResponse,
+  GetCourseEditChangesData,
+  GetCourseEditChangesError,
+  GetCourseEditChangesResponse,
   GetCourseEditDiffData,
   GetCourseEditDiffError,
   GetCourseEditDiffResponse,
@@ -30908,6 +30928,33 @@ export const getCourseTrainersInfiniteOptions = (options: Options<GetCourseTrain
     }
   );
 
+export const getCourseEditChangesQueryKey = (options: Options<GetCourseEditChangesData>) =>
+  createQueryKey('getCourseEditChanges', options);
+
+/**
+ * Read what a live course's open edit changes
+ *
+ * The same comparison a moderator sees: changed course fields, lessons added, removed and changed, and every difference in outcomes, competencies, assessment structure, tasks and rubrics. Accepts the live course or its draft. With no open edit the lists are empty. For the course's owner, a moderator or a platform admin.
+ */
+export const getCourseEditChangesOptions = (options: Options<GetCourseEditChangesData>) =>
+  queryOptions<
+    GetCourseEditChangesResponse,
+    GetCourseEditChangesError,
+    GetCourseEditChangesResponse,
+    ReturnType<typeof getCourseEditChangesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getCourseEditChanges({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getCourseEditChangesQueryKey(options),
+  });
+
 export const getCourseStatsQueryKey = (options: Options<GetCourseStatsData>) =>
   createQueryKey('getCourseStats', options);
 
@@ -31544,6 +31591,64 @@ export const getCourseCompletionRateOptions = (options: Options<GetCourseComplet
     queryKey: getCourseCompletionRateQueryKey(options),
   });
 
+export const getCourseCompetencyMatrixQueryKey = (
+  options: Options<GetCourseCompetencyMatrixData>
+) => createQueryKey('getCourseCompetencyMatrix', options);
+
+/**
+ * Read a course's competency matrix
+ *
+ * Planned coverage, not learner results: each competency with the tasks that will give evidence for it, the sources read on each task and whether one is required, plus the lessons and tasks to lay the matrix out by lesson or by task.
+ */
+export const getCourseCompetencyMatrixOptions = (options: Options<GetCourseCompetencyMatrixData>) =>
+  queryOptions<
+    GetCourseCompetencyMatrixResponse,
+    GetCourseCompetencyMatrixError,
+    GetCourseCompetencyMatrixResponse,
+    ReturnType<typeof getCourseCompetencyMatrixQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getCourseCompetencyMatrix({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getCourseCompetencyMatrixQueryKey(options),
+  });
+
+export const exportCourseCompetencyMatrixQueryKey = (
+  options: Options<ExportCourseCompetencyMatrixData>
+) => createQueryKey('exportCourseCompetencyMatrix', options);
+
+/**
+ * Export a course's competency matrix as CSV
+ *
+ * One row per evidence link (or one per competency with none): outcome codes, competency, lesson, task, source, relative evidence weight, required source, source minimum and its basis, threshold, minimum tasks, final evidence, completion gate and coverage.
+ */
+export const exportCourseCompetencyMatrixOptions = (
+  options: Options<ExportCourseCompetencyMatrixData>
+) =>
+  queryOptions<
+    ExportCourseCompetencyMatrixResponse,
+    ExportCourseCompetencyMatrixError,
+    ExportCourseCompetencyMatrixResponse,
+    ReturnType<typeof exportCourseCompetencyMatrixQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await exportCourseCompetencyMatrix({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: exportCourseCompetencyMatrixQueryKey(options),
+  });
+
 /**
  * Remove all categories from course
  *
@@ -31598,6 +31703,60 @@ export const getCourseCategoriesOptions = (options: Options<GetCourseCategoriesD
       return data;
     },
     queryKey: getCourseCategoriesQueryKey(options),
+  });
+
+export const getCourseBlueprintQueryKey = (options: Options<GetCourseBlueprintData>) =>
+  createQueryKey('getCourseBlueprint', options);
+
+/**
+ * Read a course's assessment blueprint
+ *
+ * One row per task, and one per attendance component: lesson, method, classification, submission, session, deadline, component and its weight, the task's share, its course percentage, the requirement, outcomes, competencies, evidence sources and weights, instrument version, reassessment, policy version and validation. `columns` lists every column in export order and `groups` names the usual subsets. Reads the course given, so pass a live course's draft to see the edit in progress.
+ */
+export const getCourseBlueprintOptions = (options: Options<GetCourseBlueprintData>) =>
+  queryOptions<
+    GetCourseBlueprintResponse,
+    GetCourseBlueprintError,
+    GetCourseBlueprintResponse,
+    ReturnType<typeof getCourseBlueprintQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getCourseBlueprint({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getCourseBlueprintQueryKey(options),
+  });
+
+export const exportCourseBlueprintQueryKey = (options: Options<ExportCourseBlueprintData>) =>
+  createQueryKey('exportCourseBlueprint', options);
+
+/**
+ * Export a course's assessment blueprint as CSV
+ *
+ * Every blueprint column, one row per task, UTF-8 with a byte-order mark so spreadsheets read it as such.
+ */
+export const exportCourseBlueprintOptions = (options: Options<ExportCourseBlueprintData>) =>
+  queryOptions<
+    ExportCourseBlueprintResponse,
+    ExportCourseBlueprintError,
+    ExportCourseBlueprintResponse,
+    ReturnType<typeof exportCourseBlueprintQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await exportCourseBlueprint({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: exportCourseBlueprintQueryKey(options),
   });
 
 export const getLineItemRevisionsQueryKey = (options: Options<GetLineItemRevisionsData>) =>

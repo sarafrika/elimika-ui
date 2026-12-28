@@ -1110,6 +1110,7 @@ export default function CreateCoursePage() {
                                         {resolvedCourseId && (
                                             <CourseSubmissionStep
                                                 courseUuid={resolvedCourseId}
+                                                courseCode={course?.course_code}
                                                 onGoToStep={tab => navigateToStep(COURSE_TABS.indexOf(tab))}
                                                 onUnpublish={() => void handleUnpublishCourse()}
                                                 unpublishing={isCourseActionPending || isUpdatingPublication}

@@ -601,16 +601,10 @@ export const ApiResponseSessionRecordSchema = {
 export const JsonNodeSchema = {
   type: 'object',
   properties: {
-    container: {
+    missingNode: {
       type: 'boolean',
-    },
-    nodeType: {
-      $ref: '#/components/schemas/NodeTypeEnum',
     },
     string: {
-      type: 'boolean',
-    },
-    missingNode: {
       type: 'boolean',
     },
     valueNode: {
@@ -620,6 +614,12 @@ export const JsonNodeSchema = {
       type: 'boolean',
     },
     short: {
+      type: 'boolean',
+    },
+    integralNumber: {
+      type: 'boolean',
+    },
+    floatingPointNumber: {
       type: 'boolean',
     },
     double: {
@@ -641,11 +641,11 @@ export const JsonNodeSchema = {
     binary: {
       type: 'boolean',
     },
-    integralNumber: {
+    container: {
       type: 'boolean',
     },
-    floatingPointNumber: {
-      type: 'boolean',
+    nodeType: {
+      $ref: '#/components/schemas/NodeTypeEnum',
     },
     number: {
       type: 'boolean',
@@ -902,17 +902,17 @@ export const StudentSchema = {
       maxLength: 2000,
       minLength: 0,
     },
-    primaryGuardianContact: {
-      type: 'string',
-    },
-    secondaryGuardianContact: {
-      type: 'string',
-    },
     allGuardianContacts: {
       type: 'array',
       items: {
         type: 'string',
       },
+    },
+    primaryGuardianContact: {
+      type: 'string',
+    },
+    secondaryGuardianContact: {
+      type: 'string',
     },
     full_name: {
       type: 'string',
@@ -1530,17 +1530,17 @@ export const RubricScoringLevelSchema = {
       example: 'Exceeds Expectations',
       readOnly: true,
     },
+    css_color_class: {
+      type: 'string',
+      description: '**[READ-ONLY]** CSS-safe color class name derived from the color code.',
+      example: 'level-green',
+      readOnly: true,
+    },
     is_highest_level: {
       type: 'boolean',
       description:
         '**[READ-ONLY]** Indicates if this is the highest performance level (level_order = 1).',
       example: true,
-      readOnly: true,
-    },
-    css_color_class: {
-      type: 'string',
-      description: '**[READ-ONLY]** CSS-safe color class name derived from the color code.',
-      example: 'level-green',
       readOnly: true,
     },
     display_name: {
@@ -2189,12 +2189,6 @@ export const QuizSchema = {
       example: 'instructor@sarafrika.com',
       readOnly: true,
     },
-    is_timed: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if the quiz has a time limit.',
-      example: true,
-      readOnly: true,
-    },
     time_limit_display: {
       type: 'string',
       description: '**[READ-ONLY]** Human-readable format of quiz time limit.',
@@ -2204,6 +2198,12 @@ export const QuizSchema = {
     has_multiple_attempts: {
       type: 'boolean',
       description: '**[READ-ONLY]** Indicates if students can take the quiz multiple times.',
+      example: true,
+      readOnly: true,
+    },
+    is_timed: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if the quiz has a time limit.',
       example: true,
       readOnly: true,
     },
@@ -2323,16 +2323,16 @@ export const QuizQuestionSchema = {
       example: 'instructor@sarafrika.com',
       readOnly: true,
     },
-    points_display: {
-      type: 'string',
-      description: '**[READ-ONLY]** Human-readable format of the points value.',
-      example: '2.0 points',
-      readOnly: true,
-    },
     question_number: {
       type: 'string',
       description: '**[READ-ONLY]** Formatted question number for display in quiz interface.',
       example: 'Question 1',
+      readOnly: true,
+    },
+    points_display: {
+      type: 'string',
+      description: '**[READ-ONLY]** Human-readable format of the points value.',
+      example: '2.0 points',
       readOnly: true,
     },
     requires_options: {
@@ -2456,12 +2456,6 @@ export const QuizQuestionOptionSchema = {
       example: 'instructor@sarafrika.com',
       readOnly: true,
     },
-    is_incorrect: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if this option is an incorrect answer choice.',
-      example: false,
-      readOnly: true,
-    },
     option_category: {
       type: 'string',
       description:
@@ -2488,6 +2482,12 @@ export const QuizQuestionOptionSchema = {
       description:
         '**[READ-ONLY]** Comprehensive summary of the option including correctness and position.',
       example: 'Correct answer option in position 2',
+      readOnly: true,
+    },
+    is_incorrect: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if this option is an incorrect answer choice.',
+      example: false,
       readOnly: true,
     },
   },
@@ -2703,12 +2703,6 @@ export const QuizAttemptSchema = {
       example: '1 hour 15 minutes',
       readOnly: true,
     },
-    grade_display: {
-      type: 'string',
-      description: '**[READ-ONLY]** Formatted display of the grade information.',
-      example: '85.00 / 100.00 (85%)',
-      readOnly: true,
-    },
     attempt_category: {
       type: 'string',
       description: '**[READ-ONLY]** Formatted category of the attempt based on outcome and status.',
@@ -2719,6 +2713,12 @@ export const QuizAttemptSchema = {
       type: 'string',
       description: '**[READ-ONLY]** Comprehensive summary of the quiz attempt performance.',
       example: 'Passed on attempt 2 with 85% score',
+      readOnly: true,
+    },
+    grade_display: {
+      type: 'string',
+      description: '**[READ-ONLY]** Formatted display of the grade information.',
+      example: '85.00 / 100.00 (85%)',
       readOnly: true,
     },
     is_completed: {
@@ -5853,14 +5853,6 @@ export const InstructorExperienceSchema = {
       example: 'instructor@example.com',
       readOnly: true,
     },
-    duration_in_months: {
-      type: ['integer', 'null'],
-      format: 'int32',
-      description:
-        '**[READ-ONLY]** Duration of employment calculated from start and end dates, in months.',
-      example: 66,
-      readOnly: true,
-    },
     formatted_duration: {
       type: ['string', 'null'],
       description: '**[READ-ONLY]** Human-readable formatted duration of employment.',
@@ -5900,6 +5892,14 @@ export const InstructorExperienceSchema = {
       format: 'double',
       description: '**[READ-ONLY]** Calculated years of experience based on start and end dates.',
       example: 5.46,
+      readOnly: true,
+    },
+    duration_in_months: {
+      type: ['integer', 'null'],
+      format: 'int32',
+      description:
+        '**[READ-ONLY]** Duration of employment calculated from start and end dates, in months.',
+      example: 66,
       readOnly: true,
     },
     is_complete: {
@@ -6338,12 +6338,6 @@ export const InstructorDocumentSchema = {
       example: 'admin@sarafrika.com',
       readOnly: true,
     },
-    has_expiry_date: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if the document has an expiry date configured.',
-      example: true,
-      readOnly: true,
-    },
     file_size_formatted: {
       type: 'string',
       description: '**[READ-ONLY]** Human-readable formatted file size.',
@@ -6362,6 +6356,12 @@ export const InstructorDocumentSchema = {
       type: 'boolean',
       description: '**[READ-ONLY]** Indicates if the document is pending verification.',
       example: false,
+      readOnly: true,
+    },
+    has_expiry_date: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if the document has an expiry date configured.',
+      example: true,
       readOnly: true,
     },
     is_expired: {
@@ -6558,16 +6558,16 @@ export const AvailabilitySlotSchema = {
       example: 'instructor@sarafrika.com',
       readOnly: true,
     },
-    availability_description: {
-      type: 'string',
-      description: '**[READ-ONLY]** Human-readable description of the availability pattern.',
-      example: 'Weekly on Monday',
-      readOnly: true,
-    },
     time_range: {
       type: 'string',
       description: '**[READ-ONLY]** Human-readable time range.',
       example: '09:00 - 17:00',
+      readOnly: true,
+    },
+    availability_description: {
+      type: 'string',
+      description: '**[READ-ONLY]** Human-readable description of the availability pattern.',
+      example: 'Weekly on Monday',
       readOnly: true,
     },
     duration_formatted: {
@@ -7084,11 +7084,16 @@ export const CourseSchema = {
       example: 'Jane Wanjiku',
       readOnly: true,
     },
-    lifecycle_stage: {
+    total_duration_display: {
       type: 'string',
-      description:
-        "**[READ-ONLY]** Human-readable description of the course's current lifecycle stage.",
-      example: 'Published and Active',
+      description: '**[READ-ONLY]** Human-readable format of total course duration.',
+      example: '40 hours 30 minutes',
+      readOnly: true,
+    },
+    has_multiple_categories: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if the course belongs to multiple categories.',
+      example: true,
       readOnly: true,
     },
     category_count: {
@@ -7098,21 +7103,23 @@ export const CourseSchema = {
       example: 2,
       readOnly: true,
     },
-    has_multiple_categories: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if the course belongs to multiple categories.',
-      example: true,
-      readOnly: true,
-    },
-    total_duration_display: {
+    lifecycle_stage: {
       type: 'string',
-      description: '**[READ-ONLY]** Human-readable format of total course duration.',
-      example: '40 hours 30 minutes',
+      description:
+        "**[READ-ONLY]** Human-readable description of the course's current lifecycle stage.",
+      example: 'Published and Active',
       readOnly: true,
     },
     is_published: {
       type: 'boolean',
       description: '**[READ-ONLY]** Indicates if the course is published and discoverable.',
+      example: true,
+      readOnly: true,
+    },
+    accepts_new_enrollments: {
+      type: 'boolean',
+      description:
+        '**[READ-ONLY]** Indicates if the course is currently accepting new student enrollments.',
       example: true,
       readOnly: true,
     },
@@ -7132,13 +7139,6 @@ export const CourseSchema = {
       type: 'boolean',
       description: '**[READ-ONLY]** Indicates if the course is currently under review.',
       example: false,
-      readOnly: true,
-    },
-    accepts_new_enrollments: {
-      type: 'boolean',
-      description:
-        '**[READ-ONLY]** Indicates if the course is currently accepting new student enrollments.',
-      example: true,
       readOnly: true,
     },
   },
@@ -10097,13 +10097,6 @@ export const CourseAssessmentSchema = {
       example: 'instructor@sarafrika.com',
       readOnly: true,
     },
-    aggregation_strategy_display: {
-      type: 'string',
-      description:
-        '**[READ-ONLY]** Human-readable description of how line items are combined for this component.',
-      example: 'Weighted line items',
-      readOnly: true,
-    },
     assessment_category: {
       type: 'string',
       description: '**[READ-ONLY]** Category classification of the assessment type.',
@@ -10114,6 +10107,13 @@ export const CourseAssessmentSchema = {
       type: 'string',
       description: '**[READ-ONLY]** Human-readable format of the weight percentage.',
       example: '20% of final grade',
+      readOnly: true,
+    },
+    aggregation_strategy_display: {
+      type: 'string',
+      description:
+        '**[READ-ONLY]** Human-readable description of how line items are combined for this component.',
+      example: 'Weighted line items',
       readOnly: true,
     },
     is_major_assessment: {
@@ -11320,12 +11320,6 @@ export const CourseCreatorDocumentDTOSchema = {
       type: 'string',
       readOnly: true,
     },
-    has_expiry_date: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if the document has an expiry date configured.',
-      example: true,
-      readOnly: true,
-    },
     file_size_formatted: {
       type: 'string',
       description: '**[READ-ONLY]** Human-readable formatted file size.',
@@ -11344,6 +11338,12 @@ export const CourseCreatorDocumentDTOSchema = {
       type: 'boolean',
       description: '**[READ-ONLY]** Indicates if the document is pending verification.',
       example: false,
+      readOnly: true,
+    },
+    has_expiry_date: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if the document has an expiry date configured.',
+      example: true,
       readOnly: true,
     },
     is_expired: {
@@ -12888,19 +12888,19 @@ export const ClassDefinitionSchema = {
       example: '1h 30m',
       readOnly: true,
     },
-    capacity_info: {
-      type: 'string',
-      description:
-        '**[READ-ONLY]** Human-readable capacity information including waitlist availability.',
-      example: 'Max 25 participants (waitlist enabled)',
-      readOnly: true,
-    },
     duration_minutes: {
       type: 'integer',
       format: 'int64',
       description:
         '**[READ-ONLY]** Computed duration of the class in minutes based on start and end times.',
       example: 90,
+      readOnly: true,
+    },
+    capacity_info: {
+      type: 'string',
+      description:
+        '**[READ-ONLY]** Human-readable capacity information including waitlist availability.',
+      example: 'Max 25 participants (waitlist enabled)',
       readOnly: true,
     },
     is_standalone: {
@@ -19154,12 +19154,6 @@ export const EnrollmentSchema = {
       description: '**[READ-ONLY]** Minutes actually attended, when recorded.',
       readOnly: true,
     },
-    can_be_cancelled: {
-      type: 'boolean',
-      description: '**[READ-ONLY]** Indicates if the enrollment can be cancelled.',
-      example: true,
-      readOnly: true,
-    },
     did_attend: {
       type: 'boolean',
       description: '**[READ-ONLY]** Indicates if the student attended the class.',
@@ -19176,6 +19170,12 @@ export const EnrollmentSchema = {
       type: 'string',
       description: '**[READ-ONLY]** Human-readable description of the enrollment status.',
       example: 'Student is enrolled in the class',
+      readOnly: true,
+    },
+    can_be_cancelled: {
+      type: 'boolean',
+      description: '**[READ-ONLY]** Indicates if the enrollment can be cancelled.',
+      example: true,
       readOnly: true,
     },
     is_active: {
@@ -22316,6 +22316,13 @@ export const AssignmentSubmissionSchema = {
       example: 'instructor@sarafrika.com',
       readOnly: true,
     },
+    submission_status_display: {
+      type: 'string',
+      description:
+        '**[READ-ONLY]** Comprehensive status indicating submission state and availability of feedback.',
+      example: 'Graded - Instructor Feedback Available',
+      readOnly: true,
+    },
     submission_category: {
       type: 'string',
       description:
@@ -22333,13 +22340,6 @@ export const AssignmentSubmissionSchema = {
       type: 'string',
       description: '**[READ-ONLY]** Summary of files attached to this submission.',
       example: '2 files attached',
-      readOnly: true,
-    },
-    submission_status_display: {
-      type: 'string',
-      description:
-        '**[READ-ONLY]** Comprehensive status indicating submission state and availability of feedback.',
-      example: 'Graded - Instructor Feedback Available',
       readOnly: true,
     },
     is_graded: {
@@ -24681,13 +24681,13 @@ export const ApiResponsePageSessionReportSummarySchema = {
 export const PageSessionReportSummarySchema = {
   type: 'object',
   properties: {
-    totalPages: {
-      type: 'integer',
-      format: 'int32',
-    },
     totalElements: {
       type: 'integer',
       format: 'int64',
+    },
+    totalPages: {
+      type: 'integer',
+      format: 'int32',
     },
     pageable: {
       $ref: '#/components/schemas/PageableObject',
@@ -25316,13 +25316,13 @@ export const PagedDTOBookingResponseSchema = {
 export const PageSchema = {
   type: 'object',
   properties: {
-    totalPages: {
-      type: 'integer',
-      format: 'int32',
-    },
     totalElements: {
       type: 'integer',
       format: 'int64',
+    },
+    totalPages: {
+      type: 'integer',
+      format: 'int32',
     },
     pageable: {
       $ref: '#/components/schemas/PageableObject',
@@ -31144,6 +31144,154 @@ export const ApiResponseListCourseTaskSchema = {
   },
 } as const;
 
+export const ApiResponseCourseEditDiffSchema = {
+  type: 'object',
+  properties: {
+    success: {
+      type: 'boolean',
+    },
+    data: {
+      $ref: '#/components/schemas/CourseEditDiff',
+    },
+    message: {
+      type: 'string',
+    },
+    error: {},
+  },
+} as const;
+
+export const CourseEditChangeSchema = {
+  type: 'object',
+  description: 'One difference between the live course and the draft.',
+  properties: {
+    area: {
+      type: 'string',
+      description:
+        'Course, Lessons, Outcomes, Competencies, Assessment structure, Rubrics, Requirements, Prerequisites or Categories',
+      example: 'Assessment structure',
+    },
+    item: {
+      type: 'string',
+      description: 'The item within the area; empty for a field of the course itself',
+      example: 'Coursework › Recital',
+    },
+    field: {
+      type: 'string',
+      description: 'The field that changed; empty when the whole item was added or removed',
+      example: 'weight_percentage',
+    },
+    from: {
+      type: 'string',
+    },
+    to: {
+      type: 'string',
+    },
+  },
+} as const;
+
+export const CourseEditDiffSchema = {
+  type: 'object',
+  description:
+    'What a pending edit would change if approved, so an admin can review the\ndecision without comparing two full course payloads by eye.\n',
+  example: {
+    course_uuid: 'course-1234-5678-90ab-cdef12345678',
+    draft_course_uuid: 'draft-1234-5678-90ab-cdef12345678',
+    field_changes: [
+      {
+        field: 'name',
+        live_value: 'Intro to Piano',
+        draft_value: 'Introduction to Piano',
+      },
+      {
+        field: 'price',
+        live_value: '1500.00',
+        draft_value: '1800.00',
+      },
+    ],
+    lessons_added: 1,
+    lessons_removed: 0,
+    lessons_modified: 2,
+  },
+  properties: {
+    changes: {
+      type: 'array',
+      description:
+        "**[READ-ONLY]** Every difference between the live course and the draft, across course details, lessons, outcomes, competencies, assessment structure, tasks and rubrics. Items are matched by code, lesson number or title, since the draft's identifiers differ from the live course's.",
+      items: {
+        $ref: '#/components/schemas/CourseEditChange',
+      },
+      readOnly: true,
+    },
+    course_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description: '**[READ-ONLY]** The live course under review.',
+      readOnly: true,
+    },
+    draft_course_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description: '**[READ-ONLY]** Draft course holding the proposed content.',
+      readOnly: true,
+    },
+    field_changes: {
+      type: 'array',
+      description:
+        '**[READ-ONLY]** Course fields that differ between the live course and the draft.',
+      items: {
+        $ref: '#/components/schemas/CourseEditFieldChange',
+      },
+      readOnly: true,
+    },
+    lessons_added: {
+      type: 'integer',
+      format: 'int32',
+      description: '**[READ-ONLY]** Lessons the edit adds.',
+      example: 1,
+      readOnly: true,
+    },
+    lessons_removed: {
+      type: 'integer',
+      format: 'int32',
+      description: '**[READ-ONLY]** Lessons the edit removes.',
+      example: 0,
+      readOnly: true,
+    },
+    lessons_modified: {
+      type: 'integer',
+      format: 'int32',
+      description: '**[READ-ONLY]** Lessons the edit changes in place.',
+      example: 2,
+      readOnly: true,
+    },
+  },
+} as const;
+
+export const CourseEditFieldChangeSchema = {
+  type: 'object',
+  description: 'A single course field the edit would change.',
+  properties: {
+    field: {
+      type: 'string',
+      description: '**[READ-ONLY]** Field name, in snake_case as it appears on the course payload.',
+      example: 'price',
+      readOnly: true,
+    },
+    live_value: {
+      type: 'string',
+      description: '**[READ-ONLY]** Current value on the live course, rendered as text.',
+      example: '1500.00',
+      readOnly: true,
+    },
+    draft_value: {
+      type: 'string',
+      description: '**[READ-ONLY]** Proposed value on the draft, rendered as text.',
+      example: '1800.00',
+      readOnly: true,
+    },
+  },
+} as const;
+
 export const ApiResponseCourseStatsSchema = {
   type: 'object',
   properties: {
@@ -32012,12 +32160,6 @@ export const CourseAssessmentScoreSchema = {
       example: 'instructor@sarafrika.com',
       readOnly: true,
     },
-    grade_display: {
-      type: 'string',
-      description: '**[READ-ONLY]** Formatted display of the grade information.',
-      example: '87.50 / 100.00 (87.50%)',
-      readOnly: true,
-    },
     score_category: {
       type: 'string',
       description: '**[READ-ONLY]** Formatted category of the score based on performance level.',
@@ -32036,6 +32178,12 @@ export const CourseAssessmentScoreSchema = {
       description:
         '**[READ-ONLY]** Summary indicating the availability and nature of instructor feedback.',
       example: 'Detailed instructor feedback provided',
+      readOnly: true,
+    },
+    grade_display: {
+      type: 'string',
+      description: '**[READ-ONLY]** Formatted display of the grade information.',
+      example: '87.50 / 100.00 (87.50%)',
       readOnly: true,
     },
     is_passing: {
@@ -32581,6 +32729,167 @@ export const PagedDTOCourseContentSearchHitSchema = {
   },
 } as const;
 
+export const ApiResponseCourseCompetencyMatrixSchema = {
+  type: 'object',
+  properties: {
+    success: {
+      type: 'boolean',
+    },
+    data: {
+      $ref: '#/components/schemas/CourseCompetencyMatrix',
+    },
+    message: {
+      type: 'string',
+    },
+    error: {},
+  },
+} as const;
+
+export const CourseCompetencyMatrixSchema = {
+  type: 'object',
+  description:
+    'Each competency against the tasks that will give evidence for it, groupable by lesson or by task',
+  properties: {
+    course_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    lessons: {
+      type: 'array',
+      items: {
+        $ref: '#/components/schemas/CourseCompetencyMatrixLesson',
+      },
+    },
+    tasks: {
+      type: 'array',
+      description: 'Tasks in course order',
+      items: {
+        $ref: '#/components/schemas/CourseCompetencyMatrixTask',
+      },
+    },
+    competencies: {
+      type: 'array',
+      items: {
+        $ref: '#/components/schemas/CourseCompetencyMatrixCompetency',
+      },
+    },
+  },
+} as const;
+
+export const CourseCompetencyMatrixCellSchema = {
+  type: 'object',
+  properties: {
+    line_item_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    sources: {
+      type: 'array',
+      description: 'Where the evidence is read: criterion names, a rubric, or the task score',
+      items: {
+        type: 'string',
+      },
+    },
+    required: {
+      type: 'boolean',
+      description: "At least one of the task's evidence rows is a required source",
+    },
+  },
+} as const;
+
+export const CourseCompetencyMatrixCompetencySchema = {
+  type: 'object',
+  properties: {
+    uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    code: {
+      type: 'string',
+    },
+    name: {
+      type: 'string',
+    },
+    outcome_codes: {
+      type: 'array',
+      items: {
+        type: 'string',
+      },
+    },
+    attainment_threshold_percentage: {
+      type: 'number',
+    },
+    minimum_qualifying_tasks: {
+      type: 'integer',
+      format: 'int32',
+    },
+    required_for_completion: {
+      type: 'boolean',
+    },
+    final_evidence_required: {
+      type: 'boolean',
+    },
+    planned_tasks: {
+      type: 'integer',
+      format: 'int32',
+    },
+    final_evidence_mapped: {
+      type: 'boolean',
+    },
+    coverage_ok: {
+      type: 'boolean',
+    },
+    cells: {
+      type: 'array',
+      description: 'One cell per task that gives evidence for the competency',
+      items: {
+        $ref: '#/components/schemas/CourseCompetencyMatrixCell',
+      },
+    },
+  },
+} as const;
+
+export const CourseCompetencyMatrixLessonSchema = {
+  type: 'object',
+  properties: {
+    lesson_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    lesson_number: {
+      type: 'integer',
+      format: 'int32',
+    },
+    title: {
+      type: 'string',
+    },
+  },
+} as const;
+
+export const CourseCompetencyMatrixTaskSchema = {
+  type: 'object',
+  properties: {
+    line_item_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    code: {
+      type: 'string',
+      description: 'AT-nn',
+    },
+    title: {
+      type: 'string',
+    },
+    lesson_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    final_assessment: {
+      type: 'boolean',
+    },
+  },
+} as const;
+
 export const ApiResponseListCourseCategoryMappingSchema = {
   type: 'object',
   properties: {
@@ -32692,6 +33001,128 @@ export const CourseCategoryMappingSchema = {
     },
   },
   required: ['category_uuid', 'course_uuid'],
+} as const;
+
+export const ApiResponseCourseBlueprintSchema = {
+  type: 'object',
+  properties: {
+    success: {
+      type: 'boolean',
+    },
+    data: {
+      $ref: '#/components/schemas/CourseBlueprint',
+    },
+    message: {
+      type: 'string',
+    },
+    error: {},
+  },
+} as const;
+
+export const CourseBlueprintSchema = {
+  type: 'object',
+  description:
+    'The assessment blueprint: one row per task with its lesson, method, weights, requirement, evidence, instrument and validation',
+  properties: {
+    course_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    version_label: {
+      type: 'string',
+      description: 'The version these rows describe, e.g. "Draft v3" or "Published v2"',
+    },
+    weight_allocated: {
+      type: 'number',
+      description: "Sum of the active components' weights",
+    },
+    tasks: {
+      type: 'integer',
+      format: 'int32',
+    },
+    evidence_links: {
+      type: 'integer',
+      format: 'int32',
+    },
+    blocking_checks: {
+      type: 'integer',
+      format: 'int32',
+    },
+    columns: {
+      type: 'array',
+      description: 'Every column, in export order',
+      items: {
+        $ref: '#/components/schemas/CourseBlueprintColumn',
+      },
+    },
+    groups: {
+      type: 'array',
+      description:
+        'Named column groups (Summary, Weights, Coverage, Evidence, Everything): the column keys each shows after Task',
+      items: {
+        $ref: '#/components/schemas/CourseBlueprintGroup',
+      },
+    },
+    rows: {
+      type: 'array',
+      items: {
+        $ref: '#/components/schemas/CourseBlueprintRow',
+      },
+    },
+  },
+} as const;
+
+export const CourseBlueprintColumnSchema = {
+  type: 'object',
+  properties: {
+    key: {
+      type: 'string',
+    },
+    label: {
+      type: 'string',
+    },
+    area: {
+      type: 'string',
+      description: 'Identity, Assessment, Grading, Evidence or Governance',
+    },
+  },
+} as const;
+
+export const CourseBlueprintGroupSchema = {
+  type: 'object',
+  properties: {
+    name: {
+      type: 'string',
+    },
+    keys: {
+      type: 'array',
+      items: {
+        type: 'string',
+      },
+    },
+  },
+} as const;
+
+export const CourseBlueprintRowSchema = {
+  type: 'object',
+  properties: {
+    line_item_uuid: {
+      type: 'string',
+      format: 'uuid',
+      description: "The task's line item; null on an attendance row",
+    },
+    ready: {
+      type: 'boolean',
+      description: 'True when the row has no validation problem',
+    },
+    cells: {
+      type: 'object',
+      additionalProperties: {
+        type: 'string',
+      },
+      description: 'Cell text by column key',
+    },
+  },
 } as const;
 
 export const ApiResponsePagedDTOCourseAssessmentSchema = {
@@ -36937,116 +37368,6 @@ export const ApiResponseListCurrencySchema = {
   },
 } as const;
 
-export const ApiResponseCourseEditDiffSchema = {
-  type: 'object',
-  properties: {
-    success: {
-      type: 'boolean',
-    },
-    data: {
-      $ref: '#/components/schemas/CourseEditDiff',
-    },
-    message: {
-      type: 'string',
-    },
-    error: {},
-  },
-} as const;
-
-export const CourseEditDiffSchema = {
-  type: 'object',
-  description:
-    'What a pending edit would change if approved, so an admin can review the\ndecision without comparing two full course payloads by eye.\n',
-  example: {
-    course_uuid: 'course-1234-5678-90ab-cdef12345678',
-    draft_course_uuid: 'draft-1234-5678-90ab-cdef12345678',
-    field_changes: [
-      {
-        field: 'name',
-        live_value: 'Intro to Piano',
-        draft_value: 'Introduction to Piano',
-      },
-      {
-        field: 'price',
-        live_value: '1500.00',
-        draft_value: '1800.00',
-      },
-    ],
-    lessons_added: 1,
-    lessons_removed: 0,
-    lessons_modified: 2,
-  },
-  properties: {
-    course_uuid: {
-      type: 'string',
-      format: 'uuid',
-      description: '**[READ-ONLY]** The live course under review.',
-      readOnly: true,
-    },
-    draft_course_uuid: {
-      type: 'string',
-      format: 'uuid',
-      description: '**[READ-ONLY]** Draft course holding the proposed content.',
-      readOnly: true,
-    },
-    field_changes: {
-      type: 'array',
-      description:
-        '**[READ-ONLY]** Course fields that differ between the live course and the draft.',
-      items: {
-        $ref: '#/components/schemas/CourseEditFieldChange',
-      },
-      readOnly: true,
-    },
-    lessons_added: {
-      type: 'integer',
-      format: 'int32',
-      description: '**[READ-ONLY]** Lessons the edit adds.',
-      example: 1,
-      readOnly: true,
-    },
-    lessons_removed: {
-      type: 'integer',
-      format: 'int32',
-      description: '**[READ-ONLY]** Lessons the edit removes.',
-      example: 0,
-      readOnly: true,
-    },
-    lessons_modified: {
-      type: 'integer',
-      format: 'int32',
-      description: '**[READ-ONLY]** Lessons the edit changes in place.',
-      example: 2,
-      readOnly: true,
-    },
-  },
-} as const;
-
-export const CourseEditFieldChangeSchema = {
-  type: 'object',
-  description: 'A single course field the edit would change.',
-  properties: {
-    field: {
-      type: 'string',
-      description: '**[READ-ONLY]** Field name, in snake_case as it appears on the course payload.',
-      example: 'price',
-      readOnly: true,
-    },
-    live_value: {
-      type: 'string',
-      description: '**[READ-ONLY]** Current value on the live course, rendered as text.',
-      example: '1500.00',
-      readOnly: true,
-    },
-    draft_value: {
-      type: 'string',
-      description: '**[READ-ONLY]** Proposed value on the draft, rendered as text.',
-      example: '1800.00',
-      readOnly: true,
-    },
-  },
-} as const;
-
 export const ApiResponsePagedDTOCoursePendingEditSchema = {
   type: 'object',
   properties: {
@@ -38972,17 +39293,17 @@ export const StudentWritableSchema = {
       minItems: 0,
       writeOnly: true,
     },
-    primaryGuardianContact: {
-      type: 'string',
-    },
-    secondaryGuardianContact: {
-      type: 'string',
-    },
     allGuardianContacts: {
       type: 'array',
       items: {
         type: 'string',
       },
+    },
+    primaryGuardianContact: {
+      type: 'string',
+    },
+    secondaryGuardianContact: {
+      type: 'string',
     },
   },
   required: ['user_uuid'],
@@ -50625,6 +50946,47 @@ export const CourseTrainerSummaryWritableSchema = {
   },
 } as const;
 
+export const ApiResponseCourseEditDiffWritableSchema = {
+  type: 'object',
+  properties: {
+    success: {
+      type: 'boolean',
+    },
+    data: {
+      $ref: '#/components/schemas/CourseEditDiffWritable',
+    },
+    message: {
+      type: 'string',
+    },
+    error: {},
+  },
+} as const;
+
+export const CourseEditDiffWritableSchema = {
+  type: 'object',
+  description:
+    'What a pending edit would change if approved, so an admin can review the\ndecision without comparing two full course payloads by eye.\n',
+  example: {
+    course_uuid: 'course-1234-5678-90ab-cdef12345678',
+    draft_course_uuid: 'draft-1234-5678-90ab-cdef12345678',
+    field_changes: [
+      {
+        field: 'name',
+        live_value: 'Intro to Piano',
+        draft_value: 'Introduction to Piano',
+      },
+      {
+        field: 'price',
+        live_value: '1500.00',
+        draft_value: '1800.00',
+      },
+    ],
+    lessons_added: 1,
+    lessons_removed: 0,
+    lessons_modified: 2,
+  },
+} as const;
+
 export const ApiResponsePagedDTOCourseRubricAssociationWritableSchema = {
   type: 'object',
   properties: {
@@ -52724,19 +53086,6 @@ export const PagedDTOContentModerationHistoryWritableSchema = {
     links: {
       $ref: '#/components/schemas/PageLinks',
     },
-  },
-} as const;
-
-export const ApiResponseCourseEditDiffWritableSchema = {
-  type: 'object',
-  properties: {
-    success: {
-      type: 'boolean',
-    },
-    message: {
-      type: 'string',
-    },
-    error: {},
   },
 } as const;
 
