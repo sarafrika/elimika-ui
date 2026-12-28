@@ -48,12 +48,13 @@ import {
   getCourseAssessmentPreviewOptions,
   getCourseAssessmentPreviewQueryKey,
   getCourseCompetencyMatrixOptions,
+  getCourseEvaluationOptions,
   getCourseLearningOutcomesOptions,
   getCourseLearningOutcomesQueryKey,
   replaceCourseLearningOutcomesMutation,
   upgradeCourseRubricMutation,
 } from '@/services/client/@tanstack/react-query.gen';
-import type { CourseCompetencyMatrix, CourseLearningOutcomes } from '@/services/client/types.gen';
+import type { CourseCompetencyMatrix, CourseEvaluation, CourseLearningOutcomes } from '@/services/client/types.gen';
 import {
   competencyKey,
   outcomeDraftProblem,
@@ -789,9 +790,6 @@ function CompetenciesStep({
                     <TableHead className='text-right'>Rubrics</TableHead>
                     <TableHead className='text-right'>Tasks</TableHead>
                     <TableHead>Coverage</TableHead>
-                    <TableHead className='w-20'>
-                      <span className='sr-only'>Open</span>
-                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -827,18 +825,6 @@ function CompetenciesStep({
                           ) : (
                             <Badge variant='outline'>{row.uuid ? '…' : 'Unsaved'}</Badge>
                           )}
-                        </TableCell>
-                        <TableCell className='text-right'>
-                          <Button
-                            type='button'
-                            variant='link'
-                            size='sm'
-                            className='h-auto p-0'
-                            aria-label={`Open ${row.name}`}
-                            onClick={() => setSelectedKey(row.key)}
-                          >
-                            Open
-                          </Button>
                         </TableCell>
                       </TableRow>
                     );
@@ -943,6 +929,15 @@ function CompetencyDetail({
           </Button>
         </CardHeader>
       <CardContent>
+        {competency.uuid && courseUuid && (
+          <CompetencyFigures
+            courseUuid={courseUuid}
+            competencyUuid={competency.uuid}
+            rubricUuids={competency.rubrics.map(rubric => rubric.uuid)}
+            planned={coverage?.planned}
+            minimumTasks={rules.minimumTasks}
+          />
+        )}
         <Tabs defaultValue='criteria'>
           <TabsList className='flex-wrap'>
             <TabsTrigger value='criteria'>Criteria and rubrics</TabsTrigger>
@@ -1246,6 +1241,60 @@ function CompetencyDetail({
         </Tabs>
       </CardContent>
     </Card>
+  );
+}
+
+/**
+ * The prototype's figures strip above the competency tabs: how much of the rubric serves this
+ * competency, and whether enough tasks are planned. Reads the same evaluation query as the criteria
+ * section below it, so it costs no extra request.
+ */
+function CompetencyFigures({
+  courseUuid,
+  competencyUuid,
+  rubricUuids,
+  planned,
+  minimumTasks,
+}: {
+  courseUuid: string;
+  competencyUuid: string;
+  rubricUuids: string[];
+  planned?: number;
+  minimumTasks: number;
+}) {
+  const query = useQuery({
+    ...getCourseEvaluationOptions({ path: { courseUuid } }),
+    enabled: Boolean(courseUuid),
+    staleTime: STALE_TIMES.entity,
+  });
+  const api = query.data?.data as CourseEvaluation | undefined;
+  const figures = useMemo(() => {
+    const criteria = api?.criteria ?? [];
+    const own = new Set(rubricUuids);
+    const mine = (links?: { competency_uuid?: string }[]) =>
+      (links ?? []).filter(link => link.competency_uuid === competencyUuid);
+    return {
+      mapped: criteria.filter(criterion => mine(criterion.links).length > 0).length,
+      inRubrics: criteria.filter(criterion => criterion.rubric_uuid && own.has(criterion.rubric_uuid)).length,
+      defaults: criteria.reduce((sum, criterion) => sum + mine(criterion.links).length, 0),
+    };
+  }, [api, competencyUuid, rubricUuids]);
+  if (query.isError || api === undefined) return null;
+  const items: [number | string, string][] = [
+    [figures.mapped, figures.mapped === 1 ? 'mapped criterion' : 'mapped criteria'],
+    [figures.inRubrics, `${figures.inRubrics === 1 ? 'criterion' : 'criteria'} in its ${rubricUuids.length === 1 ? 'rubric' : 'rubrics'}`],
+    [planned ?? '–', `planned tasks (minimum ${minimumTasks})`],
+    [figures.defaults, figures.defaults === 1 ? 'reusable default' : 'reusable defaults'],
+  ];
+  return (
+    <div className='mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4'>
+      {items.map(([value, label]) => (
+        <div key={label} className='rounded-md border px-3 py-2'>
+          <p className='text-lg font-semibold'>{value}</p>
+          <p className='text-muted-foreground text-xs'>{label}</p>
+        </div>
+      ))}
+    </div>
   );
 }
 
