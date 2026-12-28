@@ -23,6 +23,7 @@ import {
   getCourseEvaluationQueryKey,
   getCourseLearningOutcomesQueryKey,
   replaceCriterionCompetencyLinksMutation,
+  updateScoringLevelMutation,
 } from '@/services/client/@tanstack/react-query.gen';
 import { type EvaluationCriterion, type EvaluationRubric, useCourseEvaluation } from './course-evaluation-section';
 
@@ -311,16 +312,22 @@ function AddCriterionDialog({
   const [weight, setWeight] = useState(String(remaining));
   const [minimum, setMinimum] = useState('none');
   const [descriptors, setDescriptors] = useState<Record<string, string>>({});
+  const [labels, setLabels] = useState<Record<string, string>>(() =>
+    Object.fromEntries(rubric.levels.map(level => [level.uuid, level.name]))
+  );
   const [evidenceWeight, setEvidenceWeight] = useState('1');
   const [sourceMinimum, setSourceMinimum] = useState('');
   const [required, setRequired] = useState(false);
   const add = useMutation(addCompetencyCriterionMutation());
+  const renameLevel = useMutation(updateScoringLevelMutation());
   const weightOk = weight.trim() === '' || (Number(weight) >= 0 && Number(weight) <= 100);
   const sourceOk = sourceMinimum.trim() === '' || (Number(sourceMinimum) >= 0 && Number(sourceMinimum) <= 100);
   const problem =
     name.trim() === ''
       ? 'Name the criterion: one thing you can observe.'
-      : !weightOk
+      : !rubric.locked && rubric.levels.some(level => (labels[level.uuid] ?? '').trim() === '')
+        ? 'Every rating needs a label.'
+        : !weightOk
         ? 'The grading weight must be between 0 and 100.'
         : !(Number(evidenceWeight) > 0)
           ? 'The evidence weight must be positive.'
@@ -331,6 +338,26 @@ function AddCriterionDialog({
   const submit = async () => {
     if (problem) return;
     try {
+      // The labels are the rubric's rating scale; a locked rubric keeps them (the backend would refuse).
+      if (!rubric.locked) {
+        for (const level of rubric.levels) {
+          const label = (labels[level.uuid] ?? '').trim();
+          if (!label || label === level.name) continue;
+          const renamed = await renameLevel.mutateAsync({
+            path: { rubricUuid: rubric.uuid, levelUuid: level.uuid },
+            body: {
+              rubric_uuid: rubric.uuid,
+              name: label,
+              points: level.points ?? 0,
+              level_order: level.levelOrder,
+              is_passing: level.passing,
+            },
+          });
+          if (renamed.error || renamed.success === false) {
+            throw new Error(getErrorMessage(renamed, `Could not rename the "${level.name}" rating.`));
+          }
+        }
+      }
       const response = await add.mutateAsync({
         path: { courseUuid, competencyUuid },
         body: {
@@ -378,19 +405,39 @@ function AddCriterionDialog({
           <fieldset className='space-y-2'>
             <legend className='text-sm font-medium'>Ratings: what you would see</legend>
             {[...rubric.levels].reverse().map(level => (
-              <div key={level.uuid} className='grid grid-cols-[7rem_minmax(0,1fr)] items-start gap-2'>
-                <span className='pt-2 text-xs'>
-                  <b>{level.levelOrder}</b> · {level.name}
-                  {level.points != null ? ` (${level.points})` : ''}
-                </span>
+              <div key={level.uuid} className='grid grid-cols-[9rem_minmax(0,1fr)] items-start gap-2'>
+                {rubric.locked ? (
+                  <span className='pt-2 text-xs'>
+                    <b>{level.levelOrder}</b> · {level.name}
+                    {level.points != null ? ` (${level.points})` : ''}
+                  </span>
+                ) : (
+                  <div className='space-y-0.5'>
+                    <Input
+                      aria-label={`Label for the ${level.points != null ? `${level.points}-point` : `#${level.levelOrder}`} rating`}
+                      maxLength={100}
+                      value={labels[level.uuid] ?? ''}
+                      aria-invalid={(labels[level.uuid] ?? '').trim() === ''}
+                      onChange={event => setLabels(current => ({ ...current, [level.uuid]: event.target.value }))}
+                    />
+                    <p className='text-muted-foreground text-right text-[11px]'>
+                      {level.points != null ? `${level.points} pts` : `#${level.levelOrder}`}
+                    </p>
+                  </div>
+                )}
                 <Textarea
                   rows={2}
-                  aria-label={`Description for ${level.name}`}
+                  aria-label={`Description for ${labels[level.uuid] || level.name}`}
                   value={descriptors[level.uuid] ?? ''}
                   onChange={event => setDescriptors(current => ({ ...current, [level.uuid]: event.target.value }))}
                 />
               </div>
             ))}
+            {!rubric.locked && (
+              <p className='text-muted-foreground text-xs'>
+                The labels are the rubric&apos;s rating scale, so a change shows on every criterion in {rubric.title}.
+              </p>
+            )}
           </fieldset>
           <div className='grid gap-3 sm:grid-cols-2'>
             <div className='space-y-1.5'>
