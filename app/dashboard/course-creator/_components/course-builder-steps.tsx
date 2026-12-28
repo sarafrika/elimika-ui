@@ -32,17 +32,12 @@ export const COURSE_BUILDER_STEPS = [
     title: 'Assessment Policy',
     description: 'Grading, attendance, retakes, verification and the certificate; try it out',
   },
-  {
-    key: 'preview',
-    title: 'Preview & Validate',
-    description: 'Check the configuration and simulate a learner',
-  },
   { key: 'branding', title: 'Branding', description: 'Thumbnail, banner and intro video' },
   { key: 'pricing', title: 'Pricing', description: 'Fees and revenue shares' },
   {
     key: 'publish',
     title: 'Review & Submit',
-    description: 'Readiness, blocking checks and notes; submit to a moderator',
+    description: 'Readiness, checks, preview and simulator; submit to a moderator',
   },
 ] as const;
 

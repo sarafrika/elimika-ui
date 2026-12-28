@@ -23,6 +23,7 @@ import {
   submitCourseForReviewMutation,
 } from '@/services/client/@tanstack/react-query.gen';
 import type { CourseAssessmentPreviewIssue, CourseEditDiff, CourseSubmission } from '@/services/client/types.gen';
+import { CourseAssessmentPreviewPanel } from './course-assessment-preview';
 import { CourseBlueprintPane, CourseCompetencyMatrixPane } from './course-blueprint-panes';
 import type { CourseBuilderStepKey } from './course-builder-steps';
 
@@ -69,8 +70,9 @@ const when = (value: Date | string | null | undefined) => {
 };
 
 /**
- * Step 12 of the builder as in the studio, with its three tabs: Review and submit, the assessment
- * blueprint and the competency matrix. A live course's edit sits on a draft, so the blueprint and the
+ * The builder's last step as in the studio: Review and submit, with the preview and validation
+ * (its own step until the client folded it in here, 28 Dec), the assessment blueprint and the
+ * competency matrix as tabs. A live course's edit sits on a draft, so the blueprint and the
  * matrix read the draft while one is open, and the review tab lists what the edit changes.
  */
 export function CourseSubmissionStep({
@@ -101,11 +103,23 @@ export function CourseSubmissionStep({
     <Tabs value={tab} onValueChange={setTab} className='space-y-4'>
       <TabsList className='flex-wrap'>
         <TabsTrigger value='review'>Review and submit</TabsTrigger>
+        <TabsTrigger value='preview'>Preview and validate</TabsTrigger>
         <TabsTrigger value='blueprint'>Assessment blueprint</TabsTrigger>
         <TabsTrigger value='matrix'>Competency matrix</TabsTrigger>
       </TabsList>
       <TabsContent value='review'>
         <ReviewPane courseUuid={courseUuid} diff={diff} onGoToStep={onGoToStep} onUnpublish={onUnpublish} unpublishing={unpublishing} />
+      </TabsContent>
+      <TabsContent value='preview'>
+        {tab === 'preview' && (
+          <div className='space-y-3'>
+            <p className='text-muted-foreground text-sm'>
+              The assessment read back as one piece with its problems, the competency coverage, and a simulator that runs an
+              imagined learner through the structure, the policy and the competency rules.
+            </p>
+            <CourseAssessmentPreviewPanel courseUuid={readUuid} />
+          </div>
+        )}
       </TabsContent>
       <TabsContent value='blueprint'>
         {tab === 'blueprint' && <CourseBlueprintPane courseUuid={readUuid} filePrefix={filePrefix} />}
