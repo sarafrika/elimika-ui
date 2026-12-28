@@ -37,7 +37,7 @@ export const COURSE_BUILDER_STEPS = [
   {
     key: 'publish',
     title: 'Review & Submit',
-    description: 'Readiness, checks, preview and simulator; submit to a moderator',
+    description: 'Readiness, checks and a simulator; submit to a moderator',
   },
 ] as const;
 
