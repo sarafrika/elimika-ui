@@ -986,11 +986,16 @@ export const CourseAssessmentStructure = ({
                           {a.description && (
                             <p className='text-muted-foreground mt-1 text-xs'>{a.description}</p>
                           )}
+                          <p className='text-muted-foreground mt-1 text-xs'>
+                            {a.per_lesson ? 'Graded per lesson' : 'Graded once for the course'}
+                          </p>
                         </td>
                         <td className='px-3 py-4 font-medium'>{a.weight_percentage}%</td>
                         <td className='px-3 py-4 text-xs'>
                           {a.pass_mark_percentage != null ? `${a.pass_mark_percentage}%` : <span className='text-muted-foreground'>Course</span>}
-                          {a.must_pass && <p className='mt-1 font-medium'>Must pass</p>}
+                          <p className={a.must_pass ? 'mt-1 font-medium' : 'text-muted-foreground mt-1'}>
+                            must pass: {a.must_pass ? 'Yes' : 'No'}
+                          </p>
                         </td>
                         <td className='min-w-56 px-3 py-4'>
                           <p className='text-muted-foreground mb-1 text-xs'>{METHOD_LABELS[a.aggregation_strategy ?? 'points_sum'] ?? 'Points sum'}</p>
