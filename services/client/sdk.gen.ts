@@ -1410,6 +1410,12 @@ import type {
   ExperienceData,
   ExperienceErrors,
   ExperienceResponses,
+  ExportCourseBlueprintData,
+  ExportCourseBlueprintErrors,
+  ExportCourseBlueprintResponses,
+  ExportCourseCompetencyMatrixData,
+  ExportCourseCompetencyMatrixErrors,
+  ExportCourseCompetencyMatrixResponses,
   ExportOrganisationWalletTransactionsData,
   ExportOrganisationWalletTransactionsErrors,
   ExportOrganisationWalletTransactionsResponses,
@@ -1629,6 +1635,9 @@ import type {
   GetCourseAssessmentsData,
   GetCourseAssessmentsErrors,
   GetCourseAssessmentsResponses,
+  GetCourseBlueprintData,
+  GetCourseBlueprintErrors,
+  GetCourseBlueprintResponses,
   GetCourseByUuidData,
   GetCourseByUuidErrors,
   GetCourseByUuidResponses,
@@ -1638,6 +1647,9 @@ import type {
   GetCourseCertificatesData,
   GetCourseCertificatesErrors,
   GetCourseCertificatesResponses,
+  GetCourseCompetencyMatrixData,
+  GetCourseCompetencyMatrixErrors,
+  GetCourseCompetencyMatrixResponses,
   GetCourseCompletionRateData,
   GetCourseCompletionRateErrors,
   GetCourseCompletionRateResponses,
@@ -1686,6 +1698,9 @@ import type {
   GetCourseCreatorSkillsData,
   GetCourseCreatorSkillsErrors,
   GetCourseCreatorSkillsResponses,
+  GetCourseEditChangesData,
+  GetCourseEditChangesErrors,
+  GetCourseEditChangesResponses,
   GetCourseEditDiffData,
   GetCourseEditDiffErrors,
   GetCourseEditDiffResponses,
@@ -20439,6 +20454,27 @@ export const getCourseTrainers = <ThrowOnError extends boolean = false>(
   );
 
 /**
+ * Read what a live course's open edit changes
+ *
+ * The same comparison a moderator sees: changed course fields, lessons added, removed and changed, and every difference in outcomes, competencies, assessment structure, tasks and rubrics. Accepts the live course or its draft. With no open edit the lists are empty. For the course's owner, a moderator or a platform admin.
+ */
+export const getCourseEditChanges = <ThrowOnError extends boolean = false>(
+  options: Options<GetCourseEditChangesData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    GetCourseEditChangesResponses,
+    GetCourseEditChangesErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/submission/changes',
+    ...options,
+  });
+
+/**
  * Get course statistics scoped to the caller
  *
  * Returns up to three blocks, and omits any the caller has not earned.
@@ -20842,6 +20878,48 @@ export const getCourseCompletionRate = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Read a course's competency matrix
+ *
+ * Planned coverage, not learner results: each competency with the tasks that will give evidence for it, the sources read on each task and whether one is required, plus the lessons and tasks to lay the matrix out by lesson or by task.
+ */
+export const getCourseCompetencyMatrix = <ThrowOnError extends boolean = false>(
+  options: Options<GetCourseCompetencyMatrixData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    GetCourseCompetencyMatrixResponses,
+    GetCourseCompetencyMatrixErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/competency-matrix',
+    ...options,
+  });
+
+/**
+ * Export a course's competency matrix as CSV
+ *
+ * One row per evidence link (or one per competency with none): outcome codes, competency, lesson, task, source, relative evidence weight, required source, source minimum and its basis, threshold, minimum tasks, final evidence, completion gate and coverage.
+ */
+export const exportCourseCompetencyMatrix = <ThrowOnError extends boolean = false>(
+  options: Options<ExportCourseCompetencyMatrixData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    ExportCourseCompetencyMatrixResponses,
+    ExportCourseCompetencyMatrixErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/competency-matrix/csv',
+    ...options,
+  });
+
+/**
  * Remove all categories from course
  *
  * Removes all category associations from a course.
@@ -20881,6 +20959,48 @@ export const getCourseCategories = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
     ],
     url: '/api/v1/courses/{courseUuid}/categories',
+    ...options,
+  });
+
+/**
+ * Read a course's assessment blueprint
+ *
+ * One row per task, and one per attendance component: lesson, method, classification, submission, session, deadline, component and its weight, the task's share, its course percentage, the requirement, outcomes, competencies, evidence sources and weights, instrument version, reassessment, policy version and validation. `columns` lists every column in export order and `groups` names the usual subsets. Reads the course given, so pass a live course's draft to see the edit in progress.
+ */
+export const getCourseBlueprint = <ThrowOnError extends boolean = false>(
+  options: Options<GetCourseBlueprintData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    GetCourseBlueprintResponses,
+    GetCourseBlueprintErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/blueprint',
+    ...options,
+  });
+
+/**
+ * Export a course's assessment blueprint as CSV
+ *
+ * Every blueprint column, one row per task, UTF-8 with a byte-order mark so spreadsheets read it as such.
+ */
+export const exportCourseBlueprint = <ThrowOnError extends boolean = false>(
+  options: Options<ExportCourseBlueprintData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    ExportCourseBlueprintResponses,
+    ExportCourseBlueprintErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/blueprint/csv',
     ...options,
   });
 
