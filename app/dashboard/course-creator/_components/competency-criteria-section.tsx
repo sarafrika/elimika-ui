@@ -433,7 +433,12 @@ function AddCriterionDialog({
                 />
               </div>
             ))}
-            {!rubric.locked && (
+            {rubric.locked ? (
+              <p className='text-muted-foreground text-xs'>
+                The rating labels are frozen with this rubric version: graded work or a published course marks against it.
+                To change them, create a new version in the Rubrics library and upgrade the course to it.
+              </p>
+            ) : (
               <p className='text-muted-foreground text-xs'>
                 The labels are the rubric&apos;s rating scale, so a change shows on every criterion in {rubric.title}.
               </p>
