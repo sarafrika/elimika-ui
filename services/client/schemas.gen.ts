@@ -8850,6 +8850,251 @@ export const ApiResponseLessonPracticeActivitySchema = {
   },
 } as const;
 
+export const LessonPlanRequestSchema = {
+  type: 'object',
+  properties: {
+    planned_competency_uuids: {
+      type: 'array',
+      description: 'Competencies of the course the lesson teaches',
+      items: {
+        type: 'string',
+        format: 'uuid',
+      },
+    },
+    extra_outcome_uuids: {
+      type: 'array',
+      description: 'Outcomes taught beyond those the planned competencies serve',
+      items: {
+        type: 'string',
+        format: 'uuid',
+      },
+    },
+    outcome_rationale: {
+      type: 'string',
+      description: 'Why the lesson plans outcomes beyond its competencies',
+      maxLength: 1000,
+      minLength: 0,
+    },
+    assessment_exempt: {
+      type: 'boolean',
+      description: 'The lesson is deliberately not assessed',
+    },
+    exemption_reason: {
+      type: 'string',
+      description: 'Why the lesson is not assessed; required when it is not',
+      maxLength: 500,
+      minLength: 0,
+    },
+  },
+} as const;
+
+export const ApiResponseCourseLessonPlanSchema = {
+  type: 'object',
+  properties: {
+    success: {
+      type: 'boolean',
+    },
+    data: {
+      $ref: '#/components/schemas/CourseLessonPlan',
+    },
+    message: {
+      type: 'string',
+    },
+    error: {},
+  },
+} as const;
+
+export const CourseLessonPlanSchema = {
+  type: 'object',
+  description:
+    "Each lesson's planned competencies and outcomes, set beside the competencies its tasks assess",
+  properties: {
+    course_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    lessons: {
+      type: 'array',
+      items: {
+        $ref: '#/components/schemas/CourseLessonPlanLesson',
+      },
+    },
+    competencies: {
+      type: 'array',
+      description:
+        "Every competency of the course, for choosing a lesson's plan; uuids are those this plan is read from",
+      items: {
+        $ref: '#/components/schemas/CourseLessonPlanCompetencyOption',
+      },
+    },
+    outcomes: {
+      type: 'array',
+      description: 'Every outcome of the course',
+      items: {
+        $ref: '#/components/schemas/CourseLessonPlanOutcome',
+      },
+    },
+    planned_lessons: {
+      type: 'integer',
+      format: 'int32',
+      description: 'Lessons that plan at least one competency',
+    },
+    not_assessed_yet: {
+      type: 'integer',
+      format: 'int32',
+      description:
+        'Planned competencies, across all lessons, that no task in the lesson assesses yet',
+    },
+    lessons_without_tasks: {
+      type: 'integer',
+      format: 'int32',
+      description: 'Lessons with no task that are not marked as deliberately unassessed',
+    },
+  },
+} as const;
+
+export const CourseLessonPlanCompetencySchema = {
+  type: 'object',
+  properties: {
+    uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    code: {
+      type: 'string',
+    },
+    name: {
+      type: 'string',
+    },
+    assessed: {
+      type: 'boolean',
+    },
+  },
+} as const;
+
+export const CourseLessonPlanCompetencyOptionSchema = {
+  type: 'object',
+  properties: {
+    uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    code: {
+      type: 'string',
+    },
+    name: {
+      type: 'string',
+    },
+    outcome_uuids: {
+      type: 'array',
+      items: {
+        type: 'string',
+        format: 'uuid',
+      },
+    },
+  },
+} as const;
+
+export const CourseLessonPlanLessonSchema = {
+  type: 'object',
+  properties: {
+    lesson_uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    lesson_number: {
+      type: 'integer',
+      format: 'int32',
+    },
+    title: {
+      type: 'string',
+    },
+    content_count: {
+      type: 'integer',
+      format: 'int32',
+      description: 'Learn pages',
+    },
+    practice_count: {
+      type: 'integer',
+      format: 'int32',
+      description: 'Practice activities',
+    },
+    task_count: {
+      type: 'integer',
+      format: 'int32',
+      description: 'Graded tasks in the lesson',
+    },
+    planned_competencies: {
+      type: 'array',
+      description:
+        'Competencies the lesson teaches, each saying whether a task in the lesson assesses it',
+      items: {
+        $ref: '#/components/schemas/CourseLessonPlanCompetency',
+      },
+    },
+    competency_outcomes: {
+      type: 'array',
+      description: 'Outcomes the planned competencies serve',
+      items: {
+        $ref: '#/components/schemas/CourseLessonPlanOutcome',
+      },
+    },
+    extra_outcomes: {
+      type: 'array',
+      description: 'Outcomes taught beyond the planned competencies',
+      items: {
+        $ref: '#/components/schemas/CourseLessonPlanOutcome',
+      },
+    },
+    outcome_rationale: {
+      type: 'string',
+    },
+    assessment_exempt: {
+      type: 'boolean',
+    },
+    exemption_reason: {
+      type: 'string',
+    },
+    assessed_competencies: {
+      type: 'array',
+      description: "Competencies the lesson's tasks give evidence for",
+      items: {
+        $ref: '#/components/schemas/CourseLessonPlanCompetency',
+      },
+    },
+    not_assessed_yet: {
+      type: 'array',
+      description: 'Planned competencies no task in the lesson assesses yet',
+      items: {
+        $ref: '#/components/schemas/CourseLessonPlanCompetency',
+      },
+    },
+    assessed_not_planned: {
+      type: 'array',
+      description: "Competencies the lesson's tasks assess that the lesson does not plan",
+      items: {
+        $ref: '#/components/schemas/CourseLessonPlanCompetency',
+      },
+    },
+  },
+} as const;
+
+export const CourseLessonPlanOutcomeSchema = {
+  type: 'object',
+  properties: {
+    uuid: {
+      type: 'string',
+      format: 'uuid',
+    },
+    code: {
+      type: 'string',
+    },
+    description: {
+      type: 'string',
+    },
+  },
+} as const;
+
 export const LessonContentSchema = {
   type: 'object',
   description: 'Individual content item within a lesson supporting various media types',
@@ -19716,6 +19961,29 @@ export const ApiResponseCourseReviewSchema = {
     },
     error: {},
   },
+} as const;
+
+export const LessonPlanLinkRequestSchema = {
+  type: 'object',
+  properties: {
+    lesson_uuids: {
+      type: 'array',
+      items: {
+        type: 'string',
+        format: 'uuid',
+      },
+      minItems: 1,
+    },
+    competency_uuids: {
+      type: 'array',
+      items: {
+        type: 'string',
+        format: 'uuid',
+      },
+      minItems: 1,
+    },
+  },
+  required: ['competency_uuids', 'lesson_uuids'],
 } as const;
 
 export const CourseEnrollmentFeedbackSchema = {

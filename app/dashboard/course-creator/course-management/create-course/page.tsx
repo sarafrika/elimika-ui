@@ -64,6 +64,7 @@ import { CourseGradeBandsForm } from '../../_components/course-grade-bands-form'
 // import { CourseEvaluationSection } from '../../_components/course-evaluation-section';
 import CourseGradingSection from '../../_components/course-grading-section';
 import { CoursePricingForm } from '../../_components/course-pricing-form';
+import { CourseLessonPlanTab } from '../../_components/course-lesson-plan-tab';
 import { CourseSubmissionStep } from '../../_components/course-submission-step';
 import { CourseTasksStep } from '../../_components/course-tasks-step';
 import CriteriaCreationForm from '../../_components/criteria-creation-form';
@@ -248,6 +249,7 @@ export default function CreateCoursePage() {
     const [activeRequirementProvider, setActiveRequirementProvider] =
         useState<Provider | null>(null);
     const [selectedPracticeLessonId, setSelectedPracticeLessonId] = useState<string>('');
+    const [lessonTab, setLessonTab] = useState<string>('learn');
     const [assessmentSheetOpen, setAssessmentSheetOpen] = useState(false);
     const [inlineAssessmentOpen, setInlineAssessmentOpen] = useState(false);
     const [assessmentFormVersion, setAssessmentFormVersion] = useState(0);
@@ -872,6 +874,13 @@ export default function CreateCoursePage() {
                                     description='Lesson creation becomes available once the course has been saved.'
                                 >
                                     <Card className='p-6 space-y-6'>
+                                        <Tabs value={lessonTab} onValueChange={setLessonTab} className='space-y-4'>
+                                            <TabsList>
+                                                <TabsTrigger value='learn'>Learn</TabsTrigger>
+                                                <TabsTrigger value='practice'>Practice</TabsTrigger>
+                                                <TabsTrigger value='plan'>Lesson plan</TabsTrigger>
+                                            </TabsList>
+                                            <TabsContent value='learn'>
                                         <LessonContentStack
                                             courseId={resolvedCourseId}
                                             lessons={lessonsWithUuid}
@@ -883,8 +892,10 @@ export default function CreateCoursePage() {
                                                 lessonContentQueries.forEach(query => void query.refetch());
                                             }}
                                         />
+                                            </TabsContent>
+                                            <TabsContent value='practice'>
                                         {lessonsWithUuid.length > 0 && (
-                                            <div className='space-y-6 border-t pt-6'>
+                                            <div className='space-y-6'>
                                         <div>
                                             <p className='text-[15px] font-semibold'>Class Practice Activities</p>
                                             <p className='text-muted-foreground text-xs'>
@@ -929,6 +940,19 @@ export default function CreateCoursePage() {
                                         </div>
                                             </div>
                                         )}
+                                                {lessonsWithUuid.length === 0 && (
+                                                    <p className='text-muted-foreground text-sm'>Add a lesson in the Learn tab first.</p>
+                                                )}
+                                            </TabsContent>
+                                            <TabsContent value='plan'>
+                                                {resolvedCourseId && (
+                                                    <CourseLessonPlanTab
+                                                        courseUuid={resolvedCourseId}
+                                                        onGoToTasks={() => navigateToStep(COURSE_TABS.indexOf('tasks'))}
+                                                    />
+                                                )}
+                                            </TabsContent>
+                                        </Tabs>
                                         <StepNav
                                             previousLabel='Previous step'
                                             nextLabel='Next step'

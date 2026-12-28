@@ -1706,6 +1706,9 @@ import type {
   GetCourseLearningOutcomesResponses,
   GetCourseLessonData,
   GetCourseLessonErrors,
+  GetCourseLessonPlanData,
+  GetCourseLessonPlanErrors,
+  GetCourseLessonPlanResponses,
   GetCourseLessonResponses,
   GetCourseLessonsData,
   GetCourseLessonsErrors,
@@ -2361,6 +2364,9 @@ import type {
   JoinWaitlistData,
   JoinWaitlistErrors,
   JoinWaitlistResponses,
+  LinkLessonPlanCompetenciesData,
+  LinkLessonPlanCompetenciesErrors,
+  LinkLessonPlanCompetenciesResponses,
   ListAchievementsData,
   ListAchievementsErrors,
   ListAchievementsResponses,
@@ -3241,6 +3247,9 @@ import type {
   UpdateLessonContentData,
   UpdateLessonContentErrors,
   UpdateLessonContentResponses,
+  UpdateLessonPlanData,
+  UpdateLessonPlanErrors,
+  UpdateLessonPlanResponses,
   UpdateLineItemData,
   UpdateLineItemErrors,
   UpdateLineItemResponses,
@@ -6423,6 +6432,27 @@ export const updatePracticeActivity = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
     ],
     url: '/api/v1/courses/{courseUuid}/lessons/{lessonUuid}/practice-activities/{activityUuid}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Set one lesson's plan
+ *
+ * Replaces the lesson's planned competencies and extra outcomes (outcomes the competencies already serve are dropped from the extras), the rationale for the extras, and whether the lesson is deliberately not assessed, with the reason that then requires. Course owner only; on a live, approved course the change lands on its draft.
+ */
+export const updateLessonPlan = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateLessonPlanData, ThrowOnError>
+) =>
+  (options.client ?? client).put<UpdateLessonPlanResponses, UpdateLessonPlanErrors, ThrowOnError>({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/lessons/{lessonUuid}/plan',
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -13190,6 +13220,31 @@ export const reorderLessonContent = <ThrowOnError extends boolean = false>(
       { scheme: 'bearer', type: 'http' },
     ],
     url: '/api/v1/courses/{courseUuid}/lessons/{lessonUuid}/content/reorder',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Add competencies to several lessons' plans
+ *
+ * Adds each competency to each lesson's plan; nothing already planned is removed. Course owner only; on a live, approved course the change lands on its draft.
+ */
+export const linkLessonPlanCompetencies = <ThrowOnError extends boolean = false>(
+  options: Options<LinkLessonPlanCompetenciesData, ThrowOnError>
+) =>
+  (options.client ?? client).post<
+    LinkLessonPlanCompetenciesResponses,
+    LinkLessonPlanCompetenciesErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/lesson-plan/link',
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -20545,6 +20600,27 @@ export const getCourseOpenClasses = <ThrowOnError extends boolean = false>(
   >({
     responseTransformer: getCourseOpenClassesResponseTransformer,
     url: '/api/v1/courses/{courseUuid}/open-classes',
+    ...options,
+  });
+
+/**
+ * Read a course's lesson plans
+ *
+ * Each lesson with its learn pages, practice activities and tasks; the competencies it plans, each saying whether a task in the lesson assesses it; the outcomes those competencies serve and any taught beyond them with the rationale; whether it is deliberately not assessed and why; and the competencies its tasks assess that it does not plan. Readable by anyone who can read the course's content, and by moderators.
+ */
+export const getCourseLessonPlan = <ThrowOnError extends boolean = false>(
+  options: Options<GetCourseLessonPlanData, ThrowOnError>
+) =>
+  (options.client ?? client).get<
+    GetCourseLessonPlanResponses,
+    GetCourseLessonPlanErrors,
+    ThrowOnError
+  >({
+    security: [
+      { scheme: 'bearer', type: 'http' },
+      { scheme: 'bearer', type: 'http' },
+    ],
+    url: '/api/v1/courses/{courseUuid}/lesson-plan',
     ...options,
   });
 

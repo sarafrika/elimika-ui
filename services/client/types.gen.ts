@@ -4314,6 +4314,129 @@ export type ApiResponseLessonPracticeActivity = {
   error?: unknown;
 };
 
+export type LessonPlanRequest = {
+  /**
+   * Competencies of the course the lesson teaches
+   */
+  planned_competency_uuids?: Array<string>;
+  /**
+   * Outcomes taught beyond those the planned competencies serve
+   */
+  extra_outcome_uuids?: Array<string>;
+  /**
+   * Why the lesson plans outcomes beyond its competencies
+   */
+  outcome_rationale?: string;
+  /**
+   * The lesson is deliberately not assessed
+   */
+  assessment_exempt?: boolean;
+  /**
+   * Why the lesson is not assessed; required when it is not
+   */
+  exemption_reason?: string;
+};
+
+export type ApiResponseCourseLessonPlan = {
+  success?: boolean;
+  data?: CourseLessonPlan;
+  message?: string;
+  error?: unknown;
+};
+
+/**
+ * Each lesson's planned competencies and outcomes, set beside the competencies its tasks assess
+ */
+export type CourseLessonPlan = {
+  course_uuid?: string;
+  lessons?: Array<CourseLessonPlanLesson>;
+  /**
+   * Every competency of the course, for choosing a lesson's plan; uuids are those this plan is read from
+   */
+  competencies?: Array<CourseLessonPlanCompetencyOption>;
+  /**
+   * Every outcome of the course
+   */
+  outcomes?: Array<CourseLessonPlanOutcome>;
+  /**
+   * Lessons that plan at least one competency
+   */
+  planned_lessons?: number;
+  /**
+   * Planned competencies, across all lessons, that no task in the lesson assesses yet
+   */
+  not_assessed_yet?: number;
+  /**
+   * Lessons with no task that are not marked as deliberately unassessed
+   */
+  lessons_without_tasks?: number;
+};
+
+export type CourseLessonPlanCompetency = {
+  uuid?: string;
+  code?: string;
+  name?: string;
+  assessed?: boolean;
+};
+
+export type CourseLessonPlanCompetencyOption = {
+  uuid?: string;
+  code?: string;
+  name?: string;
+  outcome_uuids?: Array<string>;
+};
+
+export type CourseLessonPlanLesson = {
+  lesson_uuid?: string;
+  lesson_number?: number;
+  title?: string;
+  /**
+   * Learn pages
+   */
+  content_count?: number;
+  /**
+   * Practice activities
+   */
+  practice_count?: number;
+  /**
+   * Graded tasks in the lesson
+   */
+  task_count?: number;
+  /**
+   * Competencies the lesson teaches, each saying whether a task in the lesson assesses it
+   */
+  planned_competencies?: Array<CourseLessonPlanCompetency>;
+  /**
+   * Outcomes the planned competencies serve
+   */
+  competency_outcomes?: Array<CourseLessonPlanOutcome>;
+  /**
+   * Outcomes taught beyond the planned competencies
+   */
+  extra_outcomes?: Array<CourseLessonPlanOutcome>;
+  outcome_rationale?: string;
+  assessment_exempt?: boolean;
+  exemption_reason?: string;
+  /**
+   * Competencies the lesson's tasks give evidence for
+   */
+  assessed_competencies?: Array<CourseLessonPlanCompetency>;
+  /**
+   * Planned competencies no task in the lesson assesses yet
+   */
+  not_assessed_yet?: Array<CourseLessonPlanCompetency>;
+  /**
+   * Competencies the lesson's tasks assess that the lesson does not plan
+   */
+  assessed_not_planned?: Array<CourseLessonPlanCompetency>;
+};
+
+export type CourseLessonPlanOutcome = {
+  uuid?: string;
+  code?: string;
+  description?: string;
+};
+
 /**
  * Individual content item within a lesson supporting various media types
  */
@@ -9885,6 +10008,11 @@ export type ApiResponseCourseReview = {
   data?: CourseReview;
   message?: string;
   error?: unknown;
+};
+
+export type LessonPlanLinkRequest = {
+  lesson_uuids: Array<string>;
+  competency_uuids: Array<string>;
 };
 
 /**
@@ -32279,6 +32407,38 @@ export type UpdatePracticeActivityResponses = {
 export type UpdatePracticeActivityResponse =
   UpdatePracticeActivityResponses[keyof UpdatePracticeActivityResponses];
 
+export type UpdateLessonPlanData = {
+  body: LessonPlanRequest;
+  path: {
+    courseUuid: string;
+    lessonUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/lessons/{lessonUuid}/plan';
+};
+
+export type UpdateLessonPlanErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type UpdateLessonPlanError = UpdateLessonPlanErrors[keyof UpdateLessonPlanErrors];
+
+export type UpdateLessonPlanResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseCourseLessonPlan;
+};
+
+export type UpdateLessonPlanResponse = UpdateLessonPlanResponses[keyof UpdateLessonPlanResponses];
+
 export type DeleteLessonContentData = {
   body?: never;
   path: {
@@ -42484,6 +42644,39 @@ export type ReorderLessonContentResponses = {
 
 export type ReorderLessonContentResponse =
   ReorderLessonContentResponses[keyof ReorderLessonContentResponses];
+
+export type LinkLessonPlanCompetenciesData = {
+  body: LessonPlanLinkRequest;
+  path: {
+    courseUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/lesson-plan/link';
+};
+
+export type LinkLessonPlanCompetenciesErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type LinkLessonPlanCompetenciesError =
+  LinkLessonPlanCompetenciesErrors[keyof LinkLessonPlanCompetenciesErrors];
+
+export type LinkLessonPlanCompetenciesResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseCourseLessonPlan;
+};
+
+export type LinkLessonPlanCompetenciesResponse =
+  LinkLessonPlanCompetenciesResponses[keyof LinkLessonPlanCompetenciesResponses];
 
 export type GetEnrollmentFeedbackData = {
   body?: never;
@@ -54467,6 +54660,38 @@ export type GetCourseOpenClassesResponses = {
 
 export type GetCourseOpenClassesResponse =
   GetCourseOpenClassesResponses[keyof GetCourseOpenClassesResponses];
+
+export type GetCourseLessonPlanData = {
+  body?: never;
+  path: {
+    courseUuid: string;
+  };
+  query?: never;
+  url: '/api/v1/courses/{courseUuid}/lesson-plan';
+};
+
+export type GetCourseLessonPlanErrors = {
+  /**
+   * Not Found
+   */
+  404: ResponseDtoVoid;
+  /**
+   * Internal Server Error
+   */
+  500: ResponseDtoVoid;
+};
+
+export type GetCourseLessonPlanError = GetCourseLessonPlanErrors[keyof GetCourseLessonPlanErrors];
+
+export type GetCourseLessonPlanResponses = {
+  /**
+   * OK
+   */
+  200: ApiResponseCourseLessonPlan;
+};
+
+export type GetCourseLessonPlanResponse =
+  GetCourseLessonPlanResponses[keyof GetCourseLessonPlanResponses];
 
 export type GetEnrollmentGradeBookData = {
   body?: never;
