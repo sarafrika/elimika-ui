@@ -1,6 +1,6 @@
-import { CourseStatus } from '@/lib/course-status';
 import z from 'zod';
 import { coursePrerequisiteTypes } from '@/lib/course-setup';
+import { CourseStatus } from '@/lib/course-status';
 export const MAX_VIDEO_SIZE_MB = 150; // Adjust according to your backend limit
 export const MAX_VIDEO_SIZE_BYTES = MAX_VIDEO_SIZE_MB * 1024 * 1024;
 
@@ -35,6 +35,14 @@ export const courseCreationSchema = z.object({
   class_limit: z.coerce.number().min(1, 'Class limit must be at least 1'),
   age_lower_limit: z.coerce.number().optional(),
   age_upper_limit: z.coerce.number().optional(),
+  // The studio's descriptive course details (item 6 of the client's feedback of 25 December).
+  course_type: z.enum(['SHORT_COURSE', 'ACADEMIC', 'VOCATIONAL', 'PROFESSIONAL_DEVELOPMENT']).optional(),
+  target_audience: z.string().max(500, 'Target audience must not exceed 500 characters').optional(),
+  instructor_requirements: z.string().max(4000, 'Instructor requirements must not exceed 4000 characters').optional(),
+  certification: z.string().max(255, 'Certification must not exceed 255 characters').optional(),
+  governing_body: z.string().max(255, 'Governing body must not exceed 255 characters').optional(),
+  visibility: z.enum(['PRIVATE', 'UNLISTED', 'PUBLIC']).optional(),
+  licensing_terms: z.string().max(1000, 'Licensing terms must not exceed 1000 characters').optional(),
   duration_hours: z.coerce.number().optional(),
   duration_minutes: z.coerce.number().min(0, 'minutes must be between 0 and 59'),
   minimum_training_fee: z.coerce.number().min(0, 'Minimum training fee must be zero or greater'),
@@ -62,7 +70,6 @@ export const courseCreationSchema = z.object({
   theme_color: z.string().optional(),
   coupon_code: z.string().optional(),
   access_duration: z.string().optional(),
-  target_audience: z.string().array().optional(),
   org_access: z
     .object({
       educational: z.boolean().optional(),

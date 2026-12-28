@@ -37,6 +37,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -53,6 +54,21 @@ import {
 } from '@/components/ui/select';
 import Spinner from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import { CourseDesignSummary } from './course-design-summary';
+
+const COURSE_TYPE_OPTIONS = [
+  { value: 'SHORT_COURSE', label: 'Short course' },
+  { value: 'ACADEMIC', label: 'Academic' },
+  { value: 'VOCATIONAL', label: 'Vocational' },
+  { value: 'PROFESSIONAL_DEVELOPMENT', label: 'Professional development' },
+] as const;
+
+const VISIBILITY_OPTIONS = [
+  { value: 'PRIVATE', label: 'Private' },
+  { value: 'UNLISTED', label: 'Unlisted' },
+  { value: 'PUBLIC', label: 'Public' },
+] as const;
+
 import { useOptionalCourseCreator } from '@/context/course-creator-context';
 import { useInstructor } from '@/context/instructor-context';
 import { useDifficultyLevels } from '@/hooks/use-difficultyLevels';
@@ -286,6 +302,11 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
         creator_share_percentage: 50,
         instructor_share_percentage: 50,
         revenue_share_notes: '',
+        target_audience: '',
+        instructor_requirements: '',
+        certification: '',
+        governing_body: '',
+        licensing_terms: '',
         language: '',
         learning_rules: {
           completion_rules_enabled: false,
@@ -574,6 +595,13 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
           is_free: data?.is_free,
           age_lower_limit: data?.age_lower_limit,
           age_upper_limit: data?.age_upper_limit,
+          course_type: data.course_type,
+          target_audience: data.target_audience ?? '',
+          instructor_requirements: data.instructor_requirements ?? '',
+          certification: data.certification ?? '',
+          governing_body: data.governing_body ?? '',
+          visibility: data.visibility,
+          licensing_terms: data.licensing_terms ?? '',
         };
 
         savingRef.current = true;
@@ -644,6 +672,13 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
             is_draft: true,
             age_lower_limit: data?.age_lower_limit,
             age_upper_limit: data?.age_upper_limit,
+            course_type: data.course_type,
+            target_audience: data.target_audience ?? '',
+            instructor_requirements: data.instructor_requirements ?? '',
+            certification: data.certification ?? '',
+            governing_body: data.governing_body ?? '',
+            visibility: data.visibility,
+            licensing_terms: data.licensing_terms ?? '',
           } as never,
         },
         {
@@ -828,6 +863,45 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
                           No difficulty levels are available.
                         </p>
                       ) : null}
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name='course_type'
+                  render={({ field }) => (
+                    <FormItem className='grid gap-1.5'>
+                      <CardTitle className='text-base'>Course type</CardTitle>
+                      <Select onValueChange={field.onChange} value={field.value ?? ''}>
+                        <FormControl className='w-full'>
+                          <SelectTrigger>
+                            <SelectValue placeholder='Select course type' />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {COURSE_TYPE_OPTIONS.map(option => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name='target_audience'
+                  render={({ field }) => (
+                    <FormItem className='grid gap-1.5'>
+                      <CardTitle className='text-base'>Target audience</CardTitle>
+                      <FormControl>
+                        <Input placeholder='e.g. Beginning pianists' {...field} value={field.value ?? ''} />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -1222,6 +1296,112 @@ export const CourseCreationForm = forwardRef<CourseFormRef, CourseFormProps>(
                 </CardContent>
               </Card>
             </section>
+
+            <section className='px-6'>
+              <Card>
+                <CardHeader>
+                  <CardTitle className='text-base'>Delivery, certification and visibility</CardTitle>
+                  <CardDescription>
+                    What instructors need, what the course leads to, and who it is meant for.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className='grid gap-4 sm:grid-cols-2'>
+                  <FormField
+                    control={form.control}
+                    name='instructor_requirements'
+                    render={({ field }) => (
+                      <FormItem className='grid gap-1.5 sm:col-span-2'>
+                        <FormLabel>Instructor requirements</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            rows={3}
+                            placeholder='e.g. Grade 5 piano or equivalent teaching experience'
+                            {...field}
+                            value={field.value ?? ''}
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          In your words. Requirements an instructor or organisation must meet to train the course are set above.
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name='certification'
+                    render={({ field }) => (
+                      <FormItem className='grid gap-1.5'>
+                        <FormLabel>Certification</FormLabel>
+                        <FormControl>
+                          <Input placeholder='e.g. Certificate of completion' {...field} value={field.value ?? ''} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name='governing_body'
+                    render={({ field }) => (
+                      <FormItem className='grid gap-1.5'>
+                        <FormLabel>Governing body</FormLabel>
+                        <FormControl>
+                          <Input placeholder='e.g. ABRSM' {...field} value={field.value ?? ''} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name='visibility'
+                    render={({ field }) => (
+                      <FormItem className='grid gap-1.5'>
+                        <FormLabel>Visibility</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value ?? ''}>
+                          <FormControl className='w-full'>
+                            <SelectTrigger>
+                              <SelectValue placeholder='Select visibility' />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {VISIBILITY_OPTIONS.map(option => (
+                              <SelectItem key={option.value} value={option.value}>
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormDescription>
+                          Recorded with the course. Who can find it is still decided by review and publishing.
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name='licensing_terms'
+                    render={({ field }) => (
+                      <FormItem className='grid gap-1.5'>
+                        <FormLabel>Licensing terms</FormLabel>
+                        <FormControl>
+                          <Input placeholder='e.g. All rights reserved' {...field} value={field.value ?? ''} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </CardContent>
+              </Card>
+            </section>
+
+            {targetCourseUuid && (
+              <section className='px-6'>
+                <CourseDesignSummary courseUuid={targetCourseUuid} />
+              </section>
+            )}
             </>
             )}
 

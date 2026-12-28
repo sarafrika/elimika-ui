@@ -27,6 +27,7 @@ import {
   ClassVisibilityEnum2,
   ConflictResolutionEnum,
   ContentTypeEnum,
+  CourseTypeEnum,
   CredentialTypeEnum,
   DecisionEnum,
   DeliveryContextEnum,
@@ -165,6 +166,7 @@ import {
   VerificationStatusEnum,
   VerificationStatusEnum2,
   VerificationStatusEnum3,
+  VisibilityEnum,
   WeightUnitEnum,
   YourRoleEnum,
 } from './types.gen';
@@ -250,6 +252,7 @@ export const zTrainingBranch = z
     poc_telephone: z
       .string()
       .max(20)
+      .regex(/^\+[1-9]\d{6,14}$/)
       .describe('**[REQUIRED]** Telephone number of the point of contact for this branch.'),
     active: z
       .boolean()
@@ -351,12 +354,18 @@ export const zStudent = z
       .string()
       .min(0)
       .max(20)
+      .regex(/^\+[1-9]\d{6,14}$/)
       .describe(
         '**[OPTIONAL]** Mobile phone number of the primary guardian. Used for emergency contacts and notifications. Should include country code.'
       )
       .optional(),
     second_guardian_name: z.string().min(0).max(100).nullish(),
-    second_guardian_mobile: z.string().min(0).max(20).nullish(),
+    second_guardian_mobile: z
+      .string()
+      .min(0)
+      .max(20)
+      .regex(/^\+[1-9]\d{6,14}$/)
+      .nullish(),
     bio: z.string().min(0).max(2000).nullish(),
     primaryGuardianContact: z.string().optional(),
     secondaryGuardianContact: z.string().optional(),
@@ -5276,7 +5285,13 @@ export const zAdminCreateUserRequestDto = z.object({
   middle_name: z.string().min(0).max(100).describe('Middle name of the admin user').optional(),
   last_name: z.string().min(0).max(100).describe('Last name of the admin user'),
   email: z.string().email().min(0).max(150).describe('Email address of the admin user'),
-  phone_number: z.string().min(0).max(50).describe('Optional phone number').optional(),
+  phone_number: z
+    .string()
+    .min(0)
+    .max(50)
+    .regex(/^\+[1-9]\d{6,14}$/)
+    .describe('Optional phone number')
+    .optional(),
 });
 
 export const zTestResponse = z.object({
@@ -11198,7 +11213,12 @@ export const zUser = z
       .describe(
         "**[REQUIRED]** User's date of birth in ISO 8601 format (YYYY-MM-DD). Used for age verification and personalization features."
       ),
-    phone_number: z.string().min(0).max(20).nullish(),
+    phone_number: z
+      .string()
+      .min(0)
+      .max(20)
+      .regex(/^\+[1-9]\d{6,14}$/)
+      .nullish(),
     active: z
       .boolean()
       .describe(
@@ -11517,7 +11537,12 @@ export const zStudentGuardianRequest = z
       .describe(
         "**[REQUIRED]** Guardian's email. An existing account is linked straight away; otherwise an invitation is emailed here."
       ),
-    phone: z.string().min(0).max(20).nullish(),
+    phone: z
+      .string()
+      .min(0)
+      .max(20)
+      .regex(/^\+[1-9]\d{6,14}$/)
+      .nullish(),
     relationship_type: zRelationshipTypeEnum.optional(),
   })
   .describe('A parent or guardian named during student onboarding.');
@@ -14998,6 +15023,24 @@ export const zPrerequisiteTypeEnum = z
   );
 
 /**
+ * **[OPTIONAL]** The kind of course: SHORT_COURSE, ACADEMIC, VOCATIONAL or PROFESSIONAL_DEVELOPMENT.
+ */
+export const zCourseTypeEnum = z
+  .nativeEnum(CourseTypeEnum)
+  .describe(
+    '**[OPTIONAL]** The kind of course: SHORT_COURSE, ACADEMIC, VOCATIONAL or PROFESSIONAL_DEVELOPMENT.'
+  );
+
+/**
+ * **[OPTIONAL]** Who the creator means the course for: PRIVATE, UNLISTED or PUBLIC. Recorded only; the catalogue does not filter on it yet.
+ */
+export const zVisibilityEnum = z
+  .nativeEnum(VisibilityEnum)
+  .describe(
+    '**[OPTIONAL]** Who the creator means the course for: PRIVATE, UNLISTED or PUBLIC. Recorded only; the catalogue does not filter on it yet.'
+  );
+
+/**
  * **[REQUIRED]** Resource category; `education` is an instructor qualification such as a teaching licence.
  */
 export const zRequirementTypeEnum2 = z
@@ -15183,6 +15226,13 @@ export const zCourse = z
     thumbnail_url: z.string().url().min(0).max(500).nullish(),
     intro_video_url: z.string().url().min(0).max(500).nullish(),
     banner_url: z.string().url().min(0).max(500).nullish(),
+    course_type: zCourseTypeEnum.optional(),
+    target_audience: z.string().min(0).max(500).nullish(),
+    instructor_requirements: z.string().min(0).max(4000).nullish(),
+    certification: z.string().min(0).max(255).nullish(),
+    governing_body: z.string().min(0).max(255).nullish(),
+    visibility: zVisibilityEnum.optional(),
+    licensing_terms: z.string().min(0).max(1000).nullish(),
     status: zSchemaEnum7,
     active: z
       .boolean()
@@ -18909,7 +18959,12 @@ export const zGuardianDetailsRequest = z
       .describe("**[REQUIRED]** Guardian's email address. The consent link is sent here."),
     guardian_name: z.string().min(0).max(150).describe("**[REQUIRED]** Guardian's full name."),
     guardian_relationship_type: zRelationshipTypeEnum2,
-    guardian_phone: z.string().min(0).max(50).nullish(),
+    guardian_phone: z
+      .string()
+      .min(0)
+      .max(50)
+      .regex(/^\+[1-9]\d{6,14}$/)
+      .nullish(),
   })
   .describe("Contact details for the guardian who will consent on a minor's behalf.");
 
@@ -19104,7 +19159,12 @@ export const zGuardianInvitationRegistrationRequest = z
       .describe(
         '**[REQUIRED]** The invited email address, typed by the guardian to confirm it. Must match the invitation (case-insensitive); the invitation only shows it masked.'
       ),
-    phone_number: z.string().min(0).max(20).nullish(),
+    phone_number: z
+      .string()
+      .min(0)
+      .max(20)
+      .regex(/^\+[1-9]\d{6,14}$/)
+      .nullish(),
     dob: z.string().date().describe('**[REQUIRED]** Date of birth. Guardians must be adults.'),
     gender: zGenderEnum2.optional(),
     terms_accepted: z.boolean().describe('**[REQUIRED]** Terms of use accepted'),
@@ -19132,7 +19192,13 @@ export const zRegistrationRequest = z
     middle_name: z.string().min(0).max(50).optional(),
     last_name: z.string().min(0).max(50),
     email: z.string().email().min(0).max(50),
-    phone_number: z.string().min(1),
+    phone_number: z
+      .string()
+      .min(1)
+      .regex(/^\+[1-9]\d{6,14}$/)
+      .describe(
+        '**Phone Number Validation:**\n- Type: Mobile only\n- Format: E.164 only (+ then country code and number, no spaces), e.g. +254712345678'
+      ),
     dob: z.string().date().optional(),
     gender: zGenderEnum3.optional(),
     domain: zDomainEnum,
@@ -20802,7 +20868,13 @@ export const zOrganisationUserCreateRequestDto = z.object({
   middle_name: z.string().min(0).max(100).describe('Middle name of the user').optional(),
   last_name: z.string().min(0).max(100).describe('Last name of the user'),
   email: z.string().email().min(0).max(150).describe('Email address of the user'),
-  phone_number: z.string().min(0).max(50).describe('Optional phone number').optional(),
+  phone_number: z
+    .string()
+    .min(0)
+    .max(50)
+    .regex(/^\+[1-9]\d{6,14}$/)
+    .describe('Optional phone number')
+    .optional(),
   domain_name: zDomainNameEnum2,
   branch_uuid: z
     .string()
@@ -22980,7 +23052,12 @@ export const zUserWritable = z
       .describe(
         "**[REQUIRED]** User's date of birth in ISO 8601 format (YYYY-MM-DD). Used for age verification and personalization features."
       ),
-    phone_number: z.string().min(0).max(20).nullish(),
+    phone_number: z
+      .string()
+      .min(0)
+      .max(20)
+      .regex(/^\+[1-9]\d{6,14}$/)
+      .nullish(),
     active: z
       .boolean()
       .describe(
@@ -23030,6 +23107,7 @@ export const zTrainingBranchWritable = z
     poc_telephone: z
       .string()
       .max(20)
+      .regex(/^\+[1-9]\d{6,14}$/)
       .describe('**[REQUIRED]** Telephone number of the point of contact for this branch.'),
     active: z
       .boolean()
@@ -23092,12 +23170,18 @@ export const zStudentWritable = z
       .string()
       .min(0)
       .max(20)
+      .regex(/^\+[1-9]\d{6,14}$/)
       .describe(
         '**[OPTIONAL]** Mobile phone number of the primary guardian. Used for emergency contacts and notifications. Should include country code.'
       )
       .optional(),
     second_guardian_name: z.string().min(0).max(100).nullish(),
-    second_guardian_mobile: z.string().min(0).max(20).nullish(),
+    second_guardian_mobile: z
+      .string()
+      .min(0)
+      .max(20)
+      .regex(/^\+[1-9]\d{6,14}$/)
+      .nullish(),
     bio: z.string().min(0).max(2000).nullish(),
     guardians: z
       .array(zStudentGuardianRequest)
@@ -24569,6 +24653,13 @@ export const zCourseWritable = z
     thumbnail_url: z.string().url().min(0).max(500).nullish(),
     intro_video_url: z.string().url().min(0).max(500).nullish(),
     banner_url: z.string().url().min(0).max(500).nullish(),
+    course_type: zCourseTypeEnum.optional(),
+    target_audience: z.string().min(0).max(500).nullish(),
+    instructor_requirements: z.string().min(0).max(4000).nullish(),
+    certification: z.string().min(0).max(255).nullish(),
+    governing_body: z.string().min(0).max(255).nullish(),
+    visibility: zVisibilityEnum.optional(),
+    licensing_terms: z.string().min(0).max(1000).nullish(),
     status: zSchemaEnum7,
     active: z
       .boolean()
@@ -26530,7 +26621,12 @@ export const zGuardianInvitationRegistrationRequestWritable = z
       .describe(
         '**[REQUIRED]** The invited email address, typed by the guardian to confirm it. Must match the invitation (case-insensitive); the invitation only shows it masked.'
       ),
-    phone_number: z.string().min(0).max(20).nullish(),
+    phone_number: z
+      .string()
+      .min(0)
+      .max(20)
+      .regex(/^\+[1-9]\d{6,14}$/)
+      .nullish(),
     dob: z.string().date().describe('**[REQUIRED]** Date of birth. Guardians must be adults.'),
     gender: zGenderEnum2.optional(),
     password: z

@@ -3358,6 +3358,28 @@ export type Course = {
    * **[OPTIONAL]** URL to course banner image for detailed course pages.
    */
   banner_url?: string | null;
+  course_type?: CourseTypeEnum;
+  /**
+   * **[OPTIONAL]** Who the course is for.
+   */
+  target_audience?: string | null;
+  /**
+   * **[OPTIONAL]** What an instructor needs to deliver the course, in the creator's words. Structured requirements an instructor or organisation must meet to train it are the course's training requirements.
+   */
+  instructor_requirements?: string | null;
+  /**
+   * **[OPTIONAL]** The certification the course leads to.
+   */
+  certification?: string | null;
+  /**
+   * **[OPTIONAL]** The body that governs or accredits that certification.
+   */
+  governing_body?: string | null;
+  visibility?: VisibilityEnum;
+  /**
+   * **[OPTIONAL]** Licensing terms for the course content.
+   */
+  licensing_terms?: string | null;
   status: SchemaEnum7;
   /**
    * **[OPTIONAL]** Indicates if the course is actively available to students. Can only be true for published courses.
@@ -7996,6 +8018,11 @@ export type RegistrationRequest = {
   middle_name?: string;
   last_name: string;
   email: string;
+  /**
+   * **Phone Number Validation:**
+   * - Type: Mobile only
+   * - Format: E.164 only (+ then country code and number, no spaces), e.g. +254712345678
+   */
   phone_number: string;
   dob?: Date;
   gender?: GenderEnum3;
@@ -19561,6 +19588,35 @@ export const PrerequisiteTypeEnum = {
 export type PrerequisiteTypeEnum = (typeof PrerequisiteTypeEnum)[keyof typeof PrerequisiteTypeEnum];
 
 /**
+ * **[OPTIONAL]** The kind of course: SHORT_COURSE, ACADEMIC, VOCATIONAL or PROFESSIONAL_DEVELOPMENT.
+ */
+export const CourseTypeEnum = {
+  SHORT_COURSE: 'SHORT_COURSE',
+  ACADEMIC: 'ACADEMIC',
+  VOCATIONAL: 'VOCATIONAL',
+  PROFESSIONAL_DEVELOPMENT: 'PROFESSIONAL_DEVELOPMENT',
+} as const;
+
+/**
+ * **[OPTIONAL]** The kind of course: SHORT_COURSE, ACADEMIC, VOCATIONAL or PROFESSIONAL_DEVELOPMENT.
+ */
+export type CourseTypeEnum = (typeof CourseTypeEnum)[keyof typeof CourseTypeEnum];
+
+/**
+ * **[OPTIONAL]** Who the creator means the course for: PRIVATE, UNLISTED or PUBLIC. Recorded only; the catalogue does not filter on it yet.
+ */
+export const VisibilityEnum = {
+  PRIVATE: 'PRIVATE',
+  UNLISTED: 'UNLISTED',
+  PUBLIC: 'PUBLIC',
+} as const;
+
+/**
+ * **[OPTIONAL]** Who the creator means the course for: PRIVATE, UNLISTED or PUBLIC. Recorded only; the catalogue does not filter on it yet.
+ */
+export type VisibilityEnum = (typeof VisibilityEnum)[keyof typeof VisibilityEnum];
+
+/**
  * **[REQUIRED]** Resource category; `education` is an instructor qualification such as a teaching licence.
  */
 export const RequirementTypeEnum2 = {
@@ -22557,6 +22613,28 @@ export type CourseWritable = {
    * **[OPTIONAL]** URL to course banner image for detailed course pages.
    */
   banner_url?: string | null;
+  course_type?: CourseTypeEnum;
+  /**
+   * **[OPTIONAL]** Who the course is for.
+   */
+  target_audience?: string | null;
+  /**
+   * **[OPTIONAL]** What an instructor needs to deliver the course, in the creator's words. Structured requirements an instructor or organisation must meet to train it are the course's training requirements.
+   */
+  instructor_requirements?: string | null;
+  /**
+   * **[OPTIONAL]** The certification the course leads to.
+   */
+  certification?: string | null;
+  /**
+   * **[OPTIONAL]** The body that governs or accredits that certification.
+   */
+  governing_body?: string | null;
+  visibility?: VisibilityEnum;
+  /**
+   * **[OPTIONAL]** Licensing terms for the course content.
+   */
+  licensing_terms?: string | null;
   status: SchemaEnum7;
   /**
    * **[OPTIONAL]** Indicates if the course is actively available to students. Can only be true for published courses.
