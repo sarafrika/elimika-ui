@@ -187,6 +187,7 @@ export const UserSchema = {
       example: '+254712345678',
       maxLength: 20,
       minLength: 0,
+      pattern: '^\\+[1-9]\\d{6,14}$',
     },
     active: {
       type: 'boolean',
@@ -484,6 +485,7 @@ export const TrainingBranchSchema = {
       description: '**[REQUIRED]** Telephone number of the point of contact for this branch.',
       example: '+254700000000',
       maxLength: 20,
+      pattern: '^\\+[1-9]\\d{6,14}$',
     },
     active: {
       type: 'boolean',
@@ -873,6 +875,7 @@ export const StudentSchema = {
       example: '+254712345678',
       maxLength: 20,
       minLength: 0,
+      pattern: '^\\+[1-9]\\d{6,14}$',
     },
     second_guardian_name: {
       type: ['string', 'null'],
@@ -889,6 +892,7 @@ export const StudentSchema = {
       example: '+254787654321',
       maxLength: 20,
       minLength: 0,
+      pattern: '^\\+[1-9]\\d{6,14}$',
     },
     bio: {
       type: ['string', 'null'],
@@ -977,6 +981,7 @@ export const StudentGuardianRequestSchema = {
       example: '+254712345678',
       maxLength: 20,
       minLength: 0,
+      pattern: '^\\+[1-9]\\d{6,14}$',
     },
     relationship_type: {
       $ref: '#/components/schemas/RelationshipTypeEnum',
@@ -6948,6 +6953,48 @@ export const CourseSchema = {
       description: '**[OPTIONAL]** URL to course banner image for detailed course pages.',
       example: 'https://cdn.sarafrika.com/courses/java-advanced-banner.jpg',
       maxLength: 500,
+      minLength: 0,
+    },
+    course_type: {
+      $ref: '#/components/schemas/CourseTypeEnum',
+    },
+    target_audience: {
+      type: ['string', 'null'],
+      description: '**[OPTIONAL]** Who the course is for.',
+      example: 'Beginning pianists',
+      maxLength: 500,
+      minLength: 0,
+    },
+    instructor_requirements: {
+      type: ['string', 'null'],
+      description:
+        "**[OPTIONAL]** What an instructor needs to deliver the course, in the creator's words. Structured requirements an instructor or organisation must meet to train it are the course's training requirements.",
+      example: 'Grade 5 piano or equivalent teaching experience',
+      maxLength: 4000,
+      minLength: 0,
+    },
+    certification: {
+      type: ['string', 'null'],
+      description: '**[OPTIONAL]** The certification the course leads to.',
+      example: 'Certificate of completion',
+      maxLength: 255,
+      minLength: 0,
+    },
+    governing_body: {
+      type: ['string', 'null'],
+      description: '**[OPTIONAL]** The body that governs or accredits that certification.',
+      example: 'ABRSM',
+      maxLength: 255,
+      minLength: 0,
+    },
+    visibility: {
+      $ref: '#/components/schemas/VisibilityEnum',
+    },
+    licensing_terms: {
+      type: ['string', 'null'],
+      description: '**[OPTIONAL]** Licensing terms for the course content.',
+      example: 'CC BY-NC 4.0',
+      maxLength: 1000,
       minLength: 0,
     },
     status: {
@@ -16309,6 +16356,7 @@ export const GuardianInvitationRegistrationRequestSchema = {
       example: '+254712345678',
       maxLength: 20,
       minLength: 0,
+      pattern: '^\\+[1-9]\\d{6,14}$',
     },
     dob: {
       type: 'string',
@@ -16454,7 +16502,11 @@ export const RegistrationRequestSchema = {
     },
     phone_number: {
       type: 'string',
+      description:
+        '**Phone Number Validation:**\n- Type: Mobile only\n- Format: E.164 only (+ then country code and number, no spaces), e.g. +254712345678',
+      example: '+254712345678',
       minLength: 1,
+      pattern: '^\\+[1-9]\\d{6,14}$',
     },
     dob: {
       type: 'string',
@@ -18516,6 +18568,7 @@ export const GuardianDetailsRequestSchema = {
       example: '+254700000000',
       maxLength: 50,
       minLength: 0,
+      pattern: '^\\+[1-9]\\d{6,14}$',
     },
   },
   required: ['guardian_email', 'guardian_name', 'guardian_relationship_type'],
@@ -22627,6 +22680,7 @@ export const AdminCreateUserRequestDTOSchema = {
       example: '+254700000000',
       maxLength: 50,
       minLength: 0,
+      pattern: '^\\+[1-9]\\d{6,14}$',
     },
   },
   required: ['email', 'first_name', 'last_name'],
@@ -22978,6 +23032,7 @@ export const OrganisationUserCreateRequestDTOSchema = {
       example: '+254700000000',
       maxLength: 50,
       minLength: 0,
+      pattern: '^\\+[1-9]\\d{6,14}$',
     },
     domain_name: {
       $ref: '#/components/schemas/DomainNameEnum2',
@@ -37631,6 +37686,22 @@ export const PrerequisiteTypeEnumSchema = {
   example: 'COURSES',
 } as const;
 
+export const CourseTypeEnumSchema = {
+  type: ['string', 'null'],
+  description:
+    '**[OPTIONAL]** The kind of course: SHORT_COURSE, ACADEMIC, VOCATIONAL or PROFESSIONAL_DEVELOPMENT.',
+  enum: ['SHORT_COURSE', 'ACADEMIC', 'VOCATIONAL', 'PROFESSIONAL_DEVELOPMENT'],
+  example: 'SHORT_COURSE',
+} as const;
+
+export const VisibilityEnumSchema = {
+  type: ['string', 'null'],
+  description:
+    '**[OPTIONAL]** Who the creator means the course for: PRIVATE, UNLISTED or PUBLIC. Recorded only; the catalogue does not filter on it yet.',
+  enum: ['PRIVATE', 'UNLISTED', 'PUBLIC'],
+  example: 'PUBLIC',
+} as const;
+
 export const RequirementTypeEnum2Schema = {
   type: 'string',
   description:
@@ -38629,6 +38700,7 @@ export const UserWritableSchema = {
       example: '+254712345678',
       maxLength: 20,
       minLength: 0,
+      pattern: '^\\+[1-9]\\d{6,14}$',
     },
     active: {
       type: 'boolean',
@@ -38736,6 +38808,7 @@ export const TrainingBranchWritableSchema = {
       description: '**[REQUIRED]** Telephone number of the point of contact for this branch.',
       example: '+254700000000',
       maxLength: 20,
+      pattern: '^\\+[1-9]\\d{6,14}$',
     },
     active: {
       type: 'boolean',
@@ -38861,6 +38934,7 @@ export const StudentWritableSchema = {
       example: '+254712345678',
       maxLength: 20,
       minLength: 0,
+      pattern: '^\\+[1-9]\\d{6,14}$',
     },
     second_guardian_name: {
       type: ['string', 'null'],
@@ -38877,6 +38951,7 @@ export const StudentWritableSchema = {
       example: '+254787654321',
       maxLength: 20,
       minLength: 0,
+      pattern: '^\\+[1-9]\\d{6,14}$',
     },
     bio: {
       type: ['string', 'null'],
@@ -42060,6 +42135,48 @@ export const CourseWritableSchema = {
       description: '**[OPTIONAL]** URL to course banner image for detailed course pages.',
       example: 'https://cdn.sarafrika.com/courses/java-advanced-banner.jpg',
       maxLength: 500,
+      minLength: 0,
+    },
+    course_type: {
+      $ref: '#/components/schemas/CourseTypeEnum',
+    },
+    target_audience: {
+      type: ['string', 'null'],
+      description: '**[OPTIONAL]** Who the course is for.',
+      example: 'Beginning pianists',
+      maxLength: 500,
+      minLength: 0,
+    },
+    instructor_requirements: {
+      type: ['string', 'null'],
+      description:
+        "**[OPTIONAL]** What an instructor needs to deliver the course, in the creator's words. Structured requirements an instructor or organisation must meet to train it are the course's training requirements.",
+      example: 'Grade 5 piano or equivalent teaching experience',
+      maxLength: 4000,
+      minLength: 0,
+    },
+    certification: {
+      type: ['string', 'null'],
+      description: '**[OPTIONAL]** The certification the course leads to.',
+      example: 'Certificate of completion',
+      maxLength: 255,
+      minLength: 0,
+    },
+    governing_body: {
+      type: ['string', 'null'],
+      description: '**[OPTIONAL]** The body that governs or accredits that certification.',
+      example: 'ABRSM',
+      maxLength: 255,
+      minLength: 0,
+    },
+    visibility: {
+      $ref: '#/components/schemas/VisibilityEnum',
+    },
+    licensing_terms: {
+      type: ['string', 'null'],
+      description: '**[OPTIONAL]** Licensing terms for the course content.',
+      example: 'CC BY-NC 4.0',
+      maxLength: 1000,
       minLength: 0,
     },
     status: {
@@ -45864,6 +45981,7 @@ export const GuardianInvitationRegistrationRequestWritableSchema = {
       example: '+254712345678',
       maxLength: 20,
       minLength: 0,
+      pattern: '^\\+[1-9]\\d{6,14}$',
     },
     dob: {
       type: 'string',
