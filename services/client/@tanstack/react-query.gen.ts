@@ -348,6 +348,7 @@ import {
   getCourseEvaluationPlan,
   getCourseLearningOutcomes,
   getCourseLesson,
+  getCourseLessonPlan,
   getCourseLessons,
   getCourseMedia,
   getCourseModerationHistory,
@@ -565,6 +566,7 @@ import {
   isUserAdmin,
   isUserSystemAdmin,
   joinWaitlist,
+  linkLessonPlanCompetencies,
   list,
   listAchievements,
   listAdminOrderSaleSplits,
@@ -860,6 +862,7 @@ import {
   updateInstructorSkill,
   updateJob,
   updateLessonContent,
+  updateLessonPlan,
   updateLineItem,
   updateMatrixCell,
   updateMembership,
@@ -1898,6 +1901,9 @@ import type {
   GetCourseLearningOutcomesResponse,
   GetCourseLessonData,
   GetCourseLessonError,
+  GetCourseLessonPlanData,
+  GetCourseLessonPlanError,
+  GetCourseLessonPlanResponse,
   GetCourseLessonResponse,
   GetCourseLessonsData,
   GetCourseLessonsError,
@@ -2553,6 +2559,9 @@ import type {
   JoinWaitlistData,
   JoinWaitlistError,
   JoinWaitlistResponse,
+  LinkLessonPlanCompetenciesData,
+  LinkLessonPlanCompetenciesError,
+  LinkLessonPlanCompetenciesResponse,
   ListAchievementsData,
   ListAchievementsError,
   ListAchievementsResponse,
@@ -3432,6 +3441,9 @@ import type {
   UpdateLessonContentData,
   UpdateLessonContentError,
   UpdateLessonContentResponse,
+  UpdateLessonPlanData,
+  UpdateLessonPlanError,
+  UpdateLessonPlanResponse,
   UpdateLineItemData,
   UpdateLineItemError,
   UpdateLineItemResponse,
@@ -7366,6 +7378,35 @@ export const updatePracticeActivityMutation = (
   > = {
     mutationFn: async fnOptions => {
       const { data } = await updatePracticeActivity({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Set one lesson's plan
+ *
+ * Replaces the lesson's planned competencies and extra outcomes (outcomes the competencies already serve are dropped from the extras), the rationale for the extras, and whether the lesson is deliberately not assessed, with the reason that then requires. Course owner only; on a live, approved course the change lands on its draft.
+ */
+export const updateLessonPlanMutation = (
+  options?: Partial<Options<UpdateLessonPlanData>>
+): UseMutationOptions<
+  UpdateLessonPlanResponse,
+  UpdateLessonPlanError,
+  Options<UpdateLessonPlanData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    UpdateLessonPlanResponse,
+    UpdateLessonPlanError,
+    Options<UpdateLessonPlanData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await updateLessonPlan({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -17315,6 +17356,35 @@ export const reorderLessonContentMutation = (
   > = {
     mutationFn: async fnOptions => {
       const { data } = await reorderLessonContent({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Add competencies to several lessons' plans
+ *
+ * Adds each competency to each lesson's plan; nothing already planned is removed. Course owner only; on a live, approved course the change lands on its draft.
+ */
+export const linkLessonPlanCompetenciesMutation = (
+  options?: Partial<Options<LinkLessonPlanCompetenciesData>>
+): UseMutationOptions<
+  LinkLessonPlanCompetenciesResponse,
+  LinkLessonPlanCompetenciesError,
+  Options<LinkLessonPlanCompetenciesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    LinkLessonPlanCompetenciesResponse,
+    LinkLessonPlanCompetenciesError,
+    Options<LinkLessonPlanCompetenciesData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await linkLessonPlanCompetencies({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -31162,6 +31232,33 @@ export const getCourseOpenClassesOptions = (options: Options<GetCourseOpenClasse
       return data;
     },
     queryKey: getCourseOpenClassesQueryKey(options),
+  });
+
+export const getCourseLessonPlanQueryKey = (options: Options<GetCourseLessonPlanData>) =>
+  createQueryKey('getCourseLessonPlan', options);
+
+/**
+ * Read a course's lesson plans
+ *
+ * Each lesson with its learn pages, practice activities and tasks; the competencies it plans, each saying whether a task in the lesson assesses it; the outcomes those competencies serve and any taught beyond them with the rationale; whether it is deliberately not assessed and why; and the competencies its tasks assess that it does not plan. Readable by anyone who can read the course's content, and by moderators.
+ */
+export const getCourseLessonPlanOptions = (options: Options<GetCourseLessonPlanData>) =>
+  queryOptions<
+    GetCourseLessonPlanResponse,
+    GetCourseLessonPlanError,
+    GetCourseLessonPlanResponse,
+    ReturnType<typeof getCourseLessonPlanQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getCourseLessonPlan({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getCourseLessonPlanQueryKey(options),
   });
 
 export const getEnrollmentGradeBookQueryKey = (options: Options<GetEnrollmentGradeBookData>) =>

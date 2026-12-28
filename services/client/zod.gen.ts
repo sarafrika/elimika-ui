@@ -1731,6 +1731,158 @@ export const zApiResponseCourseRubricAssociation = z.object({
   error: z.unknown().optional(),
 });
 
+export const zLessonPlanRequest = z.object({
+  planned_competency_uuids: z
+    .array(z.string().uuid())
+    .describe('Competencies of the course the lesson teaches')
+    .optional(),
+  extra_outcome_uuids: z
+    .array(z.string().uuid())
+    .describe('Outcomes taught beyond those the planned competencies serve')
+    .optional(),
+  outcome_rationale: z
+    .string()
+    .min(0)
+    .max(1000)
+    .describe('Why the lesson plans outcomes beyond its competencies')
+    .optional(),
+  assessment_exempt: z.boolean().describe('The lesson is deliberately not assessed').optional(),
+  exemption_reason: z
+    .string()
+    .min(0)
+    .max(500)
+    .describe('Why the lesson is not assessed; required when it is not')
+    .optional(),
+});
+
+export const zCourseLessonPlanCompetency = z.object({
+  uuid: z.string().uuid().optional(),
+  code: z.string().optional(),
+  name: z.string().optional(),
+  assessed: z.boolean().optional(),
+});
+
+export const zCourseLessonPlanCompetencyOption = z.object({
+  uuid: z.string().uuid().optional(),
+  code: z.string().optional(),
+  name: z.string().optional(),
+  outcome_uuids: z.array(z.string().uuid()).optional(),
+});
+
+export const zCourseLessonPlanOutcome = z.object({
+  uuid: z.string().uuid().optional(),
+  code: z.string().optional(),
+  description: z.string().optional(),
+});
+
+export const zCourseLessonPlanLesson = z.object({
+  lesson_uuid: z.string().uuid().optional(),
+  lesson_number: z
+    .number()
+    .int()
+    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
+  title: z.string().optional(),
+  content_count: z
+    .number()
+    .int()
+    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .describe('Learn pages')
+    .optional(),
+  practice_count: z
+    .number()
+    .int()
+    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .describe('Practice activities')
+    .optional(),
+  task_count: z
+    .number()
+    .int()
+    .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .describe('Graded tasks in the lesson')
+    .optional(),
+  planned_competencies: z
+    .array(zCourseLessonPlanCompetency)
+    .describe(
+      'Competencies the lesson teaches, each saying whether a task in the lesson assesses it'
+    )
+    .optional(),
+  competency_outcomes: z
+    .array(zCourseLessonPlanOutcome)
+    .describe('Outcomes the planned competencies serve')
+    .optional(),
+  extra_outcomes: z
+    .array(zCourseLessonPlanOutcome)
+    .describe('Outcomes taught beyond the planned competencies')
+    .optional(),
+  outcome_rationale: z.string().optional(),
+  assessment_exempt: z.boolean().optional(),
+  exemption_reason: z.string().optional(),
+  assessed_competencies: z
+    .array(zCourseLessonPlanCompetency)
+    .describe("Competencies the lesson's tasks give evidence for")
+    .optional(),
+  not_assessed_yet: z
+    .array(zCourseLessonPlanCompetency)
+    .describe('Planned competencies no task in the lesson assesses yet')
+    .optional(),
+  assessed_not_planned: z
+    .array(zCourseLessonPlanCompetency)
+    .describe("Competencies the lesson's tasks assess that the lesson does not plan")
+    .optional(),
+});
+
+/**
+ * Each lesson's planned competencies and outcomes, set beside the competencies its tasks assess
+ */
+export const zCourseLessonPlan = z
+  .object({
+    course_uuid: z.string().uuid().optional(),
+    lessons: z.array(zCourseLessonPlanLesson).optional(),
+    competencies: z
+      .array(zCourseLessonPlanCompetencyOption)
+      .describe(
+        "Every competency of the course, for choosing a lesson's plan; uuids are those this plan is read from"
+      )
+      .optional(),
+    outcomes: z.array(zCourseLessonPlanOutcome).describe('Every outcome of the course').optional(),
+    planned_lessons: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .describe('Lessons that plan at least one competency')
+      .optional(),
+    not_assessed_yet: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .describe('Planned competencies, across all lessons, that no task in the lesson assesses yet')
+      .optional(),
+    lessons_without_tasks: z
+      .number()
+      .int()
+      .min(-2147483648, { message: 'Invalid value: Expected int32 to be >= -2147483648' })
+      .max(2147483647, { message: 'Invalid value: Expected int32 to be <= 2147483647' })
+      .describe('Lessons with no task that are not marked as deliberately unassessed')
+      .optional(),
+  })
+  .describe(
+    "Each lesson's planned competencies and outcomes, set beside the competencies its tasks assess"
+  );
+
+export const zApiResponseCourseLessonPlan = z.object({
+  success: z.boolean().optional(),
+  data: zCourseLessonPlan.optional(),
+  message: z.string().optional(),
+  error: z.unknown().optional(),
+});
+
 /**
  * Individual content item within a lesson supporting various media types
  */
@@ -4476,6 +4628,11 @@ export const zApiResponseCourseReview = z.object({
   data: zCourseReview.optional(),
   message: z.string().optional(),
   error: z.unknown().optional(),
+});
+
+export const zLessonPlanLinkRequest = z.object({
+  lesson_uuids: z.array(z.string().uuid()).min(1),
+  competency_uuids: z.array(z.string().uuid()).min(1),
 });
 
 /**
@@ -31304,6 +31461,18 @@ export const zUpdatePracticeActivityPath = z.object({
  */
 export const zUpdatePracticeActivityResponse = zApiResponseLessonPracticeActivity;
 
+export const zUpdateLessonPlanBody = zLessonPlanRequest;
+
+export const zUpdateLessonPlanPath = z.object({
+  courseUuid: z.string().uuid(),
+  lessonUuid: z.string().uuid(),
+});
+
+/**
+ * OK
+ */
+export const zUpdateLessonPlanResponse = zApiResponseCourseLessonPlan;
+
 export const zDeleteLessonContentPath = z.object({
   courseUuid: z.string().uuid(),
   lessonUuid: z.string().uuid(),
@@ -34468,6 +34637,17 @@ export const zReorderLessonContentPath = z.object({
  * OK
  */
 export const zReorderLessonContentResponse = zApiResponseString;
+
+export const zLinkLessonPlanCompetenciesBody = zLessonPlanLinkRequest;
+
+export const zLinkLessonPlanCompetenciesPath = z.object({
+  courseUuid: z.string().uuid(),
+});
+
+/**
+ * OK
+ */
+export const zLinkLessonPlanCompetenciesResponse = zApiResponseCourseLessonPlan;
 
 export const zGetEnrollmentFeedbackPath = z.object({
   courseUuid: z.string().uuid(),
@@ -38264,6 +38444,15 @@ export const zGetCourseOpenClassesPath = z.object({
  * Open classes retrieved
  */
 export const zGetCourseOpenClassesResponse = zApiResponseCourseOpenClasses;
+
+export const zGetCourseLessonPlanPath = z.object({
+  courseUuid: z.string().uuid(),
+});
+
+/**
+ * OK
+ */
+export const zGetCourseLessonPlanResponse = zApiResponseCourseLessonPlan;
 
 export const zGetEnrollmentGradeBookPath = z.object({
   courseUuid: z.string().uuid(),
