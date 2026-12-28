@@ -2298,6 +2298,7 @@ export {
   type CourseCompetencyMatrix,
   type CourseCompetencyMatrixCell,
   type CourseCompetencyMatrixCompetency,
+  type CourseCompetencyMatrixEvidence,
   type CourseCompetencyMatrixLesson,
   type CourseCompetencyMatrixTask,
   type CourseCompetencyRubric,

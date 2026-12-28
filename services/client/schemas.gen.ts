@@ -33062,6 +33062,13 @@ export const CourseCompetencyMatrixCellSchema = {
       type: 'boolean',
       description: "At least one of the task's evidence rows is a required source",
     },
+    evidence: {
+      type: 'array',
+      description: "The task's evidence rows for the competency, one per source",
+      items: {
+        $ref: '#/components/schemas/CourseCompetencyMatrixEvidence',
+      },
+    },
   },
 } as const;
 
@@ -33117,6 +33124,31 @@ export const CourseCompetencyMatrixCompetencySchema = {
   },
 } as const;
 
+export const CourseCompetencyMatrixEvidenceSchema = {
+  type: 'object',
+  properties: {
+    source: {
+      type: 'string',
+      description: 'Where the evidence is read: a criterion, a rubric, or the task score',
+    },
+    evidence_weight: {
+      type: 'number',
+      description: "Relative weight among the competency's evidence; not a percentage",
+    },
+    minimum_percentage: {
+      type: 'number',
+      description:
+        'The percentage this source must reach to qualify; null inherits the competency threshold',
+    },
+    required: {
+      type: 'boolean',
+    },
+    counts_as_final: {
+      type: 'boolean',
+    },
+  },
+} as const;
+
 export const CourseCompetencyMatrixLessonSchema = {
   type: 'object',
   properties: {
@@ -33154,6 +33186,11 @@ export const CourseCompetencyMatrixTaskSchema = {
     },
     final_assessment: {
       type: 'boolean',
+    },
+    instrument: {
+      type: 'string',
+      description:
+        'The instrument the task marks with, e.g. "Pulse Control Rubric v2 · 3 criteria"',
     },
   },
 } as const;
