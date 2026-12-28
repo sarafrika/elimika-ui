@@ -6,6 +6,7 @@ export type KnownDomain = UserDomain | 'organization';
 export const domainToDashboardViewMap: Record<KnownDomain, DashboardView> = {
   student: 'student',
   admin: 'admin',
+  moderator: 'admin',
   parent: 'parent',
   instructor: 'instructor',
   course_creator: 'course_creator',

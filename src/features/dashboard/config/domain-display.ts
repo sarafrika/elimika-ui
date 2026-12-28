@@ -1,4 +1,3 @@
-import type { UserDomain } from '@/lib/types';
 import {
   BookOpen,
   Briefcase,
@@ -8,12 +7,14 @@ import {
   MapPin,
   Search,
   Shield,
+  ShieldCheck,
   Sparkles,
   Users,
   Wrench,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
+import type { UserDomain } from '@/lib/types';
 import { roleScopedDashboardPath } from '../lib/active-domain-storage';
 
 type DashboardDomainDisplay = {
@@ -81,6 +82,14 @@ export const dashboardDomainDisplayConfig: Record<UserDomain, DashboardDomainDis
     color: 'text-destructive',
     bgColor: 'bg-destructive/10 dark:bg-destructive/20',
     borderColor: 'border-destructive/30 dark:border-destructive/30',
+  },
+  moderator: {
+    icon: ShieldCheck,
+    title: 'Course Review',
+    description: 'Review courses submitted for publishing: approve, request changes or reject.',
+    color: 'text-primary',
+    bgColor: 'bg-primary/10 dark:bg-primary/20',
+    borderColor: 'border-primary/30 dark:border-primary/30',
   },
 };
 

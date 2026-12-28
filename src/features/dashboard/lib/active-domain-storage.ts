@@ -13,6 +13,7 @@ const ALLOWED_DOMAINS: UserDomain[] = [
   'course_creator',
   'organisation_user',
   'organisation',
+  'moderator',
 ] as const;
 
 export function normalizeStoredUserDomain(domain: unknown): UserDomain | null {

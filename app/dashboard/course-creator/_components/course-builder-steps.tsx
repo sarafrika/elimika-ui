@@ -41,8 +41,8 @@ export const COURSE_BUILDER_STEPS = [
   { key: 'pricing', title: 'Pricing', description: 'Fees and revenue shares' },
   {
     key: 'publish',
-    title: 'Approve & Publish',
-    description: 'Publish an immutable assessment policy version',
+    title: 'Review & Submit',
+    description: 'Readiness, blocking checks and notes; submit to a moderator',
   },
 ] as const;
 

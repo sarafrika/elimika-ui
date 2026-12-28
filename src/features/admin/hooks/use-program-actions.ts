@@ -6,14 +6,13 @@ import { toast } from 'sonner';
 import { isConflict } from '@/lib/api-errors';
 import { getErrorMessage } from '@/lib/error-utils';
 import {
-  type ActionEnum,
   decideOnProgramTrainingApplication,
   moderateProgram,
 } from '@/services/client';
 import { invalidateAfterModeration } from '../lib/admin-queries';
 
 /** approved | rejected | revoked — what the moderate endpoint accepts. */
-export type ProgramDecision = ActionEnum;
+export type ProgramDecision = 'approved' | 'rejected' | 'revoked';
 
 /** approve | reject | revoke — what the training-application endpoint accepts. */
 export type ApplicationDecision = 'approve' | 'reject' | 'revoke';

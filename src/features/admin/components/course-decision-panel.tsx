@@ -32,10 +32,10 @@ const decisionSchema = z.object({
 
 type DecisionValues = z.infer<typeof decisionSchema>;
 
-/** Request changes and Reject are the same API action; only the wording differs. */
-const API_ACTION: Record<Decision, 'approved' | 'rejected' | 'revoked'> = {
+/** Request changes sends the course back to its creator as a draft; Reject ends the submission. */
+const API_ACTION: Record<Decision, 'approved' | 'changes_requested' | 'rejected' | 'revoked'> = {
   approve: 'approved',
-  changes: 'rejected',
+  changes: 'changes_requested',
   reject: 'rejected',
   revoke: 'revoked',
 };

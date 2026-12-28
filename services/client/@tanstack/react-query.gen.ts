@@ -361,6 +361,7 @@ import {
   getCoursesByInstructor,
   getCourseSkills,
   getCourseStats,
+  getCourseSubmission,
   getCourseTrainers,
   getCourseTrainingRequirements,
   getCourseVersions,
@@ -422,6 +423,7 @@ import {
   getMatrixStatistics,
   getMediaContentTypes,
   getMine,
+  getModeratorUsers,
   getMonthlySettlements,
   getMyCourseEarnings,
   getMyInterests,
@@ -782,6 +784,7 @@ import {
   startScheduledInstance,
   submitAssignmentQuery,
   submitClassReview,
+  submitCourseForReview,
   submitCourseReview,
   submitCurrentForVerification,
   submitDomainOnboarding,
@@ -1935,6 +1938,9 @@ import type {
   GetCourseStatsData,
   GetCourseStatsError,
   GetCourseStatsResponse,
+  GetCourseSubmissionData,
+  GetCourseSubmissionError,
+  GetCourseSubmissionResponse,
   GetCourseTrainersData,
   GetCourseTrainersError,
   GetCourseTrainersResponse,
@@ -2120,6 +2126,9 @@ import type {
   GetMineData,
   GetMineError,
   GetMineResponse,
+  GetModeratorUsersData,
+  GetModeratorUsersError,
+  GetModeratorUsersResponse,
   GetMonthlySettlementsData,
   GetMonthlySettlementsError,
   GetMonthlySettlementsResponse,
@@ -3196,6 +3205,9 @@ import type {
   SubmitClassReviewData,
   SubmitClassReviewError,
   SubmitClassReviewResponse,
+  SubmitCourseForReviewData,
+  SubmitCourseForReviewError,
+  SubmitCourseForReviewResponse,
   SubmitCourseReviewData,
   SubmitCourseReviewError,
   SubmitCourseReviewResponse,
@@ -16601,6 +16613,62 @@ export const createCourseTaskMutation = (
   > = {
     mutationFn: async fnOptions => {
       const { data } = await createCourseTask({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getCourseSubmissionQueryKey = (options: Options<GetCourseSubmissionData>) =>
+  createQueryKey('getCourseSubmission', options);
+
+/**
+ * Read where a course stands in review
+ *
+ * The review state (draft, in review, changes requested, rejected, published, published with a pending edit), who acts next, each builder step's readiness, the blocking checks with the step that fixes them, warnings and content notes, the details still missing, the moderator's latest remarks and the review history. For the course's owner, a moderator or a platform admin.
+ */
+export const getCourseSubmissionOptions = (options: Options<GetCourseSubmissionData>) =>
+  queryOptions<
+    GetCourseSubmissionResponse,
+    GetCourseSubmissionError,
+    GetCourseSubmissionResponse,
+    ReturnType<typeof getCourseSubmissionQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getCourseSubmission({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getCourseSubmissionQueryKey(options),
+  });
+
+/**
+ * Submit a course to a moderator
+ *
+ * Sends a finished course for review with an optional note on what changed and what to look at. Refused while a blocking check fails or a required detail is missing, when the course is already waiting, and for a live approved course, whose edits go to review by themselves. The course stays hidden from learners until a moderator approves it. Course owner only.
+ */
+export const submitCourseForReviewMutation = (
+  options?: Partial<Options<SubmitCourseForReviewData>>
+): UseMutationOptions<
+  SubmitCourseForReviewResponse,
+  SubmitCourseForReviewError,
+  Options<SubmitCourseForReviewData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    SubmitCourseForReviewResponse,
+    SubmitCourseForReviewError,
+    Options<SubmitCourseForReviewData>
+  > = {
+    mutationFn: async fnOptions => {
+      const { data } = await submitCourseForReview({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -35781,6 +35849,77 @@ export const getOrganizationAdminUsersInfiniteOptions = (
         return data;
       },
       queryKey: getOrganizationAdminUsersInfiniteQueryKey(options),
+    }
+  );
+
+export const getModeratorUsersQueryKey = (options: Options<GetModeratorUsersData>) =>
+  createQueryKey('getModeratorUsers', options);
+
+/**
+ * Get course moderators
+ *
+ * People appointed to review courses submitted for publishing. Platform admins only.
+ */
+export const getModeratorUsersOptions = (options: Options<GetModeratorUsersData>) =>
+  queryOptions<
+    GetModeratorUsersResponse,
+    GetModeratorUsersError,
+    GetModeratorUsersResponse,
+    ReturnType<typeof getModeratorUsersQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getModeratorUsers({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getModeratorUsersQueryKey(options),
+  });
+
+export const getModeratorUsersInfiniteQueryKey = (
+  options: Options<GetModeratorUsersData>
+): QueryKey<Options<GetModeratorUsersData>> => createQueryKey('getModeratorUsers', options, true);
+
+/**
+ * Get course moderators
+ *
+ * People appointed to review courses submitted for publishing. Platform admins only.
+ */
+export const getModeratorUsersInfiniteOptions = (options: Options<GetModeratorUsersData>) =>
+  infiniteQueryOptions<
+    GetModeratorUsersResponse,
+    GetModeratorUsersError,
+    InfiniteData<GetModeratorUsersResponse>,
+    QueryKey<Options<GetModeratorUsersData>>,
+    | number
+    | Pick<QueryKey<Options<GetModeratorUsersData>>[0], 'body' | 'headers' | 'path' | 'query'>
+  >(
+    {
+      queryFn: async ({ pageParam, queryKey, signal }) => {
+        const page: Pick<
+          QueryKey<Options<GetModeratorUsersData>>[0],
+          'body' | 'headers' | 'path' | 'query'
+        > =
+          typeof pageParam === 'object'
+            ? pageParam
+            : {
+                query: {
+                  pageable: { page: pageParam },
+                },
+              };
+        const params = createInfiniteParams(queryKey, page);
+        const { data } = await getModeratorUsers({
+          ...options,
+          ...params,
+          signal,
+          throwOnError: true,
+        });
+        return data;
+      },
+      queryKey: getModeratorUsersInfiniteQueryKey(options),
     }
   );
 

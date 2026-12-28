@@ -30,7 +30,6 @@ import {
     getCourseLessonsOptions,
     getCourseLessonsQueryKey,
     getLessonContentOptions,
-    publishCourseMutation,
     searchAssignmentsOptions,
     searchAssignmentsQueryKey,
     searchQuizzesOptions,
@@ -65,9 +64,7 @@ import { CourseGradeBandsForm } from '../../_components/course-grade-bands-form'
 // import { CourseEvaluationSection } from '../../_components/course-evaluation-section';
 import CourseGradingSection from '../../_components/course-grading-section';
 import { CoursePricingForm } from '../../_components/course-pricing-form';
-import {
-    getCoursePublishReadiness,
-} from '../../_components/course-publish-readiness';
+import { CourseSubmissionStep } from '../../_components/course-submission-step';
 import { CourseTasksStep } from '../../_components/course-tasks-step';
 import CriteriaCreationForm from '../../_components/criteria-creation-form';
 import { LessonContentStack } from '../../_components/lesson-content-stack';
@@ -566,27 +563,6 @@ export default function CreateCoursePage() {
         assessmentQueries.some(query => query.isLoading) ||
         assignmentQueries.some(query => query.isLoading);
 
-    const lessonAssessmentCounts = useMemo(() => {
-        const counts = new Map<string, number>();
-
-        lessonsWithUuid.forEach((lesson, index) => {
-            const quizCount = assessmentQueries[index]?.data?.data?.content?.length ?? 0;
-            const assignmentCount = assignmentQueries[index]?.data?.data?.content?.length ?? 0;
-            counts.set(lesson.uuid, quizCount + assignmentCount);
-        });
-
-        return counts;
-    }, [assessmentQueries, assignmentQueries, lessonsWithUuid]);
-
-    const publishReadiness = getCoursePublishReadiness({
-        course,
-        structure: {
-            lessons: lessonsWithUuid,
-            lessonContentMap,
-            lessonAssessmentCounts,
-            assessments: courseAssessments,
-        },
-    });
 
     const refreshAssessmentLists = useCallback(async () => {
         await Promise.all([
@@ -721,10 +697,9 @@ export default function CreateCoursePage() {
 
     const canRenderCourseSections = Boolean(resolvedCourseId && courseApiResponse);
 
-    const PublishCourse = useMutation(publishCourseMutation());
     const UnpublishCourse = useMutation(unpublishCourseMutation());
     const isPublished = course?.is_published === true;
-    const isCourseActionPending = PublishCourse.isPending || UnpublishCourse.isPending;
+    const isCourseActionPending = UnpublishCourse.isPending;
     const [isUpdatingPublication, setIsUpdatingPublication] = useState(false);
     const publicationDisabled = isCourseActionPending || isUpdatingPublication || isSavingSection || !resolvedCourseId;
     const publicationLoadingLabel = isPublished ? 'Unpublishing...' : 'Publishing...';
@@ -732,41 +707,6 @@ export default function CreateCoursePage() {
         courseFormRef.current?.submit();
     }, []);
 
-    const handlePublishCourse = useCallback(async () => {
-        if (publicationDisabled || isPublished) return;
-
-        if (!resolvedCourseId) {
-            toast.error('Save the draft before publishing.');
-            return;
-        }
-
-        if (!publishReadiness.canPublish) {
-            publishReadiness.missingFields.forEach(message => {
-                toast.error(message);
-            });
-            return;
-        }
-
-        setIsUpdatingPublication(true);
-        try {
-            const data = await PublishCourse.mutateAsync({
-                path: { uuid: resolvedCourseId },
-            });
-
-            if (data.error || data.success === false) {
-                toast.error(getErrorMessage(data, 'Failed to publish course.'));
-                return;
-            }
-
-            toast.success(data.message || 'Course published successfully.');
-            router.push(`/dashboard/course-creator/course-management`);
-            await invalidateContentModerationWorkflowQueries(queryClient);
-        } catch (err) {
-            toast.error(getErrorMessage(err, 'Failed to publish course.'));
-        } finally {
-            setIsUpdatingPublication(false);
-        }
-    }, [PublishCourse, isPublished, publicationDisabled, publishReadiness, queryClient, resolvedCourseId]);
 
     const handleUnpublishCourse = useCallback(async () => {
         if (!resolvedCourseId || !isPublished || publicationDisabled) return;
@@ -823,12 +763,12 @@ export default function CreateCoursePage() {
                         type='button'
                         className='rounded-sm px-4'
                         variant={isPublished ? 'outline' : 'default'}
-                        onClick={isPublished ? handleUnpublishCourse : handlePublishCourse}
+                        onClick={isPublished ? handleUnpublishCourse : () => navigateToStep(COURSE_TABS.indexOf('publish'))}
                         disabled={publicationDisabled}
                         title={
                             !resolvedCourseId
-                                ? 'Save the draft before publishing.'
-                                : isPublished ? 'Unpublish this course' : publishReadiness.missingFields.join(' • ')
+                                ? 'Save the draft before submitting.'
+                                : isPublished ? 'Unpublish this course' : 'Check readiness and submit to a moderator'
                         }
                     >
                         {isCourseActionPending || isUpdatingPublication ? (
@@ -839,7 +779,7 @@ export default function CreateCoursePage() {
                         ) : (
                             <>
                                 {isPublished ? <Undo2 className='h-4 w-4' /> : <Sparkles className='h-4 w-4' />}
-                                {isPublished ? 'Unpublish' : 'Publish'}
+                                {isPublished ? 'Unpublish' : 'Review & submit'}
                             </>
                         )}
                     </Button>
@@ -1152,37 +1092,27 @@ export default function CreateCoursePage() {
                                     title='Save the course first'
                                     description='Publishing is available after the course is created.'
                                 >
-                                    <Card className='max-w-3xl space-y-4 p-6'>
+                                    <Card className='max-w-4xl space-y-4 p-6'>
                                         <div>
-                                            <p className='text-[15px] font-semibold'>Approve and publish</p>
+                                            <p className='text-[15px] font-semibold'>Review and submit</p>
                                             <p className='text-muted-foreground text-xs'>
-                                                Publishing sends the course for admin approval. Once approved, this configuration is the version learners are assessed against.
+                                                When everything is valid, submit the course to a moderator. The moderator approves and
+                                                publishes it, or sends it back with remarks. Learners see it only once it is approved.
                                             </p>
                                         </div>
-                                        {isPublished ? (
-                                            <p className='text-sm'>
-                                                This course is published{course?.admin_approved ? ' and approved.' : ' and awaiting approval.'}
-                                            </p>
-                                        ) : publishReadiness.missingFields.length === 0 ? (
-                                            <p className='text-sm'>Everything needed to publish is in place.</p>
-                                        ) : (
-                                            <div className='space-y-1'>
-                                                <p className='text-sm font-medium'>Before publishing:</p>
-                                                <ul className='text-muted-foreground list-disc space-y-1 pl-5 text-sm'>
-                                                    {publishReadiness.missingFields.map(message => (
-                                                        <li key={message}>{message}</li>
-                                                    ))}
-                                                </ul>
-                                            </div>
+                                        {resolvedCourseId && (
+                                            <CourseSubmissionStep
+                                                courseUuid={resolvedCourseId}
+                                                onGoToStep={tab => navigateToStep(COURSE_TABS.indexOf(tab))}
+                                                onUnpublish={() => void handleUnpublishCourse()}
+                                                unpublishing={isCourseActionPending || isUpdatingPublication}
+                                            />
                                         )}
                                         <StepNav
                                             previousLabel='Previous step'
-                                            nextLabel={isPublished ? 'Unpublish' : 'Publish'}
+                                            nextLabel='Back to course details'
                                             onPrevious={() => navigateToStep(step - 1)}
-                                            onNext={isPublished ? handleUnpublishCourse : handlePublishCourse}
-                                            nextDisabled={publicationDisabled}
-                                            nextLoading={isCourseActionPending || isUpdatingPublication}
-                                            nextLoadingLabel={publicationLoadingLabel}
+                                            onNext={() => navigateToStep(0)}
                                         />
                                     </Card>
                                 </SectionGuard>

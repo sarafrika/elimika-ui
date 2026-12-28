@@ -19,7 +19,8 @@ export type UserDomain =
   | 'parent'
   | 'course_creator'
   | 'organisation_user'
-  | 'organisation';
+  | 'organisation'
+  | 'moderator';
 
 export interface ApiResponse<T> {
   success: boolean;

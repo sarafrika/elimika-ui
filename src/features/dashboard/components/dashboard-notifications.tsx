@@ -165,6 +165,7 @@ export const getNotificationUrlPath = (
 
     case 'COURSE_CONTENT_APPROVED':
     case 'COURSE_CONTENT_REJECTED':
+    case 'COURSE_CHANGES_REQUESTED':
       if (activeDomain === 'course_creator') {
         return metadata?.course_uuid
           ? `${COURSE_CREATOR_PATH}/course-management/create-course?id=${metadata?.course_uuid}`

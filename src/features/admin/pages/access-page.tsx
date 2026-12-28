@@ -6,42 +6,48 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { DataTable, SectionCard, StatusBadge, surfaceTheme } from '@/components/data-display';
 import { PageHeader } from '@/components/page-header';
+import { SearchInput } from '@/components/search/search-input';
+import { SearchNotice } from '@/components/search/search-notice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useUserProfile } from '@/context/profile-context';
+import { useSearchIssue, useSearchQuery } from '@/hooks/use-search-query';
+import { useSearchState } from '@/hooks/use-search-state';
 import { formatDate } from '@/lib/date';
+import { enumParam } from '@/lib/search-state';
 import { cn } from '@/lib/utils';
 import type { User } from '@/services/client';
 import { ConfirmDialog } from '../components/confirm-dialog';
 import { FormSheet } from '../components/form-sheet';
 import { NoteField, noteToPlainText } from '../components/note-field';
 import { SectionBoundary } from '../components/section-boundary';
-import { adminRoutes } from '../lib/admin-routes';
-import { useGrantAdmin, useCreateAdmin, useRemoveAdmin } from '../hooks/use-access-actions';
+import { useCreateAdmin, useGrantAdmin, useRemoveAdmin } from '../hooks/use-access-actions';
 import {
+  type AdminListResult,
   ELIGIBLE_MIN_QUERY,
   useAdminUsers,
   useEligibleUsers,
+  useModerators,
   useOrganisationAdmins,
   useSystemAdmins,
-  type AdminListResult,
 } from '../hooks/use-admin-access';
-import { enumParam } from '@/lib/search-state';
-import { useSearchState } from '@/hooks/use-search-state';
-import { SearchInput } from '@/components/search/search-input';
-import { SearchNotice } from '@/components/search/search-notice';
-import { useSearchIssue, useSearchQuery } from '@/hooks/use-search-query';
+import { adminRoutes } from '../lib/admin-routes';
 
-type AccessTab = 'system' | 'all' | 'organisation';
+type AccessTab = 'system' | 'moderators' | 'all' | 'organisation';
 
 const TABS: { id: AccessTab; label: string; description: string }[] = [
   {
     id: 'system',
     label: 'System admins',
     description: 'Global platform access. Granted and removed here.',
+  },
+  {
+    id: 'moderators',
+    label: 'Course moderators',
+    description: 'They review courses submitted for publishing: approve, request changes or reject. Granted and removed here.',
   },
   {
     id: 'all',
@@ -73,6 +79,7 @@ export function AdminAccessPage() {
   const signedIn = useUserProfile();
 
   const systemAdmins = useSystemAdmins();
+  const moderators = useModerators();
   const allAdmins = useAdminUsers();
   const organisationAdmins = useOrganisationAdmins();
 
@@ -84,7 +91,7 @@ export function AdminAccessPage() {
   const { remove, isPending: isRemoving } = useRemoveAdmin();
 
   const active: AdminListResult =
-    tab === 'system' ? systemAdmins : tab === 'all' ? allAdmins : organisationAdmins;
+    tab === 'system' ? systemAdmins : tab === 'moderators' ? moderators : tab === 'all' ? allAdmins : organisationAdmins;
 
   // Guards the API does not have: the last system admin and your own access.
   const isLastSystemAdmin = systemAdmins.people.length <= 1;
@@ -275,6 +282,7 @@ export function AdminAccessPage() {
       {removeTarget ? (
         <RemoveAccessDialog
           person={removeTarget}
+          moderator={tab === 'moderators'}
           reason={removeReason}
           onReasonChange={setRemoveReason}
           isPending={isRemoving}
@@ -285,6 +293,7 @@ export function AdminAccessPage() {
                 userUuid: removeTarget.uuid ?? '',
                 reason: removeReason,
                 name: displayName(removeTarget),
+                domain: tab === 'moderators' ? 'moderator' : 'admin',
               },
               () => setRemoveTarget(null)
             )
@@ -297,6 +306,7 @@ export function AdminAccessPage() {
 
 function RemoveAccessDialog({
   person,
+  moderator,
   reason,
   onReasonChange,
   isPending,
@@ -304,6 +314,7 @@ function RemoveAccessDialog({
   onConfirm,
 }: {
   person: User;
+  moderator?: boolean;
   reason: string;
   onReasonChange: (value: string) => void;
   isPending: boolean;
@@ -318,7 +329,7 @@ function RemoveAccessDialog({
       onOpenChange={open => {
         if (!open) onCancel();
       }}
-      action='removeAdmin'
+      action={moderator ? 'removeModerator' : 'removeAdmin'}
       subject={{
         name: displayName(person),
         detail: person.email,
@@ -353,7 +364,7 @@ function GrantAccessSheet({
 }) {
   const search = useSearchQuery();
   const [picked, setPicked] = useState<User | null>(null);
-  const [level, setLevel] = useState<'platform' | 'organisation'>('platform');
+  const [level, setLevel] = useState<'platform' | 'moderator' | 'organisation'>('platform');
   const [reason, setReason] = useState('');
   const [confirming, setConfirming] = useState(false);
 
@@ -372,7 +383,7 @@ function GrantAccessSheet({
   }, [open, clearSearch]);
 
   const enoughReason = noteToPlainText(reason).length >= MIN_REASON;
-  const canSubmit = level === 'platform' && Boolean(picked?.uuid) && enoughReason;
+  const canSubmit = (level === 'platform' || level === 'moderator') && Boolean(picked?.uuid) && enoughReason;
 
   return (
     <>
@@ -456,7 +467,7 @@ function GrantAccessSheet({
           <legend className='text-sm font-semibold'>Access level</legend>
           <RadioGroup
             value={level}
-            onValueChange={value => setLevel(value as 'platform' | 'organisation')}
+            onValueChange={value => setLevel(value as 'platform' | 'moderator' | 'organisation')}
             className='space-y-2'
           >
             <div className='flex items-start gap-2'>
@@ -465,6 +476,15 @@ function GrantAccessSheet({
                 <span className='block text-sm font-medium'>Platform admin</span>
                 <span className='text-muted-foreground block text-xs'>
                   Every admin screen, from their next request.
+                </span>
+              </Label>
+            </div>
+            <div className='flex items-start gap-2'>
+              <RadioGroupItem value='moderator' id='level-moderator' className='mt-1' />
+              <Label htmlFor='level-moderator' className='font-normal'>
+                <span className='block text-sm font-medium'>Course moderator</span>
+                <span className='text-muted-foreground block text-xs'>
+                  Reviews courses submitted for publishing; no other admin screen.
                 </span>
               </Label>
             </div>
@@ -509,11 +529,11 @@ function GrantAccessSheet({
           onOpenChange={value => {
             if (!value) setConfirming(false);
           }}
-          action='grantAdmin'
+          action={level === 'moderator' ? 'grantModerator' : 'grantAdmin'}
           subject={{ name: displayName(picked), detail: picked.email }}
           isPending={isPending}
           onConfirm={() =>
-            grant({ userUuid: picked.uuid ?? '', reason, name: displayName(picked) }, () => {
+            grant({ userUuid: picked.uuid ?? '', reason, name: displayName(picked), domain: level === 'moderator' ? 'moderator' : 'admin' }, () => {
               setConfirming(false);
               onOpenChange(false);
             })

@@ -79,7 +79,13 @@ function DashboardLayoutContent({
   // The role now comes from the URL segment (/dashboard/<segment>/...); the
   // cookie-derived active domain is only a fallback for non-segment paths
   // (/dashboard root, /dashboard/add-profile, ...).
-  const urlDomain = useMemo(() => domainFromPath(pathname) as KnownDomain | null, [pathname]);
+  // A course moderator shares the admin segment; without the admin role they get the moderator's menu.
+  const urlDomain = useMemo(() => {
+    const fromPath = domainFromPath(pathname) as KnownDomain | null;
+    return fromPath === 'admin' && !userDomains.includes('admin') && userDomains.includes('moderator')
+      ? 'moderator'
+      : fromPath;
+  }, [pathname, userDomains]);
   // Until the profile resolves, the server-resolved domain paints the shell immediately.
   const effectiveDomain =
     urlDomain ?? activeDomain ?? (domain.isLoading ? (initialDomain as KnownDomain | null) : null);

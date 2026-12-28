@@ -229,6 +229,7 @@ import type {
   GetCoursesByCategoryResponse,
   GetCoursesByInstructorResponse,
   GetCourseStatsResponse,
+  GetCourseSubmissionResponse,
   GetCourseTrainersResponse,
   GetCourseTrainingRequirementsResponse,
   GetCourseVersionsResponse,
@@ -282,6 +283,7 @@ import type {
   GetLineItemsResponse,
   GetMediaContentTypesResponse,
   GetMineResponse,
+  GetModeratorUsersResponse,
   GetMyCourseEarningsResponse,
   GetMyOnboardingResponse,
   GetMySessionReportsResponse,
@@ -559,6 +561,7 @@ import type {
   StartScheduledInstanceResponse,
   SubmitAssignmentQueryResponse,
   SubmitClassReviewResponse,
+  SubmitCourseForReviewResponse,
   SubmitCourseReviewResponse,
   SubmitCurrentForVerificationResponse,
   SubmitDomainOnboardingResponse,
@@ -5650,6 +5653,43 @@ export const createCourseTaskResponseTransformer = async (
   data: any
 ): Promise<CreateCourseTaskResponse> => {
   data = apiResponseCourseTaskSchemaResponseTransformer(data);
+  return data;
+};
+
+const courseSubmissionEntrySchemaResponseTransformer = (data: any) => {
+  if (data.at) {
+    data.at = new Date(data.at);
+  }
+  return data;
+};
+
+const courseSubmissionSchemaResponseTransformer = (data: any) => {
+  if (data.history) {
+    data.history = data.history.map((item: any) =>
+      courseSubmissionEntrySchemaResponseTransformer(item)
+    );
+  }
+  return data;
+};
+
+const apiResponseCourseSubmissionSchemaResponseTransformer = (data: any) => {
+  if (data.data) {
+    data.data = courseSubmissionSchemaResponseTransformer(data.data);
+  }
+  return data;
+};
+
+export const getCourseSubmissionResponseTransformer = async (
+  data: any
+): Promise<GetCourseSubmissionResponse> => {
+  data = apiResponseCourseSubmissionSchemaResponseTransformer(data);
+  return data;
+};
+
+export const submitCourseForReviewResponseTransformer = async (
+  data: any
+): Promise<SubmitCourseForReviewResponse> => {
+  data = apiResponseCourseSubmissionSchemaResponseTransformer(data);
   return data;
 };
 
@@ -11375,6 +11415,13 @@ export const getSystemAdminUsersResponseTransformer = async (
 export const getOrganizationAdminUsersResponseTransformer = async (
   data: any
 ): Promise<GetOrganizationAdminUsersResponse> => {
+  data = apiResponsePagedDtoUserSchemaResponseTransformer(data);
+  return data;
+};
+
+export const getModeratorUsersResponseTransformer = async (
+  data: any
+): Promise<GetModeratorUsersResponse> => {
   data = apiResponsePagedDtoUserSchemaResponseTransformer(data);
   return data;
 };

@@ -18,6 +18,7 @@ const ACCESS_LIST_QUERY_IDS = [
   'getSystemAdminUsers',
   'getOrganizationAdminUsers',
   'getAdminEligibleUsers',
+  'getModeratorUsers',
   'isUserAdmin',
   'isUserSystemAdmin',
 ] as const;
@@ -55,16 +56,24 @@ export function useGrantAdmin() {
   const invalidate = useAccessInvalidation();
   const mutation = useMutation(assignAdminDomainMutation());
 
-  const grant = (input: { userUuid: string; reason: string; name?: string }, onDone?: () => void) => {
+  const grant = (
+    input: { userUuid: string; reason: string; name?: string; domain?: 'admin' | 'moderator' },
+    onDone?: () => void
+  ) => {
+    const domain = input.domain ?? 'admin';
     mutation.mutate(
       {
         path: { uuid: input.userUuid },
-        body: { domain_name: 'admin', assignment_type: 'global', reason: input.reason },
+        body: { domain_name: domain, assignment_type: 'global', reason: input.reason },
       },
       {
         onSuccess: async () => {
           await invalidate();
-          toast.success(`${input.name ?? 'They'} can now reach the admin console`);
+          toast.success(
+            domain === 'moderator'
+              ? `${input.name ?? 'They'} can now review courses submitted for publishing`
+              : `${input.name ?? 'They'} can now reach the admin console`
+          );
           onDone?.();
         },
         onError: error => {
@@ -82,13 +91,21 @@ export function useRemoveAdmin() {
   const invalidate = useAccessInvalidation();
   const mutation = useMutation(removeAdminDomainMutation());
 
-  const remove = (input: { userUuid: string; reason: string; name?: string }, onDone?: () => void) => {
+  const remove = (
+    input: { userUuid: string; reason: string; name?: string; domain?: 'admin' | 'moderator' },
+    onDone?: () => void
+  ) => {
+    const domain = input.domain ?? 'admin';
     mutation.mutate(
-      { path: { uuid: input.userUuid, domain: 'admin' }, query: { reason: input.reason } },
+      { path: { uuid: input.userUuid, domain }, query: { reason: input.reason } },
       {
         onSuccess: async () => {
           await invalidate();
-          toast.success(`${input.name ?? 'They'} no longer have admin access`);
+          toast.success(
+            domain === 'moderator'
+              ? `${input.name ?? 'They'} no longer review courses`
+              : `${input.name ?? 'They'} no longer have admin access`
+          );
           onDone?.();
         },
         onError: error => {

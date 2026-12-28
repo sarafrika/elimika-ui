@@ -14,11 +14,11 @@ import {
   type RoleSegment,
 } from '@/src/features/dashboard/lib/dashboard-url';
 import { hasOrganisationAdminAffiliation } from '@/src/features/dashboard/lib/org-admin-affiliation';
-import { needsInitialOnboarding } from '@/src/features/onboarding/lib/initial-onboarding';
 import {
   awaitingApprovalPath,
   sameReviewDomain,
 } from '@/src/features/onboarding/lib/application-review';
+import { needsInitialOnboarding } from '@/src/features/onboarding/lib/initial-onboarding';
 
 /** The slice of the user record the guards route on. */
 type IdentityUser = {
@@ -337,6 +337,8 @@ type RoleAccessResolution = {
   matchedDomain: UserDomain | null;
   /** Organisation segment only: not an org admin. Show a no-access page; link home here. */
   deniedHomeHref?: string;
+  /** Admin segment only: a course moderator who is not also an admin; course review is all they may see. */
+  moderatorOnly?: boolean;
 };
 
 /**
@@ -396,7 +398,11 @@ function evaluateRoleAccess(identity: Identity, segment: RoleSegment): RoleAcces
     return { redirectTo: '/awaiting-approval', matchedDomain: null };
   }
 
-  const matchedDomain = domains.find(domain => domainToRouteSegment(domain) === segment) ?? null;
+  // An admin who is also a moderator enters as the admin.
+  const matchedDomain =
+    (segment === 'admin' && domains.includes('admin') ? 'admin' : null) ??
+    domains.find(domain => domainToRouteSegment(domain) === segment) ??
+    null;
 
   if (!matchedDomain) {
     // Viewer lacks this role — send them to their own default dashboard. Never to
@@ -412,5 +418,5 @@ function evaluateRoleAccess(identity: Identity, segment: RoleSegment): RoleAcces
     return { redirectTo: '/awaiting-approval', matchedDomain };
   }
 
-  return { redirectTo: null, matchedDomain };
+  return { redirectTo: null, matchedDomain, moderatorOnly: matchedDomain === 'moderator' };
 }

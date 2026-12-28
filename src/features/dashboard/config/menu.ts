@@ -1,4 +1,3 @@
-import type { UserDomain } from '@/lib/types';
 import {
   BadgeCheck,
   BarChart3,
@@ -44,6 +43,7 @@ import {
   Wrench
 } from 'lucide-react';
 import type { ComponentType } from 'react';
+import type { UserDomain } from '@/lib/types';
 
 export type MenuItem = {
   title: string;
@@ -135,6 +135,7 @@ type Menu = {
   organisation_user?: MenuItem[] | MenuGroup[];
   course_creator?: MenuItem[];
   parent?: MenuItem[];
+  moderator?: MenuItem[] | MenuGroup[];
 };
 
 export default {
@@ -532,6 +533,17 @@ export default {
         { title: 'SMS messages', url: '/dashboard/platform/messages', icon: MessageSquareText },
         { title: 'Notifications', url: '/dashboard/notifications', icon: Bell },
         { title: 'Settings', url: '/dashboard/settings', icon: Settings },
+      ],
+    },
+  ],
+  // A moderator reviews courses submitted for publishing, and nothing else.
+  moderator: [
+    {
+      title: 'Course review',
+      icon: BookOpen,
+      items: [
+        { title: 'Courses to review', url: '/dashboard/courses', icon: BookOpen },
+        { title: 'Notifications', url: '/dashboard/notifications', icon: Bell },
       ],
     },
   ],

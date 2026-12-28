@@ -8,6 +8,7 @@ import type { User } from '@/services/client';
 import {
   getAdminEligibleUsersOptions,
   getAdminUsersOptions,
+  getModeratorUsersOptions,
   getOrganizationAdminUsersOptions,
   getSystemAdminUsersOptions,
 } from '@/services/client/@tanstack/react-query.gen';
@@ -65,6 +66,16 @@ export function useAdminUsers(): AdminListResult {
 export function useSystemAdmins(): AdminListResult {
   const query = useQuery({
     ...getSystemAdminUsersOptions({ query: { pageable: { page: 0, size: LIST_SIZE } } }),
+    ...listQuery,
+  });
+
+  return useMemo(() => toResult(query), [query]);
+}
+
+/** Course moderators: they review courses submitted for publishing, and nothing else. */
+export function useModerators(): AdminListResult {
+  const query = useQuery({
+    ...getModeratorUsersOptions({ query: { pageable: { page: 0, size: LIST_SIZE } } }),
     ...listQuery,
   });
 
