@@ -24,6 +24,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import Spinner from '@/components/ui/spinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import type {
   CompetencyEvidenceAggregation,
@@ -46,12 +47,13 @@ import { STALE_TIMES } from '@/lib/query-client';
 import {
   getCourseAssessmentPreviewOptions,
   getCourseAssessmentPreviewQueryKey,
+  getCourseCompetencyMatrixOptions,
   getCourseLearningOutcomesOptions,
   getCourseLearningOutcomesQueryKey,
   replaceCourseLearningOutcomesMutation,
   upgradeCourseRubricMutation,
 } from '@/services/client/@tanstack/react-query.gen';
-import type { CourseLearningOutcomes } from '@/services/client/types.gen';
+import type { CourseCompetencyMatrix, CourseLearningOutcomes } from '@/services/client/types.gen';
 import {
   competencyKey,
   outcomeDraftProblem,
@@ -787,6 +789,9 @@ function CompetenciesStep({
                     <TableHead className='text-right'>Rubrics</TableHead>
                     <TableHead className='text-right'>Tasks</TableHead>
                     <TableHead>Coverage</TableHead>
+                    <TableHead className='w-20'>
+                      <span className='sr-only'>Open</span>
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -822,6 +827,18 @@ function CompetenciesStep({
                           ) : (
                             <Badge variant='outline'>{row.uuid ? '…' : 'Unsaved'}</Badge>
                           )}
+                        </TableCell>
+                        <TableCell className='text-right'>
+                          <Button
+                            type='button'
+                            variant='link'
+                            size='sm'
+                            className='h-auto p-0'
+                            aria-label={`Open ${row.name}`}
+                            onClick={() => setSelectedKey(row.key)}
+                          >
+                            Open
+                          </Button>
                         </TableCell>
                       </TableRow>
                     );
@@ -895,8 +912,7 @@ function CompetencyDetail({
   const id = (field: string) => `competency-${competency.key}-${field}`;
 
   return (
-    <div className='grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'>
-      <Card>
+    <Card>
         <CardHeader className='flex flex-row items-start justify-between gap-3'>
           <div className='space-y-1'>
             <CardTitle className='text-base'>
@@ -926,162 +942,180 @@ function CompetencyDetail({
             <Trash2 className='text-destructive h-4 w-4' />
           </Button>
         </CardHeader>
-        <CardContent className='space-y-4'>
-          <div className='grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'>
-            <div className='space-y-1.5'>
-              <Label htmlFor={id('name')}>Competency name</Label>
-              <Input
-                id={id('name')}
-                value={competency.name}
-                maxLength={255}
-                disabled={disabled}
-                onChange={event => onChange({ name: event.target.value })}
-              />
-            </div>
-            <div className='space-y-1.5'>
-              <Label htmlFor={id('level')}>Level</Label>
-              <Input
-                id={id('level')}
-                value={competency.level}
-                placeholder='Foundation'
-                maxLength={50}
-                disabled={disabled}
-                onChange={event => onChange({ level: event.target.value })}
-              />
-            </div>
-          </div>
-          <div className='space-y-1.5'>
-            <Label htmlFor={id('description')}>Description</Label>
-            <Textarea
-              id={id('description')}
-              value={competency.description}
-              placeholder='The capability the learner acquires'
-              maxLength={2000}
-              rows={2}
-              disabled={disabled}
-              onChange={event => onChange({ description: event.target.value })}
-            />
-          </div>
-
-          <fieldset className='space-y-2'>
-            <legend className='text-sm font-medium'>Linked outcomes</legend>
-            {outcomes.length === 0 ? (
-              <p className='text-muted-foreground text-sm'>Add an outcome on the previous step first.</p>
-            ) : (
-              outcomes.map((outcome, outcomeIndex) => {
-                const on = competency.outcomeKeys.includes(outcome.key);
-                return (
-                  <label key={outcome.key} className='flex items-start gap-2 text-sm'>
-                    <Checkbox
-                      className='mt-0.5'
-                      checked={on}
+      <CardContent>
+        <Tabs defaultValue='criteria'>
+          <TabsList className='flex-wrap'>
+            <TabsTrigger value='criteria'>Criteria and rubrics</TabsTrigger>
+            <TabsTrigger value='evidence'>Lesson evidence</TabsTrigger>
+            <TabsTrigger value='rules'>Rules</TabsTrigger>
+          </TabsList>
+          <TabsContent value='criteria' className='space-y-4 pt-3'>
+            <div className='space-y-2'>
+              <p className='text-sm font-medium'>Rubrics that evidence it</p>
+              <div className='flex flex-wrap items-center gap-1.5'>
+                {competency.rubrics.length === 0 && (
+                  <span className='text-muted-foreground text-xs italic'>none yet</span>
+                )}
+                {competency.rubrics.map(rubric => (
+                  <Badge key={rubric.uuid} variant='outline' className='max-w-full gap-1'>
+                    <span className='truncate'>{rubric.title}</span>
+                    {rubric.version != null && <span className='text-muted-foreground'>v{rubric.version}</span>}
+                    {rubric.latestUuid && courseUuid && (
+                      <RubricUpgradeButton
+                        courseUuid={courseUuid}
+                        rubric={rubric}
+                        blocked={upgradeBlocked}
+                        disabled={disabled}
+                      />
+                    )}
+                    <button
+                      type='button'
+                      className='hover:text-foreground'
+                      aria-label={`Unlink ${rubric.title} from ${competency.name}`}
                       disabled={disabled}
-                      aria-label={`${competency.name} serves ${outcomeCode(outcome, outcomeIndex)}`}
-                      onCheckedChange={checked =>
-                        onChange({
-                          outcomeKeys:
-                            checked === true
-                              ? [...competency.outcomeKeys, outcome.key]
-                              : competency.outcomeKeys.filter(key => key !== outcome.key),
-                        })
+                      onClick={() =>
+                        onChange({ rubrics: competency.rubrics.filter(item => item.uuid !== rubric.uuid) })
                       }
-                    />
-                    <span>
-                      <span className='text-muted-foreground mr-1 font-mono text-xs'>{outcomeCode(outcome, outcomeIndex)}</span>
-                      {outcome.description.trim() || <span className='text-muted-foreground italic'>Not written yet</span>}
-                    </span>
-                  </label>
-                );
-              })
-            )}
-          </fieldset>
-
-          <div className='space-y-2'>
-            <p className='text-sm font-medium'>Rubrics that evidence it</p>
-            <div className='flex flex-wrap items-center gap-1.5'>
-              {competency.rubrics.length === 0 && (
-                <span className='text-muted-foreground text-xs italic'>none yet</span>
-              )}
-              {competency.rubrics.map(rubric => (
-                <Badge key={rubric.uuid} variant='outline' className='max-w-full gap-1'>
-                  <span className='truncate'>{rubric.title}</span>
-                  {rubric.version != null && <span className='text-muted-foreground'>v{rubric.version}</span>}
-                  {rubric.latestUuid && courseUuid && (
-                    <RubricUpgradeButton
-                      courseUuid={courseUuid}
-                      rubric={rubric}
-                      blocked={upgradeBlocked}
-                      disabled={disabled}
-                    />
-                  )}
-                  <button
-                    type='button'
-                    className='hover:text-foreground'
-                    aria-label={`Unlink ${rubric.title} from ${competency.name}`}
-                    disabled={disabled}
-                    onClick={() =>
-                      onChange({ rubrics: competency.rubrics.filter(item => item.uuid !== rubric.uuid) })
-                    }
-                  >
-                    <X className='size-3' />
-                  </button>
-                </Badge>
-              ))}
-              <Popover open={linking} onOpenChange={setLinking}>
-                <PopoverTrigger asChild>
-                  <Button type='button' variant='outline' size='sm' className='h-7' disabled={disabled || !creatorUuid}>
-                    <Link2 className='size-3.5' />
-                    Link rubric
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent align='start' className='w-80 max-w-[calc(100vw-2rem)] p-3'>
-                  {linking && creatorUuid && (
-                    <RubricChoices
-                      creatorUuid={creatorUuid}
-                      selectedUuids={competency.rubrics.map(rubric => rubric.uuid)}
-                      label={`${code} ${competency.name}`}
-                      allowNone={false}
-                      onSelect={rubric => {
-                        if (rubric && !competency.rubrics.some(item => item.uuid === rubric.uuid)) {
-                          onChange({
-                            rubrics: [...competency.rubrics, { uuid: rubric.uuid, title: rubric.title }],
-                          });
-                        }
-                        setLinking(false);
-                      }}
-                    />
-                  )}
-                </PopoverContent>
-              </Popover>
+                    >
+                      <X className='size-3' />
+                    </button>
+                  </Badge>
+                ))}
+                <Popover open={linking} onOpenChange={setLinking}>
+                  <PopoverTrigger asChild>
+                    <Button type='button' variant='outline' size='sm' className='h-7' disabled={disabled || !creatorUuid}>
+                      <Link2 className='size-3.5' />
+                      Link rubric
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent align='start' className='w-80 max-w-[calc(100vw-2rem)] p-3'>
+                    {linking && creatorUuid && (
+                      <RubricChoices
+                        creatorUuid={creatorUuid}
+                        selectedUuids={competency.rubrics.map(rubric => rubric.uuid)}
+                        label={`${code} ${competency.name}`}
+                        allowNone={false}
+                        onSelect={rubric => {
+                          if (rubric && !competency.rubrics.some(item => item.uuid === rubric.uuid)) {
+                            onChange({
+                              rubrics: [...competency.rubrics, { uuid: rubric.uuid, title: rubric.title }],
+                            });
+                          }
+                          setLinking(false);
+                        }}
+                      />
+                    )}
+                  </PopoverContent>
+                </Popover>
+              </div>
+              <p className='text-muted-foreground text-xs'>
+                Together, the rubrics across every competency are the course&apos;s master rubric, the only
+                rubrics assessment tasks can mark against.
+              </p>
             </div>
-            <p className='text-muted-foreground text-xs'>
-              Together, the rubrics across every competency are the course&apos;s master rubric, the only
-              rubrics assessment tasks can mark against.
-            </p>
-          </div>
-
-          {competency.uuid && courseUuid ? (
-            <CompetencyCriteriaSection
-              courseUuid={courseUuid}
-              competencyUuid={competency.uuid}
-              competencyName={competency.name}
-              competencyCode={code}
-              threshold={rules.threshold}
-              rubricUuids={competency.rubrics.map(rubric => rubric.uuid)}
-              disabled={disabled}
-              onRubricBuilt={rubric => {
-                if (!competency.rubrics.some(item => item.uuid === rubric.uuid)) {
-                  onChange({ rubrics: [...competency.rubrics, rubric] });
-                }
-              }}
-            />
-          ) : (
-            <p className='text-muted-foreground text-xs'>Save the course to add this competency&apos;s criteria and build its rubric.</p>
-          )}
-        </CardContent>
-      </Card>
-
-      <div className='space-y-5'>
+            {competency.uuid && courseUuid ? (
+              <CompetencyCriteriaSection
+                courseUuid={courseUuid}
+                competencyUuid={competency.uuid}
+                competencyName={competency.name}
+                competencyCode={code}
+                threshold={rules.threshold}
+                rubricUuids={competency.rubrics.map(rubric => rubric.uuid)}
+                disabled={disabled}
+                onRubricBuilt={rubric => {
+                  if (!competency.rubrics.some(item => item.uuid === rubric.uuid)) {
+                    onChange({ rubrics: [...competency.rubrics, rubric] });
+                  }
+                }}
+              />
+            ) : (
+              <p className='text-muted-foreground text-xs'>Save the course to add this competency&apos;s criteria and build its rubric.</p>
+            )}
+          </TabsContent>
+          <TabsContent value='evidence' className='pt-3'>
+            {competency.uuid && courseUuid ? (
+              <CompetencyLessonEvidence
+                courseUuid={courseUuid}
+                competencyUuid={competency.uuid}
+                competencyName={competency.name}
+                threshold={rules.threshold}
+              />
+            ) : (
+              <p className='text-muted-foreground text-sm'>Save the course first; evidence is read from its tasks.</p>
+            )}
+          </TabsContent>
+          <TabsContent value='rules' className='pt-3'>
+            <div className='grid gap-5 lg:grid-cols-2'>
+              <div className='space-y-4'>
+              <div className='grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'>
+                <div className='space-y-1.5'>
+                  <Label htmlFor={id('name')}>Competency name</Label>
+                  <Input
+                    id={id('name')}
+                    value={competency.name}
+                    maxLength={255}
+                    disabled={disabled}
+                    onChange={event => onChange({ name: event.target.value })}
+                  />
+                </div>
+                <div className='space-y-1.5'>
+                  <Label htmlFor={id('level')}>Level</Label>
+                  <Input
+                    id={id('level')}
+                    value={competency.level}
+                    placeholder='Foundation'
+                    maxLength={50}
+                    disabled={disabled}
+                    onChange={event => onChange({ level: event.target.value })}
+                  />
+                </div>
+              </div>
+              <div className='space-y-1.5'>
+                <Label htmlFor={id('description')}>Description</Label>
+                <Textarea
+                  id={id('description')}
+                  value={competency.description}
+                  placeholder='The capability the learner acquires'
+                  maxLength={2000}
+                  rows={2}
+                  disabled={disabled}
+                  onChange={event => onChange({ description: event.target.value })}
+                />
+              </div>
+              <fieldset className='space-y-2'>
+                <legend className='text-sm font-medium'>Linked outcomes</legend>
+                {outcomes.length === 0 ? (
+                  <p className='text-muted-foreground text-sm'>Add an outcome on the previous step first.</p>
+                ) : (
+                  outcomes.map((outcome, outcomeIndex) => {
+                    const on = competency.outcomeKeys.includes(outcome.key);
+                    return (
+                      <label key={outcome.key} className='flex items-start gap-2 text-sm'>
+                        <Checkbox
+                          className='mt-0.5'
+                          checked={on}
+                          disabled={disabled}
+                          aria-label={`${competency.name} serves ${outcomeCode(outcome, outcomeIndex)}`}
+                          onCheckedChange={checked =>
+                            onChange({
+                              outcomeKeys:
+                                checked === true
+                                  ? [...competency.outcomeKeys, outcome.key]
+                                  : competency.outcomeKeys.filter(key => key !== outcome.key),
+                            })
+                          }
+                        />
+                        <span>
+                          <span className='text-muted-foreground mr-1 font-mono text-xs'>{outcomeCode(outcome, outcomeIndex)}</span>
+                          {outcome.description.trim() || <span className='text-muted-foreground italic'>Not written yet</span>}
+                        </span>
+                      </label>
+                    );
+                  })
+                )}
+              </fieldset>
+              </div>
+              <div className='space-y-5'>
         <Card>
           <CardHeader>
             <CardTitle className='text-base'>Attainment rules</CardTitle>
@@ -1167,7 +1201,6 @@ function CompetencyDetail({
             </fieldset>
           </CardContent>
         </Card>
-
         <Card>
           <CardHeader>
             <CardTitle className='text-base'>Is this achievable?</CardTitle>
@@ -1207,11 +1240,116 @@ function CompetencyDetail({
             )}
           </CardContent>
         </Card>
-      </div>
-    </div>
+              </div>
+            </div>
+          </TabsContent>
+        </Tabs>
+      </CardContent>
+    </Card>
   );
 }
 
+/**
+ * The tasks that give evidence for one competency, as the prototype's Lesson evidence tab: where
+ * each piece of evidence is collected, how much it counts, and the rule it must meet. Read from the
+ * competency matrix, so it is planned coverage, not learner attainment.
+ */
+function CompetencyLessonEvidence({
+  courseUuid,
+  competencyUuid,
+  competencyName,
+  threshold,
+}: {
+  courseUuid: string;
+  competencyUuid: string;
+  competencyName: string;
+  threshold: number;
+}) {
+  const query = useQuery({
+    ...getCourseCompetencyMatrixOptions({ path: { courseUuid } }),
+    enabled: Boolean(courseUuid),
+    staleTime: STALE_TIMES.entity,
+    refetchOnMount: 'always',
+  });
+  if (query.isLoading) return <Skeleton className='h-32 w-full' />;
+  const matrix = query.data?.data as CourseCompetencyMatrix | undefined;
+  if (query.isError || !matrix) {
+    return <p className='text-destructive text-sm'>{getErrorMessage(query.error ?? query.data, 'Could not load the evidence.')}</p>;
+  }
+  const lessons = new Map((matrix.lessons ?? []).map(lesson => [lesson.lesson_uuid, lesson]));
+  const tasks = new Map((matrix.tasks ?? []).map(task => [task.line_item_uuid, task]));
+  const competency = (matrix.competencies ?? []).find(row => row.uuid === competencyUuid);
+  const rows = (competency?.cells ?? []).flatMap(cell => {
+    const task = tasks.get(cell.line_item_uuid);
+    return (cell.evidence ?? []).map((evidence, index) => ({ key: `${cell.line_item_uuid}-${index}`, task, evidence }));
+  });
+  if (rows.length === 0) {
+    return (
+      <EmptyState
+        variant='compact'
+        title='No task gives evidence yet'
+        description={`Open a task on the Assessment tasks step and link one of its criteria to ${competencyName}.`}
+      />
+    );
+  }
+  return (
+    <div className='space-y-2'>
+      <div className='overflow-x-auto rounded-md border'>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Task</TableHead>
+              <TableHead>Lesson</TableHead>
+              <TableHead>Source</TableHead>
+              <TableHead className='text-right'>Relative weight</TableHead>
+              <TableHead>Source minimum</TableHead>
+              <TableHead>Rule</TableHead>
+              <TableHead>Instrument</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map(({ key, task, evidence }) => {
+              const lesson = task?.lesson_uuid ? lessons.get(task.lesson_uuid) : undefined;
+              return (
+                <TableRow key={key}>
+                  <TableCell className='text-sm whitespace-normal'>
+                    {task ? `${task.code} · ${task.title}` : '—'}
+                    {task?.final_assessment && (
+                      <Badge variant='outline' className='ml-1.5'>
+                        Final
+                      </Badge>
+                    )}
+                  </TableCell>
+                  <TableCell className='text-sm whitespace-normal'>
+                    {lesson ? `Lesson ${lesson.lesson_number}: ${lesson.title ?? ''}` : '—'}
+                  </TableCell>
+                  <TableCell className='text-sm whitespace-normal'>{evidence.source}</TableCell>
+                  <TableCell className='text-right text-sm'>{evidence.evidence_weight ?? 1}</TableCell>
+                  <TableCell className='text-sm'>
+                    {evidence.minimum_percentage != null ? (
+                      `${evidence.minimum_percentage}%`
+                    ) : (
+                      <>
+                        {threshold}% <Badge variant='outline'>Inherited</Badge>
+                      </>
+                    )}
+                  </TableCell>
+                  <TableCell className='text-sm'>
+                    {evidence.required ? <Badge>Required</Badge> : 'Optional'}
+                  </TableCell>
+                  <TableCell className='text-xs whitespace-normal'>{task?.instrument ?? '—'}</TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
+      <p className='text-muted-foreground text-xs'>
+        Evidence weights are relative numbers that decide only the competency; grading weights decide the task score.
+      </p>
+    </div>
+  );
+}
 /** Moves the course to a rubric's latest version; the outcomes reload with the new link. */
 function RubricUpgradeButton({
   courseUuid,

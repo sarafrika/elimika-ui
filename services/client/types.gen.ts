@@ -16812,6 +16812,10 @@ export type CourseCompetencyMatrixCell = {
    * At least one of the task's evidence rows is a required source
    */
   required?: boolean;
+  /**
+   * The task's evidence rows for the competency, one per source
+   */
+  evidence?: Array<CourseCompetencyMatrixEvidence>;
 };
 
 export type CourseCompetencyMatrixCompetency = {
@@ -16832,6 +16836,23 @@ export type CourseCompetencyMatrixCompetency = {
   cells?: Array<CourseCompetencyMatrixCell>;
 };
 
+export type CourseCompetencyMatrixEvidence = {
+  /**
+   * Where the evidence is read: a criterion, a rubric, or the task score
+   */
+  source?: string;
+  /**
+   * Relative weight among the competency's evidence; not a percentage
+   */
+  evidence_weight?: number;
+  /**
+   * The percentage this source must reach to qualify; null inherits the competency threshold
+   */
+  minimum_percentage?: number;
+  required?: boolean;
+  counts_as_final?: boolean;
+};
+
 export type CourseCompetencyMatrixLesson = {
   lesson_uuid?: string;
   lesson_number?: number;
@@ -16847,6 +16868,10 @@ export type CourseCompetencyMatrixTask = {
   title?: string;
   lesson_uuid?: string;
   final_assessment?: boolean;
+  /**
+   * The instrument the task marks with, e.g. "Pulse Control Rubric v2 · 3 criteria"
+   */
+  instrument?: string;
 };
 
 export type ApiResponseListCourseCategoryMapping = {

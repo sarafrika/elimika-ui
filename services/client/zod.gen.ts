@@ -8241,6 +8241,25 @@ export const zApiResponsePagedDtoCourseContentSearchHit = z.object({
   error: z.unknown().optional(),
 });
 
+export const zCourseCompetencyMatrixEvidence = z.object({
+  source: z
+    .string()
+    .describe('Where the evidence is read: a criterion, a rubric, or the task score')
+    .optional(),
+  evidence_weight: z
+    .number()
+    .describe("Relative weight among the competency's evidence; not a percentage")
+    .optional(),
+  minimum_percentage: z
+    .number()
+    .describe(
+      'The percentage this source must reach to qualify; null inherits the competency threshold'
+    )
+    .optional(),
+  required: z.boolean().optional(),
+  counts_as_final: z.boolean().optional(),
+});
+
 export const zCourseCompetencyMatrixCell = z.object({
   line_item_uuid: z.string().uuid().optional(),
   sources: z
@@ -8250,6 +8269,10 @@ export const zCourseCompetencyMatrixCell = z.object({
   required: z
     .boolean()
     .describe("At least one of the task's evidence rows is a required source")
+    .optional(),
+  evidence: z
+    .array(zCourseCompetencyMatrixEvidence)
+    .describe("The task's evidence rows for the competency, one per source")
     .optional(),
 });
 
@@ -8298,6 +8321,10 @@ export const zCourseCompetencyMatrixTask = z.object({
   title: z.string().optional(),
   lesson_uuid: z.string().uuid().optional(),
   final_assessment: z.boolean().optional(),
+  instrument: z
+    .string()
+    .describe('The instrument the task marks with, e.g. "Pulse Control Rubric v2 · 3 criteria"')
+    .optional(),
 });
 
 /**
